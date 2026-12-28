@@ -3,13 +3,20 @@ import { describe, it } from 'node:test';
 import {
   CompiledWhatsNewSchema,
   FeedbackIdSchema,
+  FeedbackKindSchema,
   FeedbackOutboxEntrySchema,
   FeedbackPayloadSchema,
+  FeedbackSourceSchema,
+  FeedbackTagSchema,
   SettingsSchema,
   type FeedbackOutboxEntry,
   type Settings,
 } from '../../src/contract/index.ts';
 import {
+  BUG_FEEDBACK_TAG_ORDER,
+  FEATURE_FEEDBACK_TAG_ORDER,
+  FEEDBACK_TAG_LABELS,
+  FEEDBACK_TAG_ORDER,
   buildFeedbackFolder,
   computeStatusBarCropHeight,
   generateFeedbackId,
@@ -135,6 +142,96 @@ describe('feedback helpers and validation', () => {
   it('builds inbox folder path using UTC date prefix and feedback ID', () => {
     const entry = makeSampleEntry({ id: 'fb-abc-123' });
     assert.equal(buildFeedbackFolder(entry), 'inbox/2026-12-28-fb-abc-123');
+  });
+
+  it('validates feedback kind, source, feature tags, and legacy kind default', () => {
+    assert.equal(FeedbackKindSchema.parse('bug'), 'bug');
+    assert.equal(FeedbackKindSchema.parse('feature'), 'feature');
+    assert.equal(FeedbackKindSchema.safeParse('question').success, false);
+
+    assert.equal(FeedbackSourceSchema.parse('flag_button'), 'flag_button');
+    assert.equal(FeedbackSourceSchema.parse('share_target'), 'share_target');
+    assert.equal(FeedbackSourceSchema.parse('settings'), 'settings');
+    assert.equal(FeedbackSourceSchema.safeParse('unknown').success, false);
+
+    const base = {
+      id: 'fb-split-001',
+      createdAt: '2026-12-28T12:00:00.000Z',
+      source: 'settings' as const,
+      note: 'add a metronome count-in',
+      diagnostics: {
+        appVersion: '0.1.0',
+        route: '#/settings',
+        itemAttempts: {},
+        viewport: { width: 360, height: 800 },
+        dpr: 2.625,
+        safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 },
+      },
+    };
+
+    const legacyParsed = FeedbackPayloadSchema.parse({
+      ...base,
+      source: 'flag_button',
+      tags: ['confusing'],
+    });
+    assert.equal(legacyParsed.kind, 'bug');
+
+    const explicitBug = FeedbackPayloadSchema.parse({
+      ...base,
+      kind: 'bug',
+      tags: ['sounds_bad'],
+    });
+    assert.equal(explicitBug.kind, 'bug');
+    assert.equal(explicitBug.source, 'settings');
+
+    const featureParsed = FeedbackPayloadSchema.parse({
+      ...base,
+      kind: 'feature',
+      tags: ['new_feature', 'ux_improvement', 'course_idea', 'sandbox_tool'],
+    });
+    assert.equal(featureParsed.kind, 'feature');
+    assert.equal(featureParsed.source, 'settings');
+    assert.deepEqual(featureParsed.tags, [
+      'new_feature',
+      'ux_improvement',
+      'course_idea',
+      'sandbox_tool',
+    ]);
+
+    assert.equal(FeedbackTagSchema.safeParse('invalid_tag').success, false);
+  });
+
+  it('exports disjoint bug/feature tag orders covering all schema tags with lowercase labels', () => {
+    assert.deepEqual(FEEDBACK_TAG_ORDER, BUG_FEEDBACK_TAG_ORDER);
+    assert.deepEqual(BUG_FEEDBACK_TAG_ORDER, [
+      'confusing',
+      'boring',
+      'too_easy',
+      'too_hard',
+      'answer_seems_wrong',
+      'sounds_bad',
+    ]);
+    assert.deepEqual(FEATURE_FEEDBACK_TAG_ORDER, [
+      'new_feature',
+      'ux_improvement',
+      'course_idea',
+      'sandbox_tool',
+    ]);
+
+    const bugSet = new Set(BUG_FEEDBACK_TAG_ORDER);
+    const featureSet = new Set(FEATURE_FEEDBACK_TAG_ORDER);
+    for (const tag of featureSet) {
+      assert.equal(bugSet.has(tag), false);
+    }
+
+    const combined = [...BUG_FEEDBACK_TAG_ORDER, ...FEATURE_FEEDBACK_TAG_ORDER].sort();
+    assert.deepEqual(combined, [...FeedbackTagSchema.options].sort());
+
+    for (const tag of FeedbackTagSchema.options) {
+      const label = FEEDBACK_TAG_LABELS[tag];
+      assert.ok(label.length > 0);
+      assert.equal(label, label.toLowerCase());
+    }
   });
 });
 
