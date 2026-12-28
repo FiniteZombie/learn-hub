@@ -1,0 +1,33 @@
+{
+  "id": "fb-my7r1njv-k2ddzs",
+  "createdAt": "2026-12-28T20:48:19.579Z",
+  "kind": "feature",
+  "source": "settings",
+  "tags": [
+    "ux_improvement"
+  ],
+  "note": "Default \"crop status bar\" to off in the feedback form, since I'm almost always cropping screenshots myself anyway.",
+  "attachments": [],
+  "diagnostics": {
+    "appVersion": "0.1.13",
+    "route": "#/settings",
+    "itemAttempts": {
+      "placeholder-step-intro": 0,
+      "placeholder-step-ab": 1,
+      "placeholder-step-mc": 1
+    },
+    "viewport": {
+      "width": 411,
+      "height": 816
+    },
+    "dpr": 2.625,
+    "safeAreaInsets": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "standalone": true
+  }
+}
