@@ -1,0 +1,36 @@
+{
+  "id": "fb-my7n6v8u-ic0qh0",
+  "createdAt": "2026-12-28T19:00:24.366Z",
+  "source": "share_target",
+  "tags": [],
+  "note": "When tapping on things in the palette (kick, snare, etc), i expect to hear a \"preview\" of how it sounds.",
+  "attachments": [
+    {
+      "filename": "01-screenshot_20261228-105617-2.jpg",
+      "mimeType": "image/jpeg",
+      "croppedStatusBar": false
+    }
+  ],
+  "diagnostics": {
+    "appVersion": "0.1.10",
+    "route": "#/feedback-share",
+    "itemAttempts": {
+      "placeholder-step-intro": 0,
+      "placeholder-step-ab": 1,
+      "placeholder-step-mc": 1
+    },
+    "viewport": {
+      "width": 411,
+      "height": 816
+    },
+    "dpr": 2.625,
+    "safeAreaInsets": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "standalone": true
+  }
+}
