@@ -18,7 +18,6 @@ import type {
 } from '../contract/index.ts';
 import {
   createFeedbackStoreAdapter,
-  exportProgressJson,
   importProgressJson,
   listOutbox,
   loadProgress,
@@ -26,6 +25,7 @@ import {
   requestPersistentStorage,
   saveProgress,
   saveSettings,
+  shareOrDownloadProgressBackup,
 } from '../db/index.ts';
 import {
   LESSON_COMPLETION_XP,
@@ -94,6 +94,8 @@ export function App() {
   const [draftCropDefault, setDraftCropDefault] = useState<boolean>(true);
   const [settingsStatus, setSettingsStatus] = useState<string>('');
   const [settingsError, setSettingsError] = useState<string>('');
+  const [backupStatus, setBackupStatus] = useState<string>('');
+  const [backupError, setBackupError] = useState<string>('');
   const importFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const store = useMemo(
@@ -308,43 +310,58 @@ export function App() {
   }, [draftCropDefault, draftOwner, draftPat, draftRepo, settings, triggerOutboxFlush]);
 
   const handleExportProgress = useCallback(async () => {
-    setSettingsError('');
-    setSettingsStatus('');
+    setBackupError('');
+    setBackupStatus('');
     try {
-      const json = await exportProgressJson(CURRICULUM_BUNDLE.ledger, ITEM_CONTENT_HASHES);
-      const blob = new Blob([json], { type: 'application/json' });
-      const file = new File([blob], 'learn-hub-progress.json', { type: 'application/json' });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-        await navigator.share({ title: 'learn-hub progress', files: [file] });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = 'learn-hub-progress.json';
-        anchor.click();
-        URL.revokeObjectURL(url);
-      }
-
-      const nextSettings: Settings = {
-        ...settings,
-        lastExportedAt: new Date().toISOString(),
-      };
-      await saveSettings(nextSettings);
-      setSettings(nextSettings);
-      setSettingsStatus('progress exported');
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
+      const result = await shareOrDownloadProgressBackup({
+        ledger: CURRICULUM_BUNDLE.ledger,
+        itemHashes: ITEM_CONTENT_HASHES,
+      });
+      if (result.status === 'cancelled') {
         return;
       }
-      setSettingsError('export failed');
+      setSettings(result.settings);
+      setBackupStatus('progress exported');
+    } catch {
+      setBackupError('export failed');
+    }
+  }, []);
+
+  const handleDismissBackupNudge = useCallback(async () => {
+    const nextSettings: Settings = {
+      ...settings,
+      backupNudgeDismissedAt: new Date().toISOString(),
+    };
+    setSettings(nextSettings);
+    try {
+      await saveSettings(nextSettings);
+    } catch {
+      // Keep dismissal active for the current session even if storage write fails.
     }
   }, [settings]);
 
+  const handleChangeDailyGoalXp = useCallback(
+    async (dailyGoalXp: number) => {
+      setSettingsError('');
+      const nextSettings: Settings = {
+        ...settings,
+        dailyGoalXp,
+      };
+      setSettings(nextSettings);
+      try {
+        await saveSettings(nextSettings);
+        setSettingsStatus(`daily goal set to ${dailyGoalXp} xp`);
+      } catch {
+        setSettingsError('failed to save daily goal');
+      }
+    },
+    [settings],
+  );
+
   const handleImportProgress = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
-      setSettingsError('');
-      setSettingsStatus('');
+      setBackupError('');
+      setBackupStatus('');
       const file = event.target.files?.[0];
       event.target.value = '';
       if (!file) {
@@ -358,9 +375,9 @@ export function App() {
           ITEM_CONTENT_HASHES,
         );
         setProgress(imported);
-        setSettingsStatus('progress imported');
+        setBackupStatus('progress imported');
       } catch {
-        setSettingsError('invalid progress file');
+        setBackupError('invalid progress file');
       }
     },
     [],
@@ -477,17 +494,33 @@ export function App() {
           )}
 
           {exportNudge && (
-            <button
-              type="button"
-              className="card-action-link"
-              onClick={() => navigate({ name: 'settings' })}
-            >
-              <span>! back up your progress json</span>
-              <span aria-hidden="true">›</span>
-            </button>
+            <section className="card backup-nudge" data-testid="home-backup-nudge" aria-label="progress backup reminder">
+              <p className="backup-nudge-text">! weekly backup due — save your progress json</p>
+              <div className="backup-nudge-actions">
+                <button
+                  type="button"
+                  className="btn btn-warn"
+                  data-testid="home-backup-export-btn"
+                  onClick={() => void handleExportProgress()}
+                >
+                  export json
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  data-testid="home-backup-dismiss-btn"
+                  onClick={() => void handleDismissBackupNudge()}
+                >
+                  later
+                </button>
+              </div>
+              {backupError && (
+                <p className="status-message status-message-bad">{`× ${backupError}`}</p>
+              )}
+            </section>
           )}
 
-          <section className="card" aria-label="reviews">
+          <section className="card" data-testid="home-reviews-card" aria-label="reviews">
             <h2 className="card-title">{`reviews due (${dueReviewCount})`}</h2>
             <p className="card-subtitle">
               {dueReviewCount > 0
@@ -765,9 +798,31 @@ export function App() {
             <FeedbackOutboxPanel store={store} whatsNew={WHATS_NEW} />
           </section>
 
+          <section className="card" aria-label="daily practice goal">
+            <h2 className="card-title">daily goal</h2>
+            <p className="card-subtitle">{`${settings.dailyGoalXp} xp per day`}</p>
+            <div className="goal-pill-row" role="group" aria-label="daily xp goal options">
+              {[15, 30, 50].map((goalXp) => {
+                const active = settings.dailyGoalXp === goalXp;
+                return (
+                  <button
+                    key={goalXp}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`settings-goal-${goalXp}`}
+                    className={`goal-pill ${active ? 'goal-pill-active' : ''}`}
+                    onClick={() => void handleChangeDailyGoalXp(goalXp)}
+                  >
+                    {active ? `✓ ${goalXp} xp` : `${goalXp} xp`}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           <section className="card" aria-label="progress backup">
             <h2 className="card-title">backup & tools</h2>
-            <p className="card-subtitle">
+            <p className="card-subtitle" data-testid="settings-last-exported">
               {settings.lastExportedAt
                 ? `last exported: ${settings.lastExportedAt.slice(0, 10)}`
                 : 'no export recorded yet'}
@@ -776,6 +831,7 @@ export function App() {
               <button
                 type="button"
                 className="btn btn-secondary"
+                data-testid="settings-export-json"
                 onClick={() => void handleExportProgress()}
               >
                 export json
@@ -783,6 +839,7 @@ export function App() {
               <button
                 type="button"
                 className="btn btn-secondary"
+                data-testid="settings-import-json"
                 onClick={() => importFileInputRef.current?.click()}
               >
                 import json
@@ -792,9 +849,23 @@ export function App() {
                 type="file"
                 accept="application/json,.json"
                 className="hidden-file-input"
+                data-testid="settings-import-input"
                 onChange={(e) => void handleImportProgress(e)}
               />
             </div>
+            {backupStatus && (
+              <p className="status-message" data-testid="settings-backup-status">
+                {`✓ ${backupStatus}`}
+              </p>
+            )}
+            {backupError && (
+              <p
+                className="status-message status-message-bad"
+                data-testid="settings-backup-status"
+              >
+                {`× ${backupError}`}
+              </p>
+            )}
             <button
               type="button"
               className="card-action-link"
