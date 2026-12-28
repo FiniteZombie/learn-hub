@@ -1,0 +1,3 @@
+/tests/smoke/** @FiniteZombie
+/.github/** @FiniteZombie
+/.github/CODEOWNERS @FiniteZombie
