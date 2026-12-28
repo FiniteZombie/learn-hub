@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 
 export interface DevHubScreenProps {
   appVersion: string;
@@ -7,6 +8,9 @@ export interface DevHubScreenProps {
   pendingFeedbackCount: number;
   onNavigate: (target: 'home' | 'playground' | 'audio-fixture' | 'sandbox') => void;
   onOpenFeedback: () => void;
+  onBack?: () => void;
+  backLabel?: string;
+  headerRight?: ReactNode;
 }
 
 interface EnvSnapshot {
@@ -47,6 +51,9 @@ export function DevHubScreen({
   pendingFeedbackCount,
   onNavigate,
   onOpenFeedback,
+  onBack,
+  backLabel,
+  headerRight,
 }: DevHubScreenProps) {
   const [env, setEnv] = useState<EnvSnapshot>(() => readEnvSnapshot());
 
@@ -65,14 +72,14 @@ export function DevHubScreen({
           type="button"
           className="btn btn-ghost"
           data-testid="dev-back-home"
-          onClick={() => onNavigate('home')}
+          onClick={() => (onBack ? onBack() : onNavigate('home'))}
         >
-          × home
+          {backLabel ?? '× home'}
         </button>
-        <h1 className="app-title" style={{ flex: 1, textAlign: 'center' }}>
+        <h1 className="app-title" style={{ flex: 1, textAlign: 'center', fontSize: '1.1rem' }}>
           dev tools
         </h1>
-        <span className="badge">{`v${appVersion}`}</span>
+        {headerRight ?? <span className="badge">{`v${appVersion}`}</span>}
       </header>
 
       <section className="card" aria-label="dev quick access">

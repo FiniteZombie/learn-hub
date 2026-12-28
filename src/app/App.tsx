@@ -12,7 +12,9 @@ import {
 } from '../feedback/index.ts';
 import type {
   BlockResult,
+  FeedbackKind,
   FeedbackOutboxEntry,
+  FeedbackSource,
   ProgressState,
   Settings,
 } from '../contract/index.ts';
@@ -54,6 +56,8 @@ import {
   findLesson,
   getPrimaryCourse,
 } from './curriculumData.ts';
+import { SandboxView } from '../sandbox/index.ts';
+import { DevHubScreen } from './DevHubScreen.tsx';
 import { ReviewScreen } from './ReviewScreen.tsx';
 import { parseHashRoute, routeToHash } from './router.ts';
 import type { AppRoute } from './router.ts';
@@ -95,9 +99,8 @@ export function App() {
   routeRef.current = route;
 
   const [feedbackOpen, setFeedbackOpen] = useState<boolean>(false);
-  const [feedbackSource, setFeedbackSource] = useState<'flag_button' | 'share_target'>(
-    'flag_button',
-  );
+  const [feedbackSource, setFeedbackSource] = useState<FeedbackSource>('flag_button');
+  const [feedbackKind, setFeedbackKind] = useState<FeedbackKind>('bug');
   const [sharedFiles, setSharedFiles] = useState<File[]>([]);
 
   const [draftPat, setDraftPat] = useState<string>('');
@@ -158,6 +161,7 @@ export function App() {
       if (files.length > 0) {
         setSharedFiles(files);
         setFeedbackSource('share_target');
+        setFeedbackKind('bug');
         setFeedbackOpen(true);
         clearSharedQueryFlag();
       }
@@ -485,14 +489,31 @@ export function App() {
   const openFlagFeedback = useCallback(() => {
     setSharedFiles([]);
     setFeedbackSource('flag_button');
+    setFeedbackKind('bug');
+    setFeedbackOpen(true);
+  }, []);
+
+  const openSettingsFeedback = useCallback(() => {
+    setSharedFiles([]);
+    setFeedbackSource('settings');
+    setFeedbackKind('feature');
     setFeedbackOpen(true);
   }, []);
 
   const showBottomNav =
-    route.name === 'home' || route.name === 'whats-new' || route.name === 'settings';
+    route.name === 'home' ||
+    route.name === 'sandbox' ||
+    route.name === 'whats-new' ||
+    route.name === 'settings';
 
   const activeNavTab =
-    route.name === 'whats-new' ? 'whats-new' : route.name === 'settings' ? 'settings' : 'home';
+    route.name === 'sandbox'
+      ? 'sandbox'
+      : route.name === 'whats-new'
+        ? 'whats-new'
+        : route.name === 'settings'
+          ? 'settings'
+          : 'home';
 
   return (
     <div className="app-shell">
@@ -865,6 +886,21 @@ export function App() {
             </span>
           </header>
 
+          <section className="card card-highlight" aria-label="send feedback">
+            <h2 className="card-title">send feedback</h2>
+            <p className="card-subtitle">
+              report a bug or suggest a new feature, course idea, or sandbox improvement.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary btn-block"
+              data-testid="settings-send-feedback-button"
+              onClick={openSettingsFeedback}
+            >
+              send feedback / request feature
+            </button>
+          </section>
+
           <section className="card" aria-label="feedback github settings">
             <h2 className="card-title">feedback upload</h2>
             <p className="card-subtitle">
@@ -1011,6 +1047,15 @@ export function App() {
             <button
               type="button"
               className="card-action-link"
+              data-testid="settings-open-dev-hub"
+              onClick={() => navigate({ name: 'dev' })}
+            >
+              <span>dev tools</span>
+              <span aria-hidden="true">›</span>
+            </button>
+            <button
+              type="button"
+              className="card-action-link"
               onClick={() => navigate({ name: 'playground' })}
             >
               <span>open block playground</span>
@@ -1060,6 +1105,39 @@ export function App() {
         </main>
       ) : null}
 
+      {route.name === 'sandbox' ? (
+        <main className="screen screen-with-nav" data-testid="sandbox-screen">
+          <header className="app-header">
+            <h1 className="app-title">sandbox</h1>
+            <FeedbackFlagButton onOpen={openFlagFeedback} pendingCount={pendingFeedbackCount} />
+          </header>
+          <SandboxView />
+        </main>
+      ) : null}
+
+      {route.name === 'dev' ? (
+        <DevHubScreen
+          appVersion={WHATS_NEW.appVersion}
+          persistedStorage={persistedStorage}
+          dueReviewCount={dueReviewCount}
+          pendingFeedbackCount={pendingFeedbackCount}
+          onBack={() => navigate({ name: 'settings' })}
+          backLabel="× back"
+          headerRight={
+            <FeedbackFlagButton onOpen={openFlagFeedback} pendingCount={pendingFeedbackCount} />
+          }
+          onNavigate={(target) => {
+            stopPatternAudio();
+            if (target === 'audio-fixture') {
+              window.location.hash = '#/dev/playground?fixture=audio-engine';
+              return;
+            }
+            navigate({ name: target });
+          }}
+          onOpenFeedback={openSettingsFeedback}
+        />
+      ) : null}
+
       {route.name === 'playground' ? (
         <main className="screen" data-testid="playground-screen">
           <header className="lesson-topbar">
@@ -1095,6 +1173,16 @@ export function App() {
           </button>
           <button
             type="button"
+            className={`nav-btn ${activeNavTab === 'sandbox' ? 'nav-btn-active' : ''}`}
+            data-testid="nav-sandbox"
+            aria-current={activeNavTab === 'sandbox' ? 'page' : undefined}
+            onClick={() => navigate({ name: 'sandbox' })}
+          >
+            <span aria-hidden="true">{activeNavTab === 'sandbox' ? '◈' : '◇'}</span>
+            <span>sandbox</span>
+          </button>
+          <button
+            type="button"
             className={`nav-btn ${activeNavTab === 'whats-new' ? 'nav-btn-active' : ''}`}
             data-testid="nav-whats-new"
             aria-current={activeNavTab === 'whats-new' ? 'page' : undefined}
@@ -1119,6 +1207,7 @@ export function App() {
       <FeedbackSheet
         open={feedbackOpen}
         initialSource={feedbackSource}
+        initialKind={feedbackKind}
         initialFiles={sharedFiles}
         onClose={() => {
           setFeedbackOpen(false);

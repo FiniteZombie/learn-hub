@@ -321,6 +321,25 @@
       ]
     },
     {
+      "id": "roadmap-triage-sandbox",
+      "title": "phase 2c: roadmap viewer, bug/feature feedback split, drum sandbox & dev hub",
+      "phase": "phase 2",
+      "status": "done",
+      "summary": "structured roadmap YAML/JSON compiler and static HTML viewer, roadmap-aware feedback triage docs, bug vs feature feedback sheet split with settings entrypoint, 7-voice drum practice sandbox tab, and #/dev tools hub.",
+      "scope": [
+        "src/contract/roadmap.ts, roadmap/plan.yaml, scripts/compile-roadmap.ts, and public/roadmap.html static viewer",
+        "upgraded feedback-triage skill, AGENTS.md, schema-governance.md, and architecture doc",
+        "feedback kind (bug vs feature), settings source, feature tags, and prominent settings send-feedback button",
+        "7-voice drum practice sandbox (#/sandbox) bottom-nav tab with 1/2-bar loop, presets, velocity brush/long-press, BPM/tap tempo, and swing",
+        "#/dev tools hub linking block playground, audio-engine fixture, sandbox, roadmap viewer, and live diagnostics"
+      ],
+      "docsRefs": [
+        "roadmap/plan.yaml",
+        "public/roadmap.html",
+        ".agents/skills/feedback-triage/SKILL.md"
+      ]
+    },
+    {
       "id": "p3-drum-unit-1",
       "title": "phase 3: drum unit 1 — pulse, backbeat & the 16-step grid",
       "phase": "phase 3",
