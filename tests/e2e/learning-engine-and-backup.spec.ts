@@ -1,0 +1,341 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+
+const MIN_TOUCH_TARGET_PX = 47.5;
+
+function getLocalToday(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+async function waitForInitialHydration(page: Page): Promise<void> {
+  await page.waitForFunction(async () => {
+    return await new Promise<boolean>((resolve) => {
+      const req = indexedDB.open('learn-hub-db', 1);
+      req.onerror = () => resolve(false);
+      req.onsuccess = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('settings') || !db.objectStoreNames.contains('progress')) {
+          db.close();
+          resolve(false);
+          return;
+        }
+        const tx = db.transaction(['progress', 'settings'], 'readonly');
+        const pReq = tx.objectStore('progress').get('current');
+        const sReq = tx.objectStore('settings').get('current');
+        tx.oncomplete = () => {
+          db.close();
+          resolve(Boolean(pReq.result) && Boolean(sReq.result));
+        };
+        tx.onerror = () => {
+          db.close();
+          resolve(false);
+        };
+      };
+    });
+  });
+}
+
+async function putIdbRecord(
+  page: Page,
+  storeName: 'progress' | 'settings',
+  data: Record<string, unknown>,
+): Promise<void> {
+  await waitForInitialHydration(page);
+  await page.evaluate(
+    async ({ store, payload }) => {
+      await new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('learn-hub-db', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          for (const name of ['progress', 'settings', 'outbox']) {
+            if (!db.objectStoreNames.contains(name)) {
+              db.createObjectStore(name, { keyPath: 'id' });
+            }
+          }
+        };
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction(store, 'readwrite');
+          tx.objectStore(store).put({ id: 'current', data: payload });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => {
+            db.close();
+            reject(tx.error);
+          };
+        };
+      });
+    },
+    { store: storeName, payload: data },
+  );
+}
+
+async function assertScreenZeroOverflow(page: Page): Promise<{
+  innerWidth: number;
+  innerHeight: number;
+}> {
+  const layout = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    scrollHeight: document.documentElement.scrollHeight,
+    innerWidth: window.innerWidth,
+    innerHeight: window.innerHeight,
+  }));
+  expect(layout.scrollWidth, 'zero horizontal overflow').toBeLessThanOrEqual(layout.innerWidth);
+  expect(layout.scrollHeight, 'zero vertical overflow').toBeLessThanOrEqual(layout.innerHeight);
+
+  const buttons = page.locator('button:visible');
+  const count = await buttons.count();
+  for (let i = 0; i < count; i += 1) {
+    const box = await buttons.nth(i).boundingBox();
+    if (!box) continue;
+    expect(box.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    expect(box.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+  }
+  return { innerWidth: layout.innerWidth, innerHeight: layout.innerHeight };
+}
+
+test.describe('learning engine reviews, hearts, wrong-answer refund, and json backup', () => {
+  test('keeps start-lesson-cta in lower half with zero overflow at 0 reviews due, blocks new lesson at 0 hearts, and earns heart back via #/review', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/#/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('home-screen')).toBeVisible();
+    await expect(page.getByTestId('home-reviews-card')).toContainText('reviews due (0)');
+    await expect(page.getByTestId('start-review-cta')).toHaveCount(0);
+
+    const { innerHeight } = await assertScreenZeroOverflow(page);
+    const startLesson = page.getByTestId('start-lesson-cta');
+    await expect(startLesson).toBeEnabled();
+    const ctaBox = await startLesson.boundingBox();
+    expect(ctaBox).not.toBeNull();
+    expect(ctaBox!.y).toBeGreaterThanOrEqual(innerHeight * 0.5);
+
+    // Seed 0 hearts + 1 due review for pulse-check on an uncompleted lesson profile.
+    const today = getLocalToday();
+    const pastIso = new Date(Date.now() - 3_600_000).toISOString();
+    await putIdbRecord(page, 'progress', {
+      version: 1,
+      concepts: {
+        'pulse-check': {
+          box: 1,
+          dueAt: pastIso,
+          passCount: 0,
+          failCount: 1,
+        },
+      },
+      lessons: {},
+      items: {},
+      xp: 0,
+      hearts: 0,
+      heartsRefilledDate: today,
+      streakDays: 0,
+      dailyXp: 0,
+      dailyXpDate: today,
+    });
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('home-reviews-card')).toContainText('reviews due (1)');
+    await expect(page.getByTestId('start-review-cta')).toBeEnabled();
+    await expect(page.getByTestId('start-lesson-cta')).toBeDisabled();
+    await expect(page.getByTestId('home-screen')).toContainText('0 hearts left');
+
+    const brainDir = process.env.SAVE_BRAIN_SCREENSHOTS_DIR;
+    if (brainDir) {
+      await page.screenshot({
+        path: path.join(brainDir, `home-reviews-due-${testInfo.project.name}.png`),
+        fullPage: false,
+      });
+    }
+
+    // Launch separate #/review session and pass the pulse-check item to earn ♥ back.
+    await page.getByTestId('start-review-cta').click();
+    await expect(page.getByTestId('review-screen')).toBeVisible();
+    await assertScreenZeroOverflow(page);
+
+    const blockType = await page.locator('[data-block-type]').getAttribute('data-block-type');
+    if (blockType === 'audio_ab_compare') {
+      await page.getByTestId('choose-clip-b').click();
+    } else {
+      await page.getByTestId('mc-option-four-on-floor').click();
+    }
+    await page.getByTestId('block-primary-cta').click();
+    await expect(page.getByTestId('block-primary-cta')).toHaveText(/continue/i);
+    await page.getByTestId('block-primary-cta').click();
+
+    await expect(page.getByTestId('review-complete-screen')).toBeVisible();
+    await expect(page.getByTestId('review-complete-screen')).toContainText('1 passed');
+    await expect(page.getByTestId('review-complete-screen')).toContainText('box 1 → 2');
+    await expect(page.getByTestId('review-complete-screen')).toContainText('♥ 1');
+
+    await page.getByTestId('review-complete-home-cta').click();
+    await expect(page.getByTestId('home-screen')).toBeVisible();
+    await expect(page.getByTestId('home-reviews-card')).toContainText('reviews due (0)');
+    await expect(page.getByTestId('start-lesson-cta')).toBeEnabled();
+  });
+
+  test('flagging "answer seems wrong" refunds a heart and skips the item until contentHash changes', async ({
+    page,
+  }) => {
+    await page.goto('/#/', { waitUntil: 'domcontentloaded' });
+    const today = getLocalToday();
+    await putIdbRecord(page, 'progress', {
+      version: 1,
+      concepts: {},
+      lessons: {},
+      items: {},
+      xp: 0,
+      hearts: 3,
+      heartsRefilledDate: today,
+      streakDays: 0,
+      dailyXp: 0,
+      dailyXpDate: today,
+    });
+
+    await page.goto('/#/lesson/placeholder-loop', { waitUntil: 'domcontentloaded' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('lesson-screen')).toContainText('step 1 of 3');
+    await expect(page.getByTestId('lesson-screen')).toContainText('♥ 3/5');
+
+    // Advance past intro callout to interactive step 2 (audio_ab_compare).
+    await page.getByTestId('block-primary-cta').click();
+    await expect(page.getByTestId('lesson-screen')).toContainText('step 2 of 3');
+    await expect(page.locator('[data-block-type="audio_ab_compare"]')).toBeVisible();
+
+    // Flag "answer seems wrong".
+    await page.getByTestId('feedback-flag-button').click();
+    await expect(page.getByTestId('feedback-sheet')).toBeVisible();
+    await page.getByTestId('feedback-tag-answer_seems_wrong').click();
+    await page.getByTestId('feedback-submit-button').click();
+
+    await expect(page.getByTestId('feedback-sheet')).toBeHidden();
+    // Heart refunded (3 -> 4) and step 2 immediately skipped to step 3 (multiple_choice).
+    await expect(page.getByTestId('lesson-screen')).toContainText('♥ 4/5');
+    await expect(page.locator('[data-block-type="multiple_choice"]')).toBeVisible();
+
+    // Restarting lesson omits the skipped step because its contentHash matches.
+    await page.goto('/#/', { waitUntil: 'domcontentloaded' });
+    await page.goto('/#/lesson/placeholder-loop', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('lesson-screen')).toContainText('step 1 of 2');
+  });
+
+  test('supports weekly home backup nudge and 1-tap JSON export/import in #/settings', async ({
+    page,
+  }) => {
+    await page.goto('/#/', { waitUntil: 'domcontentloaded' });
+    const today = getLocalToday();
+    const nineDaysAgoIso = new Date(Date.now() - 9 * 86_400_000).toISOString();
+
+    await putIdbRecord(page, 'progress', {
+      version: 1,
+      concepts: {},
+      lessons: {
+        'placeholder-loop': {
+          completedAt: nineDaysAgoIso,
+          completions: 2,
+          hadFailures: false,
+        },
+      },
+      items: {},
+      xp: 45,
+      hearts: 4,
+      heartsRefilledDate: today,
+      streakDays: 3,
+      lastPracticeDate: today,
+      dailyXp: 15,
+      dailyXpDate: today,
+    });
+    await putIdbRecord(page, 'settings', {
+      version: 1,
+      githubOwner: 'FiniteZombie',
+      githubRepo: 'learn-hub',
+      dailyGoalXp: 30,
+      cropStatusBarDefault: true,
+      lastExportedAt: nineDaysAgoIso,
+    });
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('home-backup-nudge')).toBeVisible();
+
+    // Dismissing hides the nudge immediately.
+    await page.getByTestId('home-backup-dismiss-btn').click();
+    await expect(page.getByTestId('home-backup-nudge')).toHaveCount(0);
+
+    // Clear dismissal to verify 1-tap JSON export in #/settings updates last exported date and clears nudge.
+    await putIdbRecord(page, 'settings', {
+      version: 1,
+      githubOwner: 'FiniteZombie',
+      githubRepo: 'learn-hub',
+      dailyGoalXp: 30,
+      cropStatusBarDefault: true,
+      lastExportedAt: nineDaysAgoIso,
+    });
+
+    await page.goto('/#/settings', { waitUntil: 'domcontentloaded' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('settings-last-exported')).toContainText(
+      `last exported: ${nineDaysAgoIso.slice(0, 10)}`,
+    );
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByTestId('settings-export-json').click();
+    const download = await downloadPromise;
+
+    expect(download.suggestedFilename()).toMatch(/^learn-hub-progress-\d{4}-\d{2}-\d{2}\.json$/);
+    const downloadPath = await download.path();
+    expect(downloadPath).not.toBeNull();
+    const exportedRaw = readFileSync(downloadPath!, 'utf8');
+    const exportedParsed = JSON.parse(exportedRaw) as {
+      app: string;
+      formatVersion: number;
+      exportedAt: string;
+      progress: { xp: number; streakDays: number };
+    };
+    expect(exportedParsed.app).toBe('learn-hub');
+    expect(exportedParsed.formatVersion).toBe(1);
+    expect(exportedParsed.progress.xp).toBe(45);
+    expect(exportedParsed.progress.streakDays).toBe(3);
+
+    await expect(page.getByTestId('settings-backup-status')).toContainText('progress exported');
+    await expect(page.getByTestId('settings-last-exported')).not.toContainText('no export recorded');
+
+    // Home nudge is now cleared after fresh export.
+    await page.getByTestId('nav-home').click();
+    await expect(page.getByTestId('home-backup-nudge')).toHaveCount(0);
+
+    // Wipe progress to 0 XP, then import the exported JSON backup in #/settings.
+    await putIdbRecord(page, 'progress', {
+      version: 1,
+      concepts: {},
+      lessons: {},
+      items: {},
+      xp: 0,
+      hearts: 5,
+      heartsRefilledDate: today,
+      streakDays: 0,
+      dailyXp: 0,
+      dailyXpDate: today,
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('home-screen')).toContainText('xp (0/30)');
+
+    await page.getByTestId('nav-settings').click();
+    await page.getByTestId('settings-import-input').setInputFiles({
+      name: 'learn-hub-progress.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(exportedRaw, 'utf8'),
+    });
+    await expect(page.getByTestId('settings-backup-status')).toContainText('progress imported');
+
+    await page.getByTestId('nav-home').click();
+    await expect(page.getByTestId('home-screen')).toContainText('45');
+    await expect(page.getByTestId('home-daily-goal')).toContainText('15/30');
+  });
+});
