@@ -1,5 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
+const customPort = process.env.PLAYWRIGHT_PORT;
+const port = customPort ? Number(customPort) : 4173;
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error(`Invalid PLAYWRIGHT_PORT: "${customPort}"`);
+}
+const baseURL = `http://localhost:${port}`;
+
 export default defineConfig({
   testDir: './tests',
   testMatch: ['**/smoke/**/*.spec.ts', '**/e2e/**/*.spec.ts'],
@@ -8,16 +15,17 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL,
     // Keep SW active so offline boot and share-target interception match the installed PWA.
     serviceWorkers: 'allow',
     trace: 'on-first-retry',
   },
   webServer: {
-    command: 'npm run build && npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
+    command: `npm run build && npx vite preview --port ${port} --strictPort`,
+    url: baseURL,
     timeout: 120_000,
-    reuseExistingServer: !process.env.CI,
+    // Never reuse another server when a caller requests an isolated port (e.g. parallel worktrees).
+    reuseExistingServer: !process.env.CI && !customPort,
   },
   projects: [
     {
