@@ -4,16 +4,17 @@
   "packageManager": "npm",
   "setup": [
     "npm ci",
-    "npm run compile"
+    "npm run compile",
+    "npx playwright install --with-deps chromium || npx playwright install chromium"
   ],
   "verify": [
     "npm run check:allowlist",
     "npm run compile",
     "npm run typecheck",
     "npm run test",
-    "npm run build"
+    "npm run build",
+    "npx playwright test"
   ],
-  "playwrightInstall": "npx playwright install chromium",
   "generatedPaths": [
     "src/generated/course.json",
     "src/generated/whats-new.json"

@@ -26,7 +26,8 @@ Step-by-step runbook for building and running `learn-hub` with minimal supervisi
 ### GitHub (`FiniteZombie/learn-hub`)
 1. **Settings → General:** enable **Allow auto-merge** and **Automatically delete head branches**.
 2. **Settings → Pages:** set Build and deployment source to **GitHub Actions**.
-3. **Fine-grained PAT** (GitHub → Settings → Developer settings → Fine-grained tokens):
+3. **Workflow labels:** ensure `content`, `widget-ux`, `idea`, `needs-you`, `blocked`, and `dep-request` exist alongside `bug` (`gh label create`).
+4. **Fine-grained PAT** (GitHub → Settings → Developer settings → Fine-grained tokens):
    - Repository access: **Only select repositories → `FiniteZombie/learn-hub`**.
    - Permissions: **Contents: Read and write** (for the phone's feedback uploader). Keep this token handy to paste into the phone app at the end of Session 2.
    - *(Leave `main` branch protection **off** until Session 2 finishes pushing CI and `CODEOWNERS`, or Phase 0 agents will lock themselves out while bootstrapping `tests/smoke/` and `.github/`.)*
@@ -82,7 +83,7 @@ Now that `src/contract/` compiles, split the app across parallel workers in isol
 ```
 
 - **Your 3-minute hands-on check when done:**
-  1. Wait for `deploy-pages.yml` to go green on GitHub, then add a **branch protection ruleset on `main`**: require a pull request, require `ci` status checks to pass, require review from Code Owners, and allow auto-merge. *(Leave `feedback` unprotected.)*
+  1. Wait for `deploy-pages.yml` to go green on GitHub, then add a **branch protection ruleset on `main`**: require a pull request (`0` general approvals), require `check` status checks to pass (with **Require branches to be up to date before merging** enabled), require review from Code Owners, and allow auto-merge. *(Leave `feedback` unprotected.)*
   2. On your Pixel in Chrome, open `https://finitezombie.github.io/learn-hub/`, install the app (**Add to Home screen / Install**), open **settings**, and paste your fine-grained PAT.
   3. Turn **Airplane Mode on**, force-close and reopen the WebAPK, and finish the placeholder lesson. Turn **Airplane Mode off**, take a screenshot, **Share → learn-hub**, type `"change the home header placeholder to 'ready to drum'"`, and send.
 
@@ -98,18 +99,24 @@ Sets up scheduled cloud triage (and optional nightly auto-fixing) so feedback tu
 
 ### 3A. Daily feedback triage (+ live test run on your screenshot)
 ```text
-/automation Every day at 3:00am America/Los_Angeles, run the `.agents/skills/feedback-triage/SKILL.md` workflow on `FiniteZombie/learn-hub`: read unprocessed items under `inbox/` on the `feedback` branch, open or deduplicate GitHub Issues labeled `content`, `widget-ux`, `bug`, `idea`, or `needs-you` (linking screenshots and diagnostics), move processed items to `processed/` on `feedback`, and reopen any `blocked` issues whose linked `dep-request` PR has merged. Let's run the guided test run right now on the item currently in `inbox/` so permissions are recorded.
+/automation Every day at 3:00am America/Los_Angeles, run the `.agents/skills/feedback-triage/SKILL.md` workflow on `FiniteZombie/learn-hub`: read unprocessed items under `inbox/` on the `feedback` branch, open or deduplicate GitHub Issues labeled `content`, `widget-ux`, `bug`, `idea`, or `needs-you` (linking screenshots and diagnostics), move processed items to `processed/` on `feedback`, and remove `blocked` from any open issues whose linked `dep-request` PR has merged (or handle closed/denied `dep-request` PRs). Let's run the guided test run right now on the item currently in `inbox/` so permissions are recorded.
 ```
 When setup finishes, open the **Automations** dashboard and toggle the automation **On**.
 
 ### 3B. Prove the auto-merge fix loop (from Antigravity Mobile on your Pixel, or Web)
 Open a fresh **Remote** chat in `learn-hub` on **`Orchestrator (Neon)`** and send:
 ```text
-Pick up open GitHub Issue #1 on `FiniteZombie/learn-hub`, implement the fix on a branch with a `changes/<slug>.yaml` entry listing its `feedbackIds`, run all CI checks (`ci.yml` commands + Playwright smoke tests), open a PR to `main`, and enable auto-merge (`gh pr merge --auto --squash`).
+Pick up the open `widget-ux` GitHub Issue created by feedback triage (home header placeholder) on `FiniteZombie/learn-hub`, implement the fix on a branch with a `changes/<slug>.yaml` entry listing its `feedbackIds`, run all CI checks (`npm run check`, `npm run build`, and `npx playwright test`), open a PR to `main`, and enable auto-merge (`gh pr merge --auto --squash`).
 ```
-Once it merges and deploys, reopen the WebAPK on your Pixel and confirm the update prompt shows your "what's new" entry. **Phase 0 is complete.**
+Once it merges and deploys, reopen the WebAPK on your Pixel, accept the reload banner, and confirm your new entry appears in **what's new** (and marks the feedback item `shipped` in **settings**). **Phase 0 is complete.**
 
-*(Optional full autopilot: run `/automation` once more on Antigravity Web to schedule a daily 3:30am `Pro` job that picks up to 2 open issues not labeled `needs-you` or `blocked` and ships auto-merging PRs the exact same way.)*
+### 3C. Pre-Phase-1 CI, compiler & viewport hardening (one-time Laptop pass)
+Right after 3B proves the loop, open a fresh **Laptop** chat in `d:\Dev\Git\learn-hub` on **`Orchestrator`** (`Gemini Neon (High)` + `Gemini Helium (High)`) to land the `CODEOWNERS`-protected smoke/CI/compiler upgrades before Phases 1–3:
+```text
+Implement the pre-Phase-1 hardening GitHub Issue on `FiniteZombie/learn-hub` (explicitly authorized to update `CODEOWNERS`-protected `tests/smoke/phase0.spec.ts`, `.github/workflows/deploy-pages.yml`, `.github/CODEOWNERS`, and `playwright.config.ts`). Verify `npm run check`, `npm run build`, and `npx playwright test` all pass locally across `pixel-11-pro` (411x816) and `narrow-360` (360x800), open a PR with a `changes/` entry closing the issue, wait for the `check` GitHub Action to turn green, and merge via `gh pr merge --squash --admin --delete-branch`.
+```
+
+*(Optional full autopilot: run `/automation` once more on Antigravity Web to schedule a daily 3:30am `--model=pro` job that picks up to 2 open issues not labeled `needs-you` or `blocked` and ships auto-merging PRs the exact same way.)*
 
 ---
 
@@ -147,7 +154,7 @@ Uses the research docs to design the concept graph and get `RFC-001` (`step_sequ
 /swarm Execute Phase 1 of `docs/personal_learning_engine_architecture_workflow_plan.md` on `FiniteZombie/learn-hub`:
 
 1. `@architect` (on `Gemini Neon (High)`): Using `.agents/skills/curriculum-architect/SKILL.md`, `PEDAGOGY_PLAYBOOK.md`, `curricula/drum-sequencing/research/*`, and `src/contract/`, write `curricula/drum-sequencing/blueprint.md` covering Drum Sequencing Units 1-3 (concept graph, `teaches`/`uses` dependencies, lesson progression, review pool strategy) and write `rfcs/RFC-001-step-sequencer-16.md` (plus any other block RFC required by Units 1-3) following `rfcs/TEMPLATE.md` with a mandatory `Dependencies` section.
-2. `@rfc-auditor` (on `Gemini Carbon (High)`): Adversarially review `blueprint.md` and every RFC against `.agents/rules/app-engineering.md`, `.agents/rules/schema-governance.md`, and Sections 5-9 of the architecture plan — specifically verifying 360px and 410px portrait cell math, 350ms Android long-press touch/CSS rules, non-red/green velocity shapes, synth-only audio requirements, grading modes, and zero unapproved dependencies. Send defects back to `@architect` on the board until every check passes, then mark the RFCs approved. If (and only if) an approved RFC requires a package outside `.github/dependency-allowlist.json`, open a separate `dep-request` PR per Section 9.
+2. `@rfc-auditor` (on `Gemini Carbon (High)`): Adversarially review `blueprint.md` and every RFC against `.agents/rules/app-engineering.md`, `.agents/rules/schema-governance.md`, and Sections 5-9 of the architecture plan — specifically verifying `411x816` (DPR `2.625`, ~437px non-grid vertical headroom) and `360x800` portrait cell/height math, 350ms Android long-press touch/CSS rules, non-red/green velocity shapes, synth-only audio requirements, grading modes, and zero unapproved dependencies. Send defects back to `@architect` on the board until every check passes, then mark the RFCs approved. If (and only if) an approved RFC requires a package outside `.github/dependency-allowlist.json`, open a separate `dep-request` PR per Section 9 (`@FiniteZombie`-mentioning the owner in the PR body).
 
 Run CI checks locally, include `changes/phase-1-blueprint-rfc001.yaml`, open a PR to `main`, and enable `gh pr merge --auto --squash`.
 ```
@@ -171,7 +178,8 @@ Run CI checks locally, include `changes/phase-1-blueprint-rfc001.yaml`, open a P
 - Outside-React `requestAnimationFrame` playhead tracker that reads scheduled step timestamps and toggles DOM classes without React re-renders.
 - Synthesized 808-style kick, snare, hat, and clap (oscillators, `context.sampleRate` noise buffers, envelopes) where velocity maps to gain AND filter/decay so ghost notes sound duller as well as quieter.
 - Android Chrome lifecycle hardening: lazy context creation on first tap, `resume()` inside every play handler, `visibilitychange` -> stop transport + `suspend()` (never auto-resume), treat any non-`running` state (including `interrupted`) as stopped, re-anchor restart to `currentTime + epsilon` so resuming never fires a burst of catch-up notes, and hold/release a screen Wake Lock cleanly.
-- Upgrade `audio_ab_compare` to use the real synth engine if needed, add an interactive multi-track audio/lifecycle test fixture on `#/dev/playground` showing diagnostic counters (scheduled steps, audio state, wake-lock status, max jitter), and add thorough unit + Playwright tests (including simulated visibility hides/resumes confirming zero catch-up burst).
+- Consolidate existing `src/engine/synth.ts` and `src/blocks/audioFallback.ts` into `src/audio/` so `audio_ab_compare`, the lesson runner, and `#/dev/playground` share one synth/clock implementation (eliminating duplicate `AudioContext`s and fallback swing/stop discrepancies).
+- Add an interactive multi-track audio/lifecycle test fixture on `#/dev/playground` showing diagnostic counters (scheduled steps, audio state, wake-lock status, max jitter), and add thorough unit tests plus Playwright e2e tests under `tests/e2e/` (including simulated visibility hides/resumes confirming zero catch-up burst — do not touch `CODEOWNERS`-protected `tests/smoke/`).
 
 Create a feature branch, add a `changes/phase-2a-audio-engine.yaml` entry, verify all CI checks pass, push, open a PR to `main`, and enable `gh pr merge --auto --squash`.
 ```
@@ -189,11 +197,11 @@ Create a feature branch, add a `changes/phase-2a-audio-engine.yaml` entry, verif
 ```text
 /swarm Implement the rest of Phase 2 of `docs/personal_learning_engine_architecture_workflow_plan.md` and `rfcs/RFC-001-step-sequencer-16.md`. First have one worker or coordinator step update `src/contract/` with the `step_sequencer_16` Zod schema so types are locked, then run three parallel workers in `share` workspaces on `Gemini Helium (High)` with `@verifier` on `Gemini Carbon (High)`:
 
-1. `@sequencer` (owns `src/blocks/step_sequencer_16/` and its `#/dev/playground` fixture + compiler sanity checks): 4x4 focused track grid (beats x `1 e & a`, ~88px cells at 410px, ~73px at 360px) + aligned read-only 16-step track strips above (tap strip to focus track), tap to toggle normal hit, ~350ms long-press velocity picker (`X`/`x`/`g`) with Android `contextmenu` / `user-select` / `-webkit-touch-callout` / `touch-action: manipulation` protections, shape+size+brightness velocity states, shape-based wrong-answer markers (missing = dashed outline, extra = `×`), 3-try reveal/fail rule, wired to `src/audio/`.
-2. `@learning-engine` (owns `src/engine/` and single gamification config): "reviews due (n)" separate session first on home screen, `[hits]` / `[hits, velocity]` (+ swing) grading, Leitner boxes (1/3/7/16/35 days) with randomized variation ranges (tempo, kit, swing) from pools, concept-graph unlocks (every `uses:` concept in box >=2; clean teaching lesson -> box 2, with failures -> box 1; failed review can re-lock), XP/streak/daily goal/hearts (0 hearts blocks new lessons while passed reviews earn hearts back; daily refill; "answer seems wrong" flag refunds heart and skips until item content hash changes), ID ledger migration on load.
-3. `@backup-and-polish` (owns `src/db/` export/import and `src/app/` home/settings wiring): 1-tap JSON progress export/import via Android Web Share API / file fallback, last-export date in settings, weekly home-screen backup nudge.
+1. `@sequencer` (owns `src/blocks/step_sequencer_16/` and its `#/dev/playground` fixture + compiler sanity checks): 4x4 focused track grid (beats x `1 e & a`, ~88px cells at 411x816, ~73px at 360x800, fitting cleanly within the 816px vertical height budget) + aligned read-only 16-step track strips above (tap strip to focus track), tap to toggle normal hit, ~350ms long-press velocity picker (`X`/`x`/`g`) with Android `contextmenu` / `user-select` / `-webkit-touch-callout` / `touch-action: manipulation` protections, shape+size+brightness velocity states, shape-based wrong-answer markers (missing = dashed outline, extra = `×`), 3-try reveal/fail rule, wired to `src/audio/`.
+2. `@learning-engine` (owns `src/engine/` extending `src/engine/runner.ts`, plus single gamification config): "reviews due (n)" separate session first on home screen (keeping `start-lesson-cta` visible in the lower half of the home viewport when 0 reviews are due), `[hits]` / `[hits, velocity]` (+ swing) grading, Leitner boxes (1/3/7/16/35 days) with randomized variation ranges (`bpm`, `swing`, and `kits: ['808']`) from pools, concept-graph unlocks (every `uses:` concept in box >=2; clean teaching lesson -> box 2, with failures -> box 1; failed review can re-lock), XP/streak/daily goal/hearts (0 hearts blocks new lessons while passed reviews earn hearts back; daily refill; "answer seems wrong" flag refunds heart and skips until item content hash changes), ID ledger migration on load.
+3. `@backup-and-polish` (owns `src/db/` export/import extending `src/db/index.ts`, and `src/app/` home/settings wiring): 1-tap JSON progress export/import via Android Web Share API / file fallback, last-export date in settings, weekly home-screen backup nudge.
 
-`@verifier` must integrate all branches, verify unit tests, curriculum compiler, allowlist check, and Playwright tests across `pixel-11-pro` and `narrow-360` (including touch tap, 350ms long-press without contextmenu, and horizontal-overflow checks), add `changes/phase-2b-sequencer-and-engine.yaml`, push a branch, open a PR to `main`, and enable `gh pr merge --auto --squash`.
+`@verifier` must integrate all branches, verify unit tests, curriculum compiler, allowlist check, and Playwright tests under `tests/e2e/` + `tests/smoke/` across `pixel-11-pro` (411x816) and `narrow-360` (360x800) (putting new touch tap, 350ms long-press without contextmenu, and overflow specs in `tests/e2e/` without touching `tests/smoke/`), add `changes/phase-2b-sequencer-and-engine.yaml`, push a branch, open a PR to `main`, and enable `gh pr merge --auto --squash`.
 ```
 
 - **Your 2-minute hands-on check on your Pixel (once deployed to the WebAPK):**
@@ -214,9 +222,9 @@ Generates **and saves** `scripts/workflows/author-unit.py` so one command author
 ```text
 /run-workflow Save a reusable dynamic workflow script at `scripts/workflows/author-unit.py` (accepting `Args` `{"course": "drum-sequencing", "unit": 1}`) and run it now to ship Drum Sequencing Unit 1:
 
-1. Phase `plan-unit`: One agent reads `curricula/<course>/blueprint.md`, `curricula/<course>/research/*`, `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`, and `src/contract/`, updates `curricula/<course>/course.yaml` and `curricula/ids.ledger.json` for the target unit, and returns the exact list of lessons and concept review pools to author with a self-contained brief for each.
-2. Phase `author-yamls`: Use `parallel()` to run one fresh agent per lesson YAML and one fresh agent per concept pool YAML (in `workspace="branch"` so each agent writes its file, runs `npm run compile-curriculum` to verify schema/step-string validity, and returns `{ "path": ..., "content": ... }` via `finish`), then write the returned files into the workspace.
-3. Phase `blind-pedagogy-qa`: Run `scripts/compile-curriculum.ts`, then use `parallel()` (with `model="flash"` and `with_budget(max_agents=30, max_seconds=900)`) to have independent blind critic agents audit each lesson and pool against `PEDAGOGY_PLAYBOOK.md` and `research/*` (checking sound-before-symbol pacing, musical realism of drum patterns, distractor quality, variation ranges, and zero spoilers/contradictions), returning `{ "path": ..., "passed": bool, "defects": [...] }`. For any file with defects, run a targeted fixer agent and re-run `scripts/compile-curriculum.ts` until 100% pass.
+1. Phase `plan-unit`: One agent reads `curricula/<course>/blueprint.md`, `curricula/<course>/research/*`, `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`, and `src/contract/`, updates `curricula/<course>/course.yaml` and `curricula/ids.ledger.json` for the target unit (retiring Phase 0's `placeholder-loop` and `pulse-check` under `retired` and removing their placeholder YAML files when shipping Unit 1), and returns the exact list of lessons and concept review pools to author with a self-contained brief for each.
+2. Phase `author-yamls`: Use `parallel()` to run one fresh agent per lesson YAML and one fresh agent per concept pool YAML (using single-file validation `node scripts/compile-curriculum.ts --check-file <path>` rather than whole-course `compile-curriculum`, and returning `{ "path": ..., "content": ... }` via `finish`), then write all returned files into the main workspace.
+3. Phase `blind-pedagogy-qa`: Run `npm run compile-curriculum` on the combined workspace, then use `with_budget(lambda: parallel(...), max_agents=30, max_seconds=900)` (with `model="flash"`) to have independent blind critic agents audit each lesson and pool against `PEDAGOGY_PLAYBOOK.md` and `research/*` (checking sound-before-symbol pacing, musical realism of drum patterns, distractor quality, variation ranges, and zero spoilers/contradictions), returning `{ "path": ..., "passed": bool, "defects": [...] }`. For any file with defects, run a targeted fixer agent and re-run `npm run compile-curriculum` until 100% pass.
 4. Phase `ship-pr`: One final agent runs full CI checks (`typecheck`, unit tests, compiler, Playwright smoke tests), writes `changes/<course>-unit-<unit>.yaml`, creates a branch, pushes, opens a PR to `main`, and enables `gh pr merge --auto --squash`.
 ```
 
@@ -244,6 +252,6 @@ Repeat with `"unit": 3` for Unit 3.
 ### Phase 4: Music Theory Unit 1 (or any future course)
 Run the exact same four-session pipeline, changing only the course name:
 1. **Research (`/swarm`, Session 4 template):** populate `curricula/music-theory/research/*` and fold new general teaching rules into `PEDAGOGY_PLAYBOOK.md`.
-2. **Blueprint + all course RFCs up front (`/swarm`, Session 5 template):** `@architect` + `@rfc-auditor` write `curricula/music-theory/blueprint.md` and every new block RFC (e.g. `piano_voicing_2oct`, staff notation) at once. Any dependency outside the allowlist (e.g. VexFlow vs hand-drawn SVG) arrives immediately as a `dep-request` PR notification on your phone—merge to approve, close to force a zero-dependency implementation.
+2. **Blueprint + all course RFCs up front (`/swarm`, Session 5 template):** `@architect` + `@rfc-auditor` write `curricula/music-theory/blueprint.md` and every new block RFC (e.g. `piano_voicing_2oct`, staff notation) at once. Any dependency outside the allowlist (e.g. VexFlow vs hand-drawn SVG) arrives immediately as a `@FiniteZombie`-mentioned `dep-request` PR notification on your phone—merge via admin bypass to approve, close to force a zero-dependency implementation.
 3. **Implement approved RFC blocks (`/boost` for intricate audio/canvas widgets, `/swarm` for multiple independent blocks).**
 4. **Author Unit 1 (`/run-workflow`):** run `scripts/workflows/author-unit.py` with `{"course": "music-theory", "unit": 1}`.

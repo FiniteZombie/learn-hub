@@ -26,7 +26,7 @@ Authors modular, compiler-verified curriculum data under `curricula/<course>/` a
    - Write drum patterns as 16-step strings using `X`, `x`, `g`, `.`, and optional `|` beat separators.
 5. **Author review pools (`pools/<conceptId>.yaml`):**
    - Create one pool per declared concept with 4–6 varied interactive items (smaller placeholders are fine only during Phase 0).
-   - Provide `variation` ranges (`bpm`, `swing`, `kits`) so spaced-repetition reviews test the concept rather than memorized shapes or tempos.
+   - Provide `variation` ranges (`bpm`, `swing`, `kits` — note `DrumKitSchema` currently allows `['808']` only until additional synth kits are added) so spaced-repetition reviews test the concept rather than memorized shapes or tempos.
 6. **Verify with compilers:** run `npm run compile-curriculum` and fix every schema, ID, cycle, ledger, or sanity error until it exits 0. Run `npm run test` when touching compiler or contract helpers.
 7. **Ship cleanly:** add `changes/<slug>.yaml` summarizing the curriculum update and referencing any addressed `feedbackIds`.
 

@@ -1,6 +1,6 @@
 # learn-hub agent guide
 
-Personal, offline-first, Duolingo-style learning PWA for one user on an Android phone (Pixel 11 Pro portrait, 360–410 px CSS width). Full design lives in `docs/personal_learning_engine_architecture_workflow_plan.md`.
+Personal, offline-first, Duolingo-style learning PWA for one user on an Android phone (Pixel 11 Pro portrait, 411×816 standalone WebAPK / 360–411 px CSS width). Full design lives in `docs/personal_learning_engine_architecture_workflow_plan.md`.
 
 ## working principle
 

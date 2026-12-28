@@ -11,8 +11,8 @@ What concept or drill cannot be taught well with existing blocks? Give a concret
 
 ## portrait layout and touch ergonomics
 
-- **410×914 (Pixel 11 Pro) math:** cell sizes, padding, gaps, safe areas (`env(safe-area-inset-*)`), `100dvh`.
-- **360 px narrow check:** how layout shrinks with zero horizontal overflow.
+- **411×816 (Pixel 11 Pro standalone WebAPK, DPR 2.625) math:** cell sizes, padding, gaps, vertical height budget (~437 px remaining outside a ~379 px 4×4 square grid), safe areas (`env(safe-area-inset-*)`), `100dvh`.
+- **360×800 narrow check:** how layout shrinks with zero horizontal or vertical overflow.
 - **Thumb reach:** primary actions in the bottom third; read-only views and prompts at the top.
 - **Touch targets & gestures:** minimum 48 px targets; specify long-press / drag Android Chrome guards (`contextmenu` `preventDefault`, `user-select: none`, `-webkit-touch-callout: none`, `touch-action`).
 - **Colorblind-safe states:** blue/cyan = good, red = bad, yellow = warning, gray/white = neutral, paired with shape, size, or brightness (never red vs green alone).
