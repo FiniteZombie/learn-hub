@@ -89,7 +89,6 @@ export function App() {
   );
   const [sharedFiles, setSharedFiles] = useState<File[]>([]);
 
-  // Settings form drafts
   const [draftPat, setDraftPat] = useState<string>('');
   const [draftOwner, setDraftOwner] = useState<string>('FiniteZombie');
   const [draftRepo, setDraftRepo] = useState<string>('learn-hub');
@@ -146,7 +145,6 @@ export function App() {
     }
   }, []);
 
-  // Register Workbox service worker with non-reloading prompt updates.
   useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
       return;
@@ -163,7 +161,6 @@ export function App() {
     }
   }, []);
 
-  // Hydrate IndexedDB state, request storage persistence, and sync outbox on boot.
   useEffect(() => {
     let active = true;
     const init = async () => {
@@ -203,7 +200,6 @@ export function App() {
     };
   }, [checkSharedImages, triggerOutboxFlush]);
 
-  // Listen to hash changes and online connectivity events.
   useEffect(() => {
     const onHashChange = () => {
       stopPatternAudio();
@@ -224,7 +220,6 @@ export function App() {
     };
   }, [checkSharedImages, triggerOutboxFlush]);
 
-  // Create a fresh lesson session when navigating into a lesson route.
   useEffect(() => {
     if (route.name !== 'lesson') {
       setLessonSession(null);
@@ -243,7 +238,6 @@ export function App() {
     });
   }, [route, progress]);
 
-  // Mark "what's new" version as seen when viewing the changelog screen.
   useEffect(() => {
     if (!hydrated || route.name !== 'whats-new') {
       return;
@@ -522,6 +516,9 @@ export function App() {
               type="button"
               className="btn btn-primary btn-block"
               data-testid="start-lesson-cta"
+              disabled={Boolean(
+                primaryLesson && progress.hearts === 0 && !progress.lessons[primaryLesson.id],
+              )}
               onClick={() =>
                 navigate({
                   name: 'lesson',
@@ -761,7 +758,6 @@ export function App() {
           </section>
 
           <section className="card" aria-label="feedback outbox">
-            <h2 className="card-title">feedback outbox</h2>
             <FeedbackOutboxPanel store={store} whatsNew={WHATS_NEW} />
           </section>
 
