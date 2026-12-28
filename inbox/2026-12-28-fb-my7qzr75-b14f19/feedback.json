@@ -1,0 +1,37 @@
+{
+  "id": "fb-my7qzr75-b14f19",
+  "createdAt": "2026-12-28T20:46:50.993Z",
+  "kind": "feature",
+  "source": "share_target",
+  "tags": [],
+  "note": "I'd like a \"clear\" button here that clears the sequence of all hits. Maybe two buttons one to clear the current track I'm seeing and one to clear anything. Maybe a gear icon or some hold to tap function can open a menu with these kinds of actions? So we're not crowding the interface.",
+  "attachments": [
+    {
+      "filename": "01-screenshot_20261228-124430.png",
+      "mimeType": "image/png",
+      "croppedStatusBar": false
+    }
+  ],
+  "diagnostics": {
+    "appVersion": "0.1.13",
+    "route": "#/feedback-share",
+    "itemAttempts": {
+      "placeholder-step-intro": 0,
+      "placeholder-step-ab": 1,
+      "placeholder-step-mc": 1
+    },
+    "viewport": {
+      "width": 411,
+      "height": 816
+    },
+    "dpr": 2.625,
+    "safeAreaInsets": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "standalone": true
+  }
+}
