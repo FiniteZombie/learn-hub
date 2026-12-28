@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { playPatternAudio, stopPatternAudio } from '../../audio/index.ts';
 import type { BlockResult, PatternAudioSpec } from '../../contract/index.ts';
 import { BlockRenderer } from '../BlockRenderer.tsx';
@@ -11,13 +11,54 @@ export interface PlaygroundViewProps {
   stopAudio?: () => void;
 }
 
+function parsePlaygroundHash(): { fixtureId: string | null; chromeLesson: boolean } {
+  if (typeof window === 'undefined') {
+    return { fixtureId: null, chromeLesson: false };
+  }
+  const hash = window.location.hash;
+  const queryIndex = hash.indexOf('?');
+  if (queryIndex === -1) {
+    return { fixtureId: null, chromeLesson: false };
+  }
+  const params = new URLSearchParams(hash.slice(queryIndex + 1));
+  const rawFixture = params.get('fixture');
+  const validFixture =
+    rawFixture === 'audio-engine' ||
+    PLAYGROUND_FIXTURES.some((fixture) => fixture.id === rawFixture)
+      ? rawFixture
+      : null;
+  return {
+    fixtureId: validFixture,
+    chromeLesson: params.get('chrome') === 'lesson',
+  };
+}
+
 export function PlaygroundView({ playAudio, stopAudio }: PlaygroundViewProps) {
-  const [activeId, setActiveId] = useState<string>(PLAYGROUND_FIXTURES[0]?.id ?? 'callout-neutral');
+  const [hashConfig, setHashConfig] = useState(() => parsePlaygroundHash());
+  const [activeId, setActiveId] = useState<string>(
+    () => hashConfig.fixtureId ?? PLAYGROUND_FIXTURES[0]?.id ?? 'callout-neutral',
+  );
   const [resetCount, setResetCount] = useState(0);
   const [lastResult, setLastResult] = useState<BlockResult | null>(null);
 
   const effectivePlay = playAudio ?? playPatternAudio;
   const effectiveStop = stopAudio ?? stopPatternAudio;
+
+  useEffect(() => {
+    const syncFromHash = (): void => {
+      const next = parsePlaygroundHash();
+      setHashConfig(next);
+      if (next.fixtureId) {
+        effectiveStop();
+        setActiveId(next.fixtureId);
+        setResetCount((count) => count + 1);
+      }
+    };
+    window.addEventListener('hashchange', syncFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash);
+    };
+  }, [effectiveStop]);
 
   const isAudioFixture = activeId === 'audio-engine';
   const activeFixture = isAudioFixture
@@ -35,6 +76,32 @@ export function PlaygroundView({ playAudio, stopAudio }: PlaygroundViewProps) {
     setResetCount((count) => count + 1);
     setLastResult(null);
   };
+
+  if (hashConfig.chromeLesson) {
+    return (
+      <>
+        <div className="lesson-progress-bar" aria-hidden="true">
+          <div className="lesson-progress-fill" style={{ width: '50%' }} />
+        </div>
+        <div className="lesson-body" style={{ marginTop: '4px' }}>
+          {isAudioFixture ? (
+            <AudioEngineFixture key={`audio-engine-${resetCount}`} />
+          ) : activeFixture ? (
+            <BlockRenderer
+              key={`${activeFixture.id}-${resetCount}`}
+              step={activeFixture.step}
+              onComplete={(result) => setLastResult(result)}
+              playAudio={effectivePlay}
+              stopAudio={effectiveStop}
+            />
+          ) : null}
+        </div>
+        <pre data-testid="playground-last-result" hidden>
+          {lastResult ? JSON.stringify(lastResult, null, 2) : 'none yet'}
+        </pre>
+      </>
+    );
+  }
 
   return (
     <div
@@ -190,11 +257,14 @@ export function PlaygroundView({ playAudio, stopAudio }: PlaygroundViewProps) {
             flexDirection: 'column',
             flex: 1,
             minHeight: '360px',
+            minWidth: 0,
+            maxWidth: '100%',
             padding: '12px',
             borderRadius: '14px',
             backgroundColor: COLORS.bg,
             border: `1px solid ${COLORS.borderSubtle}`,
             boxSizing: 'border-box',
+            overflowX: 'hidden',
           }}
         >
           <BlockRenderer

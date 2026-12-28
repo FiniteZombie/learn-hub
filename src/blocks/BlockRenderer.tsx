@@ -2,8 +2,10 @@ import type React from 'react';
 import { playPatternAudio, stopPatternAudio } from '../audio/index.ts';
 import type { BlockResult, CompiledStep, PatternAudioSpec, Step } from '../contract/index.ts';
 import { AudioAbCompareBlock } from './audio_ab_compare/AudioAbCompareBlock.tsx';
+import { FeelMatcherBlock } from './feel_matcher/FeelMatcherBlock.tsx';
 import { MarkdownCalloutBlock } from './markdown_callout/MarkdownCalloutBlock.tsx';
 import { MultipleChoiceBlock } from './multiple_choice/MultipleChoiceBlock.tsx';
+import { StepSequencer16Block } from './step_sequencer_16/StepSequencer16Block.tsx';
 
 export interface BlockRendererProps {
   step: Step | CompiledStep;
@@ -53,5 +55,9 @@ export function BlockRenderer({
           stopAudio={effectiveStop}
         />
       );
+    case 'step_sequencer_16':
+      return <StepSequencer16Block key={step.id} step={step} onComplete={onComplete} />;
+    case 'feel_matcher':
+      return <FeelMatcherBlock key={step.id} step={step} onComplete={onComplete} />;
   }
 }

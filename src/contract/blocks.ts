@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { IdSchema, StepIdSchema } from './ids.ts';
-import { DrumPatternSchema, PatternAudioSpecSchema } from './pattern.ts';
+import {
+  DrumKitSchema,
+  DrumPatternSchema,
+  DrumTrackNameSchema,
+  PatternAudioSpecSchema,
+} from './pattern.ts';
 
 export const BlockResultSchema = z
   .object({
@@ -21,7 +26,7 @@ export const BlockResultSchema = z
 export type BlockResult = z.infer<typeof BlockResultSchema>;
 
 export const JudgeCriterionSchema = z
-  .enum(['hits', 'velocity', 'swing'])
+  .enum(['hits', 'velocity', 'swing', 'bpm'])
   .describe('Which musical dimensions grading checks on an interactive step.');
 
 export type JudgeCriterion = z.infer<typeof JudgeCriterionSchema>;
@@ -121,6 +126,148 @@ const StepCommonShape = {
     .describe('Optional tags used by analytics and compiler sanity checks (e.g. "ghost_note").'),
 };
 
+export const StepSequencer16JudgeSchema = z
+  .array(z.enum(['hits', 'velocity']))
+  .min(1)
+  .describe('Deterministic grading dimensions for step_sequencer_16 (never bpm or swing).');
+
+export const StepSequencer16PropsSchema = z
+  .strictObject({
+    prompt: z
+      .string()
+      .min(1)
+      .describe('Short lowercase instruction (<= 18 words, max 2 mobile lines).'),
+    bpm: z
+      .number()
+      .min(40)
+      .max(220)
+      .describe('Locked tempo in BPM (displayed read-only; no slider on this screen).'),
+    swing: z
+      .number()
+      .min(0)
+      .max(1)
+      .default(0)
+      .describe('Locked 16th-note swing amount 0-1 (displayed read-only; no slider on this screen).'),
+    kit: DrumKitSchema.default('808'),
+    targetTracks: DrumPatternSchema.describe(
+      'Canonical 16-step answer pattern for the editable bar (Bar 1 in 1-bar mode; Bar 2 in 2-bar mode). Defines the active tracks (<= 4).',
+    ),
+    starterTracks: DrumPatternSchema.optional().describe(
+      'Optional initial grid state for the editable bar (partial/scaffolded drills). Omitted active tracks start empty ("....|....|....|....").',
+    ),
+    lockedTracks: z
+      .array(DrumTrackNameSchema)
+      .max(3)
+      .default([])
+      .describe('Active tracks kept read-only as groove context (must leave >= 1 track editable).'),
+    bar1Context: DrumPatternSchema.optional().describe(
+      'Optional read-only Bar 1 anchor groove enabling 2-bar call-and-response mode (bar 1 locked -> bar 2 editable on the 4x4 grid).',
+    ),
+    bar2Starter: z
+      .enum(['empty_unlocked', 'copy_bar1', 'custom'])
+      .default('empty_unlocked')
+      .describe(
+        'In 2-bar mode, whether editable Bar 2 tracks start blank, copied from bar1Context, or from starterTracks.',
+      ),
+    bar2Label: z
+      .enum(['your fill', 'your variation'])
+      .default('your variation')
+      .describe('Lowercase label shown on the Bar 2 segment of the 2-bar phase strip.'),
+    initialFocusTrack: DrumTrackNameSchema.optional().describe(
+      'Optional editable track focused initially (defaults to the first unlocked track in low-to-high order).',
+    ),
+    allowPlayTarget: z
+      .boolean()
+      .default(true)
+      .describe('Show the "play target" reference-clip button for Stage 2 ear-to-grid transcription.'),
+    explanation: z
+      .string()
+      .min(1)
+      .describe('1-2 sentence lowercase explanation shown on pass or 3-try reveal.'),
+  })
+  .describe(
+    'Teaches well: 16-step beat-by-subdivision construction, Stage 2 locked-feel reference-clip transcription, X/x/g velocity sculpting, and 2-bar call-and-response variations/fills. Do not use for BPM/swing estimation (use audio_ab_compare, multiple_choice, or feel_matcher) or open-ended composition.',
+  );
+
+export const SWING_PRESET_IDS = ['straight', 'light', 'pocket', 'shuffle'] as const;
+
+export const SwingPresetIdSchema = z
+  .enum(SWING_PRESET_IDS)
+  .describe(
+    'Discrete perceptual swing buckets: straight=0.00 (50%), light=0.25 (54%), pocket=0.50 (58%), shuffle=0.95 (66%).',
+  );
+
+export const SWING_PRESET_VALUES: Record<z.infer<typeof SwingPresetIdSchema>, number> = {
+  straight: 0.0,
+  light: 0.25,
+  pocket: 0.5,
+  shuffle: 0.95,
+};
+
+export const SWING_PRESET_LABELS: Record<z.infer<typeof SwingPresetIdSchema>, string> = {
+  straight: 'straight 50%',
+  light: 'light 54%',
+  pocket: 'pocket 58%',
+  shuffle: 'shuffle 66%',
+};
+
+export const FeelMatcherJudgeSchema = z
+  .array(z.enum(['bpm', 'swing']))
+  .min(1)
+  .describe('Feel dimensions graded by feel_matcher (bpm, swing, or both).');
+
+export const FeelMatcherPropsSchema = z
+  .strictObject({
+    prompt: z.string().min(1).describe('Short lowercase instruction (<= 18 words, max 2 lines).'),
+    tracks: DrumPatternSchema.describe(
+      '1-bar drum groove shared by play target and play mine (1 to 4 active tracks).',
+    ),
+    bar2Tracks: DrumPatternSchema.optional().describe(
+      'Optional Bar 2 pattern for 2-bar feel-matching clips.',
+    ),
+    kit: DrumKitSchema.default('808'),
+    targetBpm: z.number().min(50).max(210).describe('Canonical target tempo in BPM.'),
+    initialBpm: z
+      .number()
+      .min(50)
+      .max(210)
+      .describe('Starting BPM for play mine (equals targetBpm when bpm is not judged).'),
+    bpmTolerance: z
+      .number()
+      .int()
+      .min(5)
+      .max(25)
+      .optional()
+      .describe(
+        'Allowed ±BPM tolerance (defaults to max(8, round(targetBpm * 0.08)); must sit above 6% beginner JND).',
+      ),
+    allowOctaveFlip: z
+      .boolean()
+      .default(false)
+      .describe('Show ÷2 and ×2 octave-framing buttons for half-time / double-time drills.'),
+    targetSwingPreset: SwingPresetIdSchema.default('straight').describe(
+      'Canonical target swing preset.',
+    ),
+    initialSwingPreset: SwingPresetIdSchema.default('straight').describe(
+      'Starting swing preset for play mine.',
+    ),
+    swingPresets: z
+      .array(SwingPresetIdSchema)
+      .min(2)
+      .max(4)
+      .default(['straight', 'pocket', 'shuffle'])
+      .describe(
+        'Discrete swing choices shown when swing is judged (defaults to 3 wide-spaced JND-safe buckets).',
+      ),
+    explanation: z
+      .string()
+      .min(1)
+      .describe('1-2 sentence lowercase explanation shown on pass or 3-try reveal.'),
+  })
+  .describe(
+    'Teaches well: Stage 1 active ear-matching of tempo, half-time/double-time octave framing, and 16th-note swing feel outside the 4x4 grid. Do not use for hit/velocity editing (use step_sequencer_16).',
+  );
+
 export const MarkdownCalloutStepSchema = z
   .object({
     ...StepCommonShape,
@@ -145,8 +292,31 @@ export const AudioAbCompareStepSchema = z
   })
   .describe('Graded two-clip ear discrimination step.');
 
+export const StepSequencer16StepSchema = z
+  .object({
+    ...StepCommonShape,
+    blockType: z.literal('step_sequencer_16'),
+    judge: StepSequencer16JudgeSchema.default(['hits']),
+    props: StepSequencer16PropsSchema,
+  })
+  .describe('Graded 16-step portrait drum sequencer step.');
+
+export const FeelMatcherStepSchema = z
+  .object({
+    ...StepCommonShape,
+    blockType: z.literal('feel_matcher'),
+    judge: FeelMatcherJudgeSchema,
+    props: FeelMatcherPropsSchema,
+  })
+  .describe('Graded Stage 1 tempo/swing feel-matching step.');
+
 export const InteractiveStepSchema = z
-  .discriminatedUnion('blockType', [MultipleChoiceStepSchema, AudioAbCompareStepSchema])
+  .discriminatedUnion('blockType', [
+    MultipleChoiceStepSchema,
+    AudioAbCompareStepSchema,
+    StepSequencer16StepSchema,
+    FeelMatcherStepSchema,
+  ])
   .describe('Any graded block allowed inside lessons and spaced-repetition review pools.');
 
 export const StepSchema = z
@@ -154,11 +324,19 @@ export const StepSchema = z
     MarkdownCalloutStepSchema,
     MultipleChoiceStepSchema,
     AudioAbCompareStepSchema,
+    StepSequencer16StepSchema,
+    FeelMatcherStepSchema,
   ])
   .describe('Any lesson step block supported by the current contract.');
 
 export const BlockTypeSchema = z
-  .enum(['markdown_callout', 'multiple_choice', 'audio_ab_compare'])
+  .enum([
+    'markdown_callout',
+    'multiple_choice',
+    'audio_ab_compare',
+    'step_sequencer_16',
+    'feel_matcher',
+  ])
   .describe('Registered blockType identifiers in the current contract.');
 
 export type BlockType = z.infer<typeof BlockTypeSchema>;
@@ -167,9 +345,16 @@ export type MultipleChoiceOption = z.infer<typeof MultipleChoiceOptionSchema>;
 export type MultipleChoiceProps = z.infer<typeof MultipleChoicePropsSchema>;
 export type AudioClip = z.infer<typeof AudioClipSchema>;
 export type AudioAbCompareProps = z.infer<typeof AudioAbComparePropsSchema>;
+export type StepSequencer16Judge = z.infer<typeof StepSequencer16JudgeSchema>;
+export type StepSequencer16Props = z.infer<typeof StepSequencer16PropsSchema>;
+export type SwingPresetId = z.infer<typeof SwingPresetIdSchema>;
+export type FeelMatcherJudge = z.infer<typeof FeelMatcherJudgeSchema>;
+export type FeelMatcherProps = z.infer<typeof FeelMatcherPropsSchema>;
 export type MarkdownCalloutStep = z.infer<typeof MarkdownCalloutStepSchema>;
 export type MultipleChoiceStep = z.infer<typeof MultipleChoiceStepSchema>;
 export type AudioAbCompareStep = z.infer<typeof AudioAbCompareStepSchema>;
+export type StepSequencer16Step = z.infer<typeof StepSequencer16StepSchema>;
+export type FeelMatcherStep = z.infer<typeof FeelMatcherStepSchema>;
 export type InteractiveStep = z.infer<typeof InteractiveStepSchema>;
 export type Step = z.infer<typeof StepSchema>;
 
@@ -188,5 +373,13 @@ export const BLOCK_CATALOG: Record<
   audio_ab_compare: {
     interactive: true,
     description: AudioAbComparePropsSchema.description ?? '',
+  },
+  step_sequencer_16: {
+    interactive: true,
+    description: StepSequencer16PropsSchema.description ?? '',
+  },
+  feel_matcher: {
+    interactive: true,
+    description: FeelMatcherPropsSchema.description ?? '',
   },
 };

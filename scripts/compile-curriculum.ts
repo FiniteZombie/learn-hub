@@ -10,9 +10,11 @@ import {
   IdsLedgerSchema,
   LessonYamlSchema,
   MAX_ACTIVE_TRACKS,
+  STEP_COUNT,
   normalizeStepPattern,
   patternHasGhost,
   patternHasHit,
+  patternHasOddStepHit,
   ReviewPoolYamlSchema,
 } from '../src/contract/index.ts';
 import type {
@@ -22,11 +24,17 @@ import type {
   CompiledLesson,
   CompiledReviewPool,
   DrumPattern,
+  DrumTrackName,
+  FeelMatcherJudge,
+  FeelMatcherProps,
   IdsLedger,
   MultipleChoiceProps,
   PatternAudioSpec,
   ReviewPoolItem,
   Step,
+  StepSequencer16Judge,
+  StepSequencer16Props,
+  VariationRange,
 } from '../src/contract/index.ts';
 import type { z } from 'zod';
 
@@ -40,6 +48,8 @@ export type CheckCurriculumFileResult =
   | { ok: false; errors: string[] };
 
 const TRACK_KEYS = DRUM_TRACK_NAMES;
+const DIAGNOSTIC_TAG_REGEX = /^[a-z0-9_]+$/;
+const EMPTY_NORM_PATTERN = '................';
 
 function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) {
@@ -185,6 +195,12 @@ function checkMultipleChoiceSanity(
       errors.push(`${context}: duplicate multiple_choice option label "${option.label}".`);
     }
     optionLabels.add(normalizedLabel);
+
+    if (option.diagnosticTag !== undefined && !DIAGNOSTIC_TAG_REGEX.test(option.diagnosticTag)) {
+      errors.push(
+        `${context}: option "${option.id}" diagnosticTag "${option.diagnosticTag}" must match ^[a-z0-9_]+$.`,
+      );
+    }
   }
 
   if (!optionIds.has(props.correctOptionId)) {
@@ -265,6 +281,333 @@ function checkAudioAbSanity(
   }
 }
 
+function definedTrackKeys(pattern: DrumPattern | undefined): DrumTrackName[] {
+  if (!pattern) return [];
+  return TRACK_KEYS.filter((track) => pattern[track] !== undefined);
+}
+
+function drumPatternHasOddHit(pattern: DrumPattern): boolean {
+  return TRACK_KEYS.some((track) => {
+    const steps = pattern[track];
+    return steps !== undefined && patternHasOddStepHit(steps);
+  });
+}
+
+function hasOpenHatChoke(targetTracks: DrumPattern, bar1Context: DrumPattern | undefined): boolean {
+  if (bar1Context) {
+    const oh1 = normalizeStepPattern(bar1Context.open_hat ?? EMPTY_NORM_PATTERN);
+    const oh2 = normalizeStepPattern(targetTracks.open_hat ?? EMPTY_NORM_PATTERN);
+    const h1 = normalizeStepPattern(bar1Context.hat ?? EMPTY_NORM_PATTERN);
+    const h2 = normalizeStepPattern(targetTracks.hat ?? EMPTY_NORM_PATTERN);
+    const oh32 = oh1 + oh2;
+    const h32 = h1 + h2;
+    for (let i = 0; i < STEP_COUNT * 2; i += 1) {
+      const ch = oh32[i];
+      if (ch === 'X' || ch === 'x' || ch === 'g') {
+        for (const offset of [1, 2]) {
+          const next = h32[(i + offset) % (STEP_COUNT * 2)];
+          if (next === 'X' || next === 'x' || next === 'g') {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  const oh = normalizeStepPattern(targetTracks.open_hat ?? EMPTY_NORM_PATTERN);
+  const hat = normalizeStepPattern(targetTracks.hat ?? EMPTY_NORM_PATTERN);
+  for (let i = 0; i < STEP_COUNT; i += 1) {
+    const ch = oh[i];
+    if (ch === 'X' || ch === 'x' || ch === 'g') {
+      for (const offset of [1, 2]) {
+        const next = hat[(i + offset) % STEP_COUNT];
+        if (next === 'X' || next === 'x' || next === 'g') {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function checkStepSequencer16Sanity(
+  props: StepSequencer16Props,
+  judge: StepSequencer16Judge,
+  tags: string[] | undefined,
+  context: string,
+  errors: string[],
+): void {
+  const targetKeys = definedTrackKeys(props.targetTracks);
+  const starterKeys = definedTrackKeys(props.starterTracks);
+  const bar1Keys = definedTrackKeys(props.bar1Context);
+
+  // 1. Track-key union cap (<= 4 active tracks across target, starter, bar1Context).
+  const keyUnion = new Set<DrumTrackName>([...targetKeys, ...starterKeys, ...bar1Keys]);
+  if (keyUnion.size > MAX_ACTIVE_TRACKS) {
+    errors.push(
+      `${context}: union of tracks across targetTracks, starterTracks, and bar1Context exceeds ${MAX_ACTIVE_TRACKS} active tracks (${keyUnion.size}).`,
+    );
+  }
+
+  // 8. Track-key consistency.
+  const targetKeySet = new Set<DrumTrackName>(targetKeys);
+  for (const key of starterKeys) {
+    if (!targetKeySet.has(key)) {
+      errors.push(`${context}: starterTracks key "${key}" must exist in targetTracks.`);
+    }
+  }
+  for (const key of bar1Keys) {
+    if (!targetKeySet.has(key)) {
+      errors.push(`${context}: bar1Context key "${key}" must exist in targetTracks.`);
+    }
+  }
+  if (props.bar2Starter === 'custom' && props.starterTracks === undefined) {
+    errors.push(`${context}: bar2Starter "custom" requires starterTracks to be defined.`);
+  }
+
+  // 4. Locked track integrity.
+  const lockedSet = new Set<DrumTrackName>();
+  for (const track of props.lockedTracks) {
+    if (lockedSet.has(track)) {
+      errors.push(`${context}: duplicate lockedTracks entry "${track}".`);
+    }
+    lockedSet.add(track);
+    if (!targetKeySet.has(track)) {
+      errors.push(`${context}: lockedTracks entry "${track}" is missing from targetTracks.`);
+      continue;
+    }
+    if (props.starterTracks?.[track] !== undefined) {
+      const starterNorm = normalizeStepPattern(props.starterTracks[track]!);
+      const targetNorm = normalizeStepPattern(props.targetTracks[track]!);
+      if (starterNorm !== targetNorm) {
+        errors.push(
+          `${context}: locked track "${track}" in starterTracks must match targetTracks["${track}"].`,
+        );
+      }
+    }
+  }
+
+  const editableTracks = targetKeys.filter((track) => !lockedSet.has(track));
+  if (editableTracks.length === 0) {
+    errors.push(`${context}: lockedTracks leaves zero editable tracks.`);
+  }
+
+  if (props.initialFocusTrack !== undefined) {
+    if (!targetKeySet.has(props.initialFocusTrack)) {
+      errors.push(
+        `${context}: initialFocusTrack "${props.initialFocusTrack}" must exist in targetTracks.`,
+      );
+    } else if (lockedSet.has(props.initialFocusTrack)) {
+      errors.push(
+        `${context}: initialFocusTrack "${props.initialFocusTrack}" cannot be a locked track.`,
+      );
+    }
+  }
+
+  // 3. Non-silent target (across editable tracks) and non-silent bar1Context.
+  const editableHasHit = editableTracks.some((track) => {
+    const raw = props.targetTracks[track];
+    return raw !== undefined && patternHasHit(raw);
+  });
+  if (editableTracks.length > 0 && !editableHasHit) {
+    errors.push(`${context}: targetTracks contains no hits across editable tracks.`);
+  }
+  if (props.bar1Context && !drumPatternHasHit(props.bar1Context)) {
+    errors.push(`${context}: bar1Context contains no hits (all steps are silent).`);
+  }
+
+  // 5. Non-trivial starter (never pre-solved).
+  const judgeVelocity = judge.includes('velocity');
+  let starterDiffers = false;
+  for (const track of editableTracks) {
+    const targetNorm = normalizeStepPattern(props.targetTracks[track] ?? EMPTY_NORM_PATTERN);
+    let starterNorm = EMPTY_NORM_PATTERN;
+    if (props.bar1Context !== undefined) {
+      if (props.bar2Starter === 'copy_bar1') {
+        starterNorm = normalizeStepPattern(props.bar1Context[track] ?? EMPTY_NORM_PATTERN);
+      } else if (props.bar2Starter === 'custom') {
+        starterNorm = normalizeStepPattern(props.starterTracks?.[track] ?? EMPTY_NORM_PATTERN);
+      }
+    } else {
+      starterNorm = normalizeStepPattern(props.starterTracks?.[track] ?? EMPTY_NORM_PATTERN);
+    }
+
+    if (judgeVelocity) {
+      if (starterNorm !== targetNorm) {
+        starterDiffers = true;
+        break;
+      }
+    } else {
+      for (let i = 0; i < STEP_COUNT; i += 1) {
+        const sHit = starterNorm[i] !== '.';
+        const tHit = targetNorm[i] !== '.';
+        if (sHit !== tHit) {
+          starterDiffers = true;
+          break;
+        }
+      }
+      if (starterDiffers) break;
+    }
+  }
+  if (editableTracks.length > 0 && !starterDiffers) {
+    errors.push(`${context}: initial editable grid is already identical to targetTracks (pre-solved).`);
+  }
+
+  // 6. Velocity-judged non-triviality.
+  if (judgeVelocity) {
+    const tokens = new Set<string>();
+    for (const track of editableTracks) {
+      const norm = normalizeStepPattern(props.targetTracks[track] ?? EMPTY_NORM_PATTERN);
+      for (const ch of norm) {
+        if (ch !== '.') tokens.add(ch);
+      }
+    }
+    if (tokens.size < 2) {
+      errors.push(
+        `${context}: velocity-judged step_sequencer_16 must include at least 2 distinct non-rest velocity tokens (X/x/g) on editable targetTracks.`,
+      );
+    }
+  }
+
+  // 7. 2-bar non-identity.
+  if (props.bar1Context) {
+    const allEqual = TRACK_KEYS.every((track) => {
+      const b1 = normalizeStepPattern(props.bar1Context?.[track] ?? EMPTY_NORM_PATTERN);
+      const b2 = normalizeStepPattern(props.targetTracks[track] ?? EMPTY_NORM_PATTERN);
+      return b1 === b2;
+    });
+    if (allEqual) {
+      errors.push(
+        `${context}: 2-bar step_sequencer_16 targetTracks (Bar 2) must differ from bar1Context (Bar 1).`,
+      );
+    }
+  }
+
+  // 9. Choke & ghost tag checks.
+  if (tags?.includes('open_hat_choke') && !hasOpenHatChoke(props.targetTracks, props.bar1Context)) {
+    errors.push(
+      `${context}: step tagged "open_hat_choke" must contain an open_hat hit followed within 1-2 steps by a closing hat hit.`,
+    );
+  }
+  if (tags?.includes('ghost_note') && !drumPatternHasGhost(props.targetTracks)) {
+    errors.push(
+      `${context}: step tagged "ghost_note" must contain at least one ghost ("g") token in targetTracks.`,
+    );
+  }
+}
+
+function checkFeelMatcherSanity(
+  props: FeelMatcherProps,
+  judge: FeelMatcherJudge,
+  variation: VariationRange | undefined,
+  context: string,
+  errors: string[],
+): void {
+  // 1. Non-silent pattern & <= 4 tracks union.
+  if (!drumPatternHasHit(props.tracks)) {
+    errors.push(`${context}: feel_matcher tracks contains no hits (all steps are silent).`);
+  }
+  if (props.bar2Tracks) {
+    const activeUnion = new Set<DrumTrackName>([
+      ...definedTrackKeys(props.tracks),
+      ...definedTrackKeys(props.bar2Tracks),
+    ]);
+    if (activeUnion.size > MAX_ACTIVE_TRACKS) {
+      errors.push(
+        `${context}: union of tracks across tracks and bar2Tracks exceeds ${MAX_ACTIVE_TRACKS} active tracks.`,
+      );
+    }
+  }
+
+  const judgeBpm = judge.includes('bpm');
+  const judgeSwing = judge.includes('swing');
+
+  // 2. JND-safe BPM tolerance & non-trivial start.
+  if (judgeBpm) {
+    const resolvedTol = props.bpmTolerance ?? Math.max(8, Math.round(props.targetBpm * 0.08));
+    const minJnd = Math.max(5, Math.round(props.targetBpm * 0.06));
+    if (resolvedTol < minJnd) {
+      errors.push(
+        `${context}: bpmTolerance (${resolvedTol}) is below beginner JND minimum (${minJnd}) for targetBpm ${props.targetBpm}.`,
+      );
+    }
+    if (Math.abs(props.initialBpm - props.targetBpm) <= resolvedTol) {
+      errors.push(
+        `${context}: initialBpm (${props.initialBpm}) starts within ±${resolvedTol} tolerance of targetBpm (${props.targetBpm}).`,
+      );
+    }
+  } else if (props.initialBpm !== props.targetBpm) {
+    // 3. Locked non-judged BPM.
+    errors.push(
+      `${context}: bpm is not judged, so initialBpm (${props.initialBpm}) must equal targetBpm (${props.targetBpm}).`,
+    );
+  }
+
+  // 4. Swing preset validity & audibility / 3. Locked non-judged swing.
+  if (judgeSwing) {
+    const seenPresets = new Set<string>();
+    for (const preset of props.swingPresets) {
+      if (seenPresets.has(preset)) {
+        errors.push(`${context}: duplicate swingPresets entry "${preset}".`);
+      }
+      seenPresets.add(preset);
+    }
+    if (!seenPresets.has(props.targetSwingPreset)) {
+      errors.push(
+        `${context}: swingPresets must include targetSwingPreset "${props.targetSwingPreset}".`,
+      );
+    }
+    if (!seenPresets.has(props.initialSwingPreset)) {
+      errors.push(
+        `${context}: swingPresets must include initialSwingPreset "${props.initialSwingPreset}".`,
+      );
+    }
+    if (props.initialSwingPreset === props.targetSwingPreset) {
+      errors.push(
+        `${context}: initialSwingPreset and targetSwingPreset must differ when swing is judged.`,
+      );
+    }
+    const hasOddHit =
+      drumPatternHasOddHit(props.tracks) ||
+      (props.bar2Tracks !== undefined && drumPatternHasOddHit(props.bar2Tracks));
+    if (!hasOddHit) {
+      errors.push(
+        `${context}: swing-judged feel_matcher must contain at least one odd-step (e or a) hit so swing is audible.`,
+      );
+    }
+  } else if (props.initialSwingPreset !== props.targetSwingPreset) {
+    errors.push(
+      `${context}: swing is not judged, so initialSwingPreset ("${props.initialSwingPreset}") must equal targetSwingPreset ("${props.targetSwingPreset}").`,
+    );
+  }
+
+  // 5. Octave bounds.
+  if (props.allowOctaveFlip) {
+    const halfInBounds = Math.round(props.targetBpm / 2) >= 40;
+    const doubleInBounds = Math.round(props.targetBpm * 2) <= 220;
+    if (!halfInBounds && !doubleInBounds) {
+      errors.push(
+        `${context}: allowOctaveFlip requires targetBpm/2 >= 40 or targetBpm*2 <= 220 (got targetBpm ${props.targetBpm}).`,
+      );
+    }
+  }
+
+  // 6. Review-pool variation safety.
+  if (variation) {
+    if (judgeBpm && variation.bpm !== undefined) {
+      errors.push(
+        `${context}: feel_matcher pool item cannot set variation.bpm when bpm is judged.`,
+      );
+    }
+    if (judgeSwing && variation.swing !== undefined) {
+      errors.push(
+        `${context}: feel_matcher pool item cannot set variation.swing when swing is judged.`,
+      );
+    }
+  }
+}
+
 function checkStepSanity(step: Step | ReviewPoolItem, context: string, errors: string[]): void {
   switch (step.blockType) {
     case 'markdown_callout':
@@ -277,6 +620,18 @@ function checkStepSanity(step: Step | ReviewPoolItem, context: string, errors: s
       break;
     case 'audio_ab_compare':
       checkAudioAbSanity(step.props, step.tags, context, errors);
+      break;
+    case 'step_sequencer_16':
+      checkStepSequencer16Sanity(step.props, step.judge, step.tags, context, errors);
+      break;
+    case 'feel_matcher':
+      checkFeelMatcherSanity(
+        step.props,
+        step.judge,
+        'variation' in step ? step.variation : undefined,
+        context,
+        errors,
+      );
       break;
   }
 }

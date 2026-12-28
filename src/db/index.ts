@@ -20,6 +20,23 @@ import {
   refundWrongAnswerHeart,
   toLocalDateString,
 } from '../engine/runner.ts';
+import {
+  buildProgressBackupFilename,
+  createProgressBackupEnvelope,
+  exportBackupPayloadWithShareOrDownload,
+  parseProgressBackupJson,
+  serializeProgressBackup,
+} from './backup.ts';
+import type { ShareNavigatorLike } from './backup.ts';
+
+export {
+  buildProgressBackupFilename,
+  createProgressBackupEnvelope,
+  exportBackupPayloadWithShareOrDownload,
+  parseProgressBackupJson,
+  serializeProgressBackup,
+};
+export type { ShareNavigatorLike };
 
 const DB_NAME = 'learn-hub-db';
 const DB_VERSION = 1;
@@ -203,22 +220,80 @@ export async function deleteOutbox(id: string): Promise<void> {
 export async function exportProgressJson(
   ledger: IdsLedger,
   itemHashes: Record<string, string> = {},
+  exportedAt?: string,
 ): Promise<string> {
   const progress = await loadProgress(ledger, itemHashes);
-  return JSON.stringify(progress, null, 2);
+  return serializeProgressBackup(progress, exportedAt);
 }
 
 export async function importProgressJson(
   json: string,
   ledger: IdsLedger,
   itemHashes: Record<string, string> = {},
+  today: string = toLocalDateString(),
 ): Promise<ProgressState> {
-  const raw: unknown = JSON.parse(json);
-  const parsed = ProgressStateSchema.parse(raw);
-  const migrated = migrateProgressWithLedger(parsed, ledger).progress;
-  const cleared = clearStaleSkippedHashes(migrated, itemHashes).progress;
+  const cleared = parseProgressBackupJson(json, ledger, itemHashes, today);
   await saveProgress(cleared);
   return cleared;
+}
+
+export interface ShareOrDownloadBackupOptions {
+  ledger: IdsLedger;
+  itemHashes?: Record<string, string>;
+  now?: Date;
+  navigatorLike?: ShareNavigatorLike;
+  downloadFallback?: (json: string, filename: string) => void;
+  // Injectable for unit tests without IndexedDB.
+  loadProgressFn?: () => Promise<ProgressState>;
+  loadSettingsFn?: () => Promise<Settings>;
+  saveSettingsFn?: (settings: Settings) => Promise<void>;
+}
+
+export type ShareOrDownloadBackupResult =
+  | { status: 'cancelled' }
+  | { status: 'shared' | 'downloaded'; exportedAt: string; filename: string; settings: Settings };
+
+export async function shareOrDownloadProgressBackup(
+  options: ShareOrDownloadBackupOptions,
+): Promise<ShareOrDownloadBackupResult> {
+  const itemHashes = options.itemHashes ?? {};
+  const now = options.now ?? new Date();
+  const exportedAt = now.toISOString();
+  const filename = buildProgressBackupFilename(exportedAt);
+  const progress = options.loadProgressFn
+    ? await options.loadProgressFn()
+    : await loadProgress(options.ledger, itemHashes, toLocalDateString(now));
+  const json = serializeProgressBackup(progress, exportedAt);
+
+  const outcome = await exportBackupPayloadWithShareOrDownload(json, filename, {
+    ...(options.navigatorLike ? { navigatorLike: options.navigatorLike } : {}),
+    ...(options.downloadFallback ? { downloadFallback: options.downloadFallback } : {}),
+  });
+
+  if (outcome === 'cancelled') {
+    return { status: 'cancelled' };
+  }
+
+  const currentSettings = options.loadSettingsFn
+    ? await options.loadSettingsFn()
+    : await loadSettings();
+  const { backupNudgeDismissedAt: _dismissed, ...restSettings } = currentSettings;
+  const updatedSettings: Settings = {
+    ...restSettings,
+    lastExportedAt: exportedAt,
+  };
+  if (options.saveSettingsFn) {
+    await options.saveSettingsFn(updatedSettings);
+  } else {
+    await saveSettings(updatedSettings);
+  }
+
+  return {
+    status: outcome,
+    exportedAt,
+    filename,
+    settings: updatedSettings,
+  };
 }
 
 export function createFeedbackStoreAdapter(options: {

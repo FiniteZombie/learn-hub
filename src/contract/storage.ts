@@ -65,6 +65,21 @@ export const ProgressStateSchema = z
   })
   .describe('Primary learner progress record persisted in IndexedDB.');
 
+export const ProgressBackupEnvelopeSchema = z
+  .object({
+    app: z.literal('learn-hub'),
+    formatVersion: z.literal(1),
+    exportedAt: IsoTimestampSchema,
+    progress: ProgressStateSchema,
+  })
+  .describe('Versioned JSON backup file envelope wrapping exported learner progress.');
+
+export const ProgressBackupInputSchema = z
+  .union([ProgressBackupEnvelopeSchema, ProgressStateSchema])
+  .describe(
+    'Accepted JSON payload when importing progress (versioned backup envelope or raw ProgressState).',
+  );
+
 export const SettingsSchema = z
   .object({
     version: z.literal(1),
@@ -80,6 +95,9 @@ export const SettingsSchema = z
       .default(true)
       .describe('Default-on toggle that crops Android notification previews from shared screenshots.'),
     lastExportedAt: IsoTimestampSchema.optional(),
+    backupNudgeDismissedAt: IsoTimestampSchema.optional().describe(
+      'Timestamp when the weekly home-screen progress backup nudge was last dismissed.',
+    ),
     lastSeenWhatsNewVersion: z.string().min(1).optional(),
   })
   .describe('Local device settings persisted in IndexedDB.');
@@ -118,6 +136,8 @@ export type ConceptProgress = z.infer<typeof ConceptProgressSchema>;
 export type LessonProgress = z.infer<typeof LessonProgressSchema>;
 export type ItemProgress = z.infer<typeof ItemProgressSchema>;
 export type ProgressState = z.infer<typeof ProgressStateSchema>;
+export type ProgressBackupEnvelope = z.infer<typeof ProgressBackupEnvelopeSchema>;
+export type ProgressBackupInput = z.infer<typeof ProgressBackupInputSchema>;
 export type Settings = z.infer<typeof SettingsSchema>;
 export type FeedbackOutboxAttachment = z.infer<typeof FeedbackOutboxAttachmentSchema>;
 export type FeedbackOutboxStatus = z.infer<typeof FeedbackOutboxStatusSchema>;

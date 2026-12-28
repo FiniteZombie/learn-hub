@@ -1,0 +1,8 @@
+date: "2026-12-28"
+summary: add step_sequencer_16 and feel_matcher blocks, leitner review sessions, concept-graph lesson unlocks, hearts and daily goal progression, and 1-tap json progress backup.
+feedbackIds: []
+placeholders:
+  - "step_sequencer_16 dark slate 4x4 grid, 4-track overview mini-lanes, floating velocity picker, and hint overlay styling"
+  - "feel_matcher tempo stepper, octave-flip controls, and swing preset selector layout and copy"
+  - "home reviews-due card, weekly backup nudge banner, and #/review session summary styling and copy"
+  - "settings daily xp goal pills and json backup status copy"

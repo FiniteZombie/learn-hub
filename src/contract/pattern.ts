@@ -34,6 +34,18 @@ export function patternHasGhost(pattern: string): boolean {
   return normalizeStepPattern(pattern).includes('g');
 }
 
+export function patternHasOddStepHit(pattern: string): boolean {
+  const normalized = normalizeStepPattern(pattern);
+  const limit = Math.min(STEP_COUNT, normalized.length);
+  for (let i = 1; i < limit; i += 2) {
+    const ch = normalized[i];
+    if (ch === 'X' || ch === 'x' || ch === 'g') {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function patternsEqual(a: string, b: string): boolean {
   return normalizeStepPattern(a) === normalizeStepPattern(b);
 }
@@ -60,6 +72,8 @@ export type DrumTrackName = z.infer<typeof DrumTrackNameSchema>;
 export const DrumKitSchema = z
   .enum(['808'])
   .describe('Synthesized drum kit preset. v1 supports 808 only.');
+
+export type DrumKit = z.infer<typeof DrumKitSchema>;
 
 export const DrumPatternSchema = z
   .strictObject({
