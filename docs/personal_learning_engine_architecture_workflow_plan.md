@@ -1,0 +1,232 @@
+# learn-hub: architecture & agentic workflow plan
+
+A personal, offline-first, Duolingo-style learning app for one user on an Android phone. Curriculum is data, lessons are built from reusable interactive blocks, and agents do almost all of the building.
+
+## 1. Goals and working principle
+
+- **Two goals, equal weight:** learn drum sequencing by practicing on the phone most days, and exercise an agentic workflow where the app improves through real use.
+- **Ship first, then give feedback.** Agents merge and deploy without the owner reviewing beforehand. The owner's job is to use the app and send feedback. The app's job is to make that feedback effortless and to show what changed because of it. Guardrails (section 9) replace up-front review.
+- **The owner never reviews lesson content.** Reading lessons in advance spoils learning, so correctness comes from compiler checks and from the owner flagging problems while playing.
+- **Courses:** drum sequencing first: grids, subdivisions, velocity and ghost notes, swing, pattern analysis. Music theory comes second, to prove the blocks work across subjects. Later courses can be on any subject.
+- **Non-goals:**
+  - No real-time performance or tap-timing judgement, so Bluetooth latency never affects grading.
+  - No multiple users, no backend, no paid services.
+
+## 2. Platform
+
+- A TypeScript + Vite + React PWA, hosted on **GitHub Pages** (a public repo), installed on Android as a Chrome **WebAPK** (`display: "standalone"`).
+- **Fully offline once installed.** Curriculum is compiled into each build and precached by Workbox (`vite-plugin-pwa`, `registerType: 'prompt'`), so a lesson in progress is never reloaded out from under the user.
+- **Content and app always match.** One deploy carries one version of both, so content updates arrive as app updates.
+
+## 3. Repo layout
+
+A single package; no workspaces.
+
+```text
+learn-hub/
+├── AGENTS.md                      # invariants + the ship-then-feedback principle
+├── .agents/
+│   ├── environment.json           # Remote Agent sandbox bootstrap
+│   ├── rules/
+│   │   ├── app-engineering.md     # blocks, audio, storage, mobile ergonomics
+│   │   └── schema-governance.md   # contract-first, ID ledger, migrations
+│   └── skills/
+│       ├── curriculum-architect/  # SKILL.md, PEDAGOGY_PLAYBOOK.md
+│       └── feedback-triage/       # SKILL.md: inbox -> GitHub Issues
+├── curricula/
+│   ├── ids.ledger.json            # every conceptId/lessonId ever shipped
+│   └── drum-sequencing/
+│       ├── blueprint.md           # syllabus + concept graph rationale
+│       ├── course.yaml            # units, concepts
+│       ├── lessons/<lessonId>.yaml
+│       └── pools/<conceptId>.yaml # review items per concept
+├── changes/<slug>.yaml            # one per PR: summary + feedbackIds (feeds "what's new")
+├── rfcs/                          # TEMPLATE.md, RFC-NNN-<block>.md
+├── scripts/compile-curriculum.ts  # YAML -> course.json, all content checks
+├── src/
+│   ├── contract/                  # Zod schemas: envelope, blocks, progress, feedback
+│   ├── app/                       # routes, home, settings, what's new, #/dev/playground
+│   ├── engine/                    # lesson runner, grading, Leitner, unlocks, hearts/XP
+│   ├── blocks/                    # one folder per blockType
+│   ├── audio/                     # lookahead clock, synth voices
+│   ├── db/                        # IndexedDB: progress, outbox, settings
+│   └── feedback/                  # form, share target handler, outbox uploader
+├── tests/smoke/                   # protected (CODEOWNERS), see section 9
+├── public/manifest.webmanifest    # includes share_target
+└── .github/
+    ├── CODEOWNERS
+    └── workflows/  ci.yml, deploy-pages.yml, rollback.yml
+```
+
+Feedback items do not live on `main`. They go to a separate unprotected `feedback` branch (section 8).
+
+## 4. Curriculum
+
+### Authoring
+- Lessons are written in **YAML**, one small file per lesson, so an agent only ever edits a short file. `scripts/compile-curriculum.ts` validates everything against the Zod contract and emits `course.json`, which the build imports.
+- **Drum patterns are step strings, one per track:**
+
+  ```yaml
+  hat:   "x.x.|x.x.|X.x.|x.x."
+  snare: "....|X...|..g.|X..."
+  ```
+
+  - `X` = accent, `x` = normal, `g` = ghost, `.` = off.
+  - `|` is an optional beat separator.
+  - The compiler rejects strings that aren't exactly 16 steps.
+
+### Contract (`src/contract/`)
+- **Envelope:** `Course → Unit → Lesson → Step`.
+  - A lesson declares `teaches: conceptId[]` and `uses: conceptId[]` and runs 3–7 minutes.
+  - A step is `{ id, blockType, props, judge?, hints? }`.
+- **Blocks:** each block registers a props schema and plain-English `.describe()` notes on what it teaches well and when not to use it. Agents read these Zod files directly.
+- **Every interactive block reports back the same way:** `{ passed, attempts, diagnosticTag? }`.
+- **Blocks aren't versioned.** A props change migrates every YAML file in the same commit, and the compiler fails until that's done.
+
+### Compiler checks (run in CI)
+- **Schema:** everything matches the contract.
+- **IDs:** unique and stable.
+- **Concept graph:**
+  - Every `uses:` concept is taught somewhere, and the graph has no cycles.
+  - Every concept has a review pool.
+- **ID ledger:** removing or renaming a `conceptId` or `lessonId` fails the build unless `ids.ledger.json` records it under `renamed:` or `retired:`. The app applies those maps to stored progress on load.
+- **Per-block sanity checks,** e.g.:
+  - a ghost-note item's answer contains a ghost;
+  - A/B options differ;
+  - multiple-choice answers are among the options.
+- **Per-item content hash.** The app uses it to clear "answer seems wrong" skips once the item changes.
+
+## 5. Learning engine
+
+- **Session order:** the home screen shows "reviews due (n)" first, as a short separate session, then the next available lesson. Lessons play as authored; reviews never get mixed into them.
+- **Grading:**
+  - Each item lists what's judged: `judge: [hits]`, `[hits, velocity]`, plus swing when relevant.
+  - Wrong answers are marked by shape: missing = dashed outline, extra = ×.
+  - After 3 tries the answer is revealed and the item counts as failed.
+- **Reviews:** scheduled per concept with Leitner boxes at 1/3/7/16/35 days. Pass moves a concept up a box, fail moves it down.
+  - Review items come from the concept's pool (4–6 authored items). Each item declares variation ranges (tempo, kit, swing) that the engine randomizes, so reviews aren't memorized by shape.
+  - Code-based pattern generators wait until pools prove too thin.
+- **Unlocks follow the concept graph.**
+  - A lesson opens when every concept in its `uses:` is in box 2 or higher.
+  - Finishing a teaching lesson with no failed items puts its concepts straight into box 2; failures start them in box 1.
+  - A failed review can re-lock lessons.
+- **Gamification:** XP, streak and daily goal, plus hearts.
+  - A heart is lost only when an item ends failed. At 0 hearts, new lessons are blocked, but reviews stay open and each passed review earns a heart back.
+  - Hearts refill daily. An item flagged "answer seems wrong" refunds its heart and is skipped until its content hash changes.
+  - All numbers live in one config file.
+- **Visual style** is a marked neutral placeholder until the owner chooses one.
+- **Colors:** never use red vs green as the only difference between states (the owner is red/green colorblind). Use blue/cyan = good, red = bad, yellow = warning, and show state by shape, size or brightness as well.
+
+## 6. Sequencer block (`step_sequencer_16`)
+
+- **Layout (portrait, ~360–412 px wide):**
+  - The focused track is a **4×4 grid**: rows = beats, columns = 1 e & a, cells ~85 px.
+  - Above it, every track appears as a thin read-only 16-step strip, aligned so kick/snare interplay stays visible. Tapping a strip focuses that track.
+- **Input:** tap toggles a step on/off (normal velocity); long-press (~350 ms) opens a velocity picker for accent, normal or ghost.
+  - Android long-press needs `contextmenu` preventDefault, `user-select: none`, `-webkit-touch-callout: none` and `touch-action: manipulation`.
+- **Velocity display:** accent, normal and ghost differ by size, fill and brightness.
+- **Spec:** RFC-001, written and approved by agents.
+
+## 7. Audio (v1)
+
+- **Lookahead clock:** a ~25 ms timer schedules events ~100 ms ahead on `AudioContext.currentTime`. Swing and velocity are computed on audio time. The playhead is a rAF loop that reads scheduled step times and toggles CSS classes outside React.
+- **Synthesis only:** 808-style kick, snare, hat and clap from oscillators, noise and envelopes.
+  - Velocity maps to gain plus filter/decay, so ghost notes sound duller as well as quieter.
+  - Samples come later and only if playtests need them, with a recorded license source.
+- **Lifecycle on Android Chrome:**
+  - Create the context on the first tap, and call `resume()` inside every play handler.
+  - When the page is hidden (`visibilitychange`), stop the transport and `suspend()`. Never auto-resume.
+  - Treat any state other than `running` (including `interrupted`) as stopped. When playback restarts, re-anchor the next note to `currentTime + ε` so the scheduler doesn't fire a burst of catch-up notes.
+  - Build noise buffers at `context.sampleRate`.
+  - Hold a screen Wake Lock while playing.
+  - No Bluetooth/device-change handling and no latency offset in v1.
+
+## 8. Storage, backup and feedback
+
+### Progress
+- **IndexedDB (`idb`) stores:** progress (Leitner boxes, lesson completions, XP/hearts/streak, per-item attempts), the feedback outbox and settings.
+- **Durability:**
+  - Call `navigator.storage.persist()` on first launch.
+  - 1-tap export/import of progress JSON through the Android share sheet.
+  - Settings shows the last-export date, and the home screen nudges once a week.
+
+### Feedback capture
+Two entry points open one form:
+1. **Share target:** take a normal Android screenshot, then Share → learn-hub. The manifest declares `share_target` (POST, image files), and the form opens with the image attached.
+2. **Flag button on every step:** quick tags (confusing / boring / too easy / too hard / answer seems wrong / sounds bad), a note and an optional image picker.
+
+Each item auto-attaches the app version, route, last lesson/step ID and per-item attempt counts. A **"crop status bar" toggle, on by default,** keeps notification previews out of the public repo.
+
+### Feedback transport
+- **Offline outbox:** items queue in IndexedDB and upload when online.
+- **Upload:** each item is committed through the GitHub contents API to `inbox/<date>-<id>/` (`feedback.json` + images) on the **`feedback` branch**.
+  - Auth is a fine-grained PAT (contents: write, this repo only), entered once in Settings.
+  - `main` is protected, so the phone's token can't push to the live app.
+- **Status in the app:** each sent item shows as *sent*, then *shipped in vN* once a "what's new" entry lists its ID.
+
+### What's new
+- Every PR adds `changes/<slug>.yaml` with `summary` and `feedbackIds`. The build compiles these into `whats-new.json`.
+- The update prompt and the first launch after an update show the new entries, e.g. "you asked for bigger cells → done", so the owner knows what to try.
+
+## 9. Agent workflow and merge policy
+
+### Roles
+- **curriculum-architect** (skill):
+  - writes `blueprint.md`, lesson YAML and review pools from `PEDAGOGY_PLAYBOOK.md` and the block contract;
+  - runs the compiler until clean;
+  - when existing blocks can't teach a concept well, writes `rfcs/RFC-NNN-<block>.md` (pedagogical problem, portrait layout and touch ergonomics, props schema, grading modes, audio needs, an example payload appendix) and holds back the units that depend on it.
+- **app-engineer** (rules), for an approved RFC or a bug/UX issue:
+  - updates the contract, implements the block or fix and adds unit tests;
+  - adds a playground fixture (`#/dev/playground`) with throwaway data;
+  - checks its own work with Playwright mobile-viewport screenshots.
+- **Agents approve RFCs.** An implemented RFC unblocks the curriculum work that waits on it.
+- **feedback-triage** (skill, Remote Agent, on demand or daily):
+  - reads the `feedback` branch inbox and opens one GitHub Issue per problem (duplicates merged), labeled `content`, `widget-ux`, `bug` or `idea`, with screenshots linked;
+  - moves processed items to `processed/`;
+  - routes content issues to curriculum-architect and the rest to app-engineer;
+  - labels anything ambiguous `needs-you` with a single question, which the owner answers from the GitHub app.
+- **PEDAGOGY_PLAYBOOK.md:** agents add rules distilled from feedback ("boring" and "confusing" patterns) so every future course benefits.
+
+### Where work runs
+- **Remote Agents**, triggered from the phone or on a schedule: triage, curriculum, and app work that can be checked in CI.
+- **Laptop sessions:** audio feel, touch feel on the phone over LAN, and anything CI can't judge.
+
+### Merge policy
+**Every agent PR auto-merges when CI is green.**
+
+### Guardrails
+- **CI** runs typecheck, unit tests, the curriculum compiler and the smoke tests, and requires a `changes/` entry.
+- **Protected smoke tests** (`tests/smoke/`, Playwright) check that:
+  - the app boots offline from the service worker;
+  - a lesson plays to completion;
+  - the feedback form submits to a mocked GitHub API.
+- **CODEOWNERS** assigns `tests/smoke/**`, `.github/**` and `CODEOWNERS` itself to the owner, with code-owner review required. PRs touching these wait for the owner; nothing else does.
+- **Rollback:** `deploy-pages.yml` tags each successful deploy. `rollback.yml` (`workflow_dispatch`, runnable from the GitHub phone app) redeploys the previous tag. The owner then reports the breakage through feedback, which still works on the rolled-back build.
+
+## 10. Roadmap
+
+Build the feedback loop first, then grow the app through it.
+
+1. **Phase 0: the loop.**
+   - **Repo and content:** single package, the contract with `markdown_callout`, `multiple_choice` and `audio_ab_compare`, the compiler with the ledger and sanity checks.
+   - **CI and deploy:** CI with smoke tests, deploy, rollback, branch protection, auto-merge and CODEOWNERS.
+   - **App shell:** a minimal installable offline PWA running one placeholder lesson.
+   - **Feedback:** form, share target, outbox, `feedback` branch upload, `changes/` and "what's new".
+   - **Agents:** `AGENTS.md`, `.agents/` rules and skills, and `environment.json`.
+   - **Done when:**
+     - the WebAPK opens in airplane mode;
+     - a shared screenshot becomes a GitHub Issue through a Remote Agent triage run;
+     - a Remote Agent PR fixing it auto-merges and appears in "what's new" on the phone.
+2. **Phase 1:** Remote Agent writes the drum Units 1–3 blueprint and RFC-001.
+3. **Phase 2:** audio clock and synth voices, `step_sequencer_16`, Leitner reviews, unlocks, hearts/XP/streak, progress export.
+4. **Phase 3:** drum Unit 1 goes live. Daily play; the feedback loop drives changes.
+5. **Phase 4:** Music Theory Unit 1, once Phase 3 has run for a while. It tests block reuse and new RFCs (e.g. `piano_voicing_2oct`).
+
+## 11. Deferred
+
+Separate OTA curriculum sync, Gist progress sync, code-based review generators, drum samples, Bluetooth latency offset, landscape layouts.
+
+## Dependencies
+
+- **Runtime:** `react`, `zod`, `idb`.
+- **Build/dev:** `vite`, `vite-plugin-pwa` (Workbox), `yaml`, `@playwright/test` (CI and agent self-checks).
