@@ -8,6 +8,8 @@ import {
 import type { FeelMatcherProps, StepSequencer16Props } from '../../src/contract/index.ts';
 import { formatSwingChip } from '../../src/blocks/patternModel.ts';
 import {
+  clearSequencerAll,
+  clearSequencerTrack,
   computePopoverPosition,
   createSequencerState,
   diagnoseSequencerFailure,
@@ -327,6 +329,58 @@ describe('step_sequencer_16 model', () => {
       attempts: 3,
       diagnosticTag: 'sequencer_hit_mismatch',
     });
+  });
+
+  it('clears single unlocked track and all unlocked tracks while preserving lockedTracks and clearing stale diffs', () => {
+    const props = makeSeqProps({
+      starterTracks: {
+        kick: 'X...|....|X...|....',
+        snare: 'x...|X...|x...|X...',
+        hat: 'x.x.|x.x.|x.x.|x.x.',
+      },
+      lockedTracks: ['kick'],
+    });
+    let state = createSequencerState(props);
+    state = submitSequencerAttempt(state, props, ['hits'], 'snare');
+    assert.equal(state.phase, 'retry');
+    assert.equal(state.trackBadges.snare, '×');
+    assert.equal(state.diffsByTrack.snare?.[0], 'extra');
+    assert.equal(state.diffsByTrack.hat?.[0], 'match');
+
+    // Absent track and locked track are strict no-ops.
+    assert.equal(clearSequencerTrack(state, 'tom', props.lockedTracks), state);
+    assert.equal(clearSequencerTrack(state, 'kick', props.lockedTracks), state);
+
+    // Clearing snare resets only snare hits, diffs, and badge; leaves kick and hat intact.
+    const clearedSnare = clearSequencerTrack(state, 'snare', props.lockedTracks);
+    assert.equal(normalizeStepPattern(clearedSnare.userTracks.kick!), 'X.......X.......');
+    assert.equal(normalizeStepPattern(clearedSnare.userTracks.snare!), '................');
+    assert.equal(normalizeStepPattern(clearedSnare.userTracks.hat!), 'x.x.x.x.x.x.x.x.');
+    assert.equal(clearedSnare.diffsByTrack.snare?.length, 16);
+    assert.equal(clearedSnare.diffsByTrack.snare?.every((d) => d === null), true);
+    assert.equal(clearedSnare.trackBadges.snare, null);
+    assert.equal(clearedSnare.diffsByTrack.hat?.[0], 'match');
+
+    // Clearing all resets every unlocked track and its diffs/badges while keeping locked kick untouched.
+    const clearedAll = clearSequencerAll(state, props.lockedTracks);
+    assert.equal(normalizeStepPattern(clearedAll.userTracks.kick!), 'X.......X.......');
+    assert.equal(normalizeStepPattern(clearedAll.userTracks.snare!), '................');
+    assert.equal(normalizeStepPattern(clearedAll.userTracks.hat!), '................');
+    assert.equal(clearedAll.diffsByTrack.snare?.every((d) => d === null), true);
+    assert.equal(clearedAll.diffsByTrack.hat?.every((d) => d === null), true);
+    assert.equal(clearedAll.trackBadges.snare, null);
+    assert.equal(clearedAll.trackBadges.hat, null);
+
+    // All-locked clearSequencerAll is a no-op.
+    assert.equal(clearSequencerAll(state, ['kick', 'snare', 'hat']), state);
+
+    // Terminal phases (passed and revealed) are strict no-ops.
+    const passedState = { ...state, phase: 'passed' as const };
+    const revealedState = { ...state, phase: 'revealed' as const };
+    assert.equal(clearSequencerTrack(passedState, 'snare', props.lockedTracks), passedState);
+    assert.equal(clearSequencerAll(passedState, props.lockedTracks), passedState);
+    assert.equal(clearSequencerTrack(revealedState, 'snare', props.lockedTracks), revealedState);
+    assert.equal(clearSequencerAll(revealedState, props.lockedTracks), revealedState);
   });
 
   it('clamps velocity popover within 360px viewport and flips row 0 below', () => {

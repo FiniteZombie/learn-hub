@@ -4,6 +4,7 @@ import {
   getSharedAudioEngine,
   startLoopAudio,
   stopPatternAudio,
+  triggerVoiceAudition,
 } from '../../audio/index.ts';
 import { parseStepPattern } from '../../contract/index.ts';
 import type {
@@ -23,6 +24,8 @@ import {
   LONG_PRESS_DELAY_MS,
   LONG_PRESS_MOVE_LIMIT_PX,
   VELOCITY_PICKER_OPTIONS,
+  clearSequencerAll,
+  clearSequencerTrack,
   computePopoverPosition,
   createSequencerState,
   editSequencerCell,
@@ -98,6 +101,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
   );
   const [transportMode, setTransportMode] = useState<TransportMode>('stopped');
   const [popover, setPopover] = useState<PopoverState | null>(null);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
   const [revealedHints, setRevealedHints] = useState(1);
 
@@ -125,8 +129,13 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
     setPopover(null);
   };
 
+  const dismissActionsMenu = (): void => {
+    setActionsMenuOpen(false);
+  };
+
   const terminal = state.phase === 'passed' || state.phase === 'revealed';
   const isFocusedLocked = lockedSet.has(focusedTrack);
+  const allTracksLocked = focusTracks.every((track) => lockedSet.has(track));
 
   const clearLongPressTimer = (): void => {
     if (longPressTimerRef.current !== null) {
@@ -166,17 +175,18 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
   }, [hasTwoBars, overviewTracks.join(',')]);
 
   useEffect(() => {
-    if (!popover) return;
+    if (!popover && !actionsMenuOpen) return;
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         dismissPopover();
+        dismissActionsMenu();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [popover]);
+  }, [popover, actionsMenuOpen]);
 
   const handleToggleTransport = async (mode: 'target' | 'mine'): Promise<void> => {
     const reqId = (transportReqRef.current += 1);
@@ -247,10 +257,41 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
 
   const openVelocityPopover = (stepIndex: number, el: HTMLButtonElement | null): void => {
     if (!el) return;
+    dismissActionsMenu();
     const box = el.getBoundingClientRect();
     const rowIndex = Math.floor(stepIndex / 4);
     const rect = computePopoverPosition(box, window.innerWidth, rowIndex);
     setPopover({ stepIndex, rect });
+  };
+
+  const handleClearTrack = (): void => {
+    dismissActionsMenu();
+    if (terminal || isFocusedLocked) return;
+    setState((prev) => {
+      const next = clearSequencerTrack(prev, focusedTrack, props.lockedTracks);
+      liveTracksRef.current = next.userTracks;
+      if (transportModeRef.current === 'mine') {
+        getSharedAudioEngine().updatePatterns(
+          hasTwoBars ? { bar2Tracks: next.userTracks } : { tracks: next.userTracks },
+        );
+      }
+      return next;
+    });
+  };
+
+  const handleClearAll = (): void => {
+    dismissActionsMenu();
+    if (terminal || allTracksLocked) return;
+    setState((prev) => {
+      const next = clearSequencerAll(prev, props.lockedTracks);
+      liveTracksRef.current = next.userTracks;
+      if (transportModeRef.current === 'mine') {
+        getSharedAudioEngine().updatePatterns(
+          hasTwoBars ? { bar2Tracks: next.userTracks } : { tracks: next.userTracks },
+        );
+      }
+      return next;
+    });
   };
 
   const handleCellPointerDown = (
@@ -313,6 +354,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
 
   const handlePrimaryCta = (): void => {
     dismissPopover();
+    dismissActionsMenu();
     if (terminal) {
       transportReqRef.current += 1;
       stopPatternAudio();
@@ -358,14 +400,75 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="seq-top">
-        <h2 className="seq-prompt">{props.prompt}</h2>
-        <div className="seq-chips">
-          <span className="seq-chip">{`${props.bpm} bpm · ${swingLabel}`}</span>
-          {velocityEnabled ? (
-            <span className="seq-chip seq-chip-accent">hold cell: X / x / g</span>
-          ) : (
-            <span className="seq-chip">hits only</span>
-          )}
+        <div className="seq-top-main">
+          <h2 className="seq-prompt">{props.prompt}</h2>
+          <div className="seq-chips">
+            <span className="seq-chip">{`${props.bpm} bpm · ${swingLabel}`}</span>
+            {velocityEnabled ? (
+              <span className="seq-chip seq-chip-accent">hold cell: X / x / g</span>
+            ) : (
+              <span className="seq-chip">hits only</span>
+            )}
+          </div>
+        </div>
+        <div className="seq-actions-wrap">
+          <button
+            type="button"
+            data-testid="seq-actions-btn"
+            aria-label="pattern actions"
+            aria-haspopup="menu"
+            aria-expanded={actionsMenuOpen}
+            disabled={terminal}
+            className={`seq-actions-btn${actionsMenuOpen ? ' is-open' : ''}`}
+            onClick={() => {
+              if (terminal) return;
+              dismissPopover();
+              setHintOpen(false);
+              setActionsMenuOpen((open) => !open);
+            }}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <span aria-hidden="true">⚙</span>
+          </button>
+          {actionsMenuOpen && !terminal ? (
+            <>
+              <div
+                className="seq-popover-backdrop"
+                aria-hidden="true"
+                onPointerDown={dismissActionsMenu}
+              />
+              <div
+                role="menu"
+                aria-label="pattern actions"
+                data-testid="seq-actions-menu"
+                className="seq-actions-menu"
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="seq-clear-track"
+                  disabled={terminal || isFocusedLocked}
+                  className="seq-action-item seq-action-track"
+                  onClick={handleClearTrack}
+                  onContextMenu={(e) => e.preventDefault()}
+                >
+                  {`× clear ${TRACK_SHORT_LABELS[focusedTrack]}`}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="seq-clear-all"
+                  disabled={terminal || allTracksLocked}
+                  className="seq-action-item seq-action-all"
+                  onClick={handleClearAll}
+                  onContextMenu={(e) => e.preventDefault()}
+                >
+                  × clear all
+                </button>
+              </div>
+            </>
+          ) : null}
         </div>
       </div>
 
@@ -456,7 +559,9 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
               className={`seq-track-tab${isActive ? ' is-active' : ''}${isLocked ? ' is-locked' : ''}`}
               onClick={() => {
                 dismissPopover();
+                dismissActionsMenu();
                 setFocusedTrack(track);
+                void triggerVoiceAudition(track, 'x');
               }}
               onContextMenu={(e) => e.preventDefault()}
             >
@@ -583,6 +688,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
               className="seq-transport-btn seq-hint-btn"
               onClick={() => {
                 dismissPopover();
+                dismissActionsMenu();
                 setHintOpen((open) => !open);
               }}
             >

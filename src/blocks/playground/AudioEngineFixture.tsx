@@ -515,7 +515,10 @@ export function AudioEngineFixture() {
               type="button"
               data-testid={`audio-fixture-track-${track}`}
               aria-pressed={focusTrack === track}
-              onClick={() => setFocusTrack(track)}
+              onClick={() => {
+                setFocusTrack(track);
+                void triggerVoiceAudition(track, auditionVel);
+              }}
               style={{
                 ...secondaryButtonStyle(focusTrack === track),
                 fontSize: '0.8125rem',
