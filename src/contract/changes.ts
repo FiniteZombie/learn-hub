@@ -1,12 +1,29 @@
 import { z } from 'zod';
 import { FeedbackIdSchema, IdSchema } from './ids.ts';
 
+const ISO_TIMESTAMP_WITH_TZ_REGEX =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+
 export const ChangeEntryYamlSchema = z
   .object({
     date: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'Change entry date must use YYYY-MM-DD format.')
       .describe('Release/change date in YYYY-MM-DD format.'),
+    timestamp: z
+      .string()
+      .regex(
+        ISO_TIMESTAMP_WITH_TZ_REGEX,
+        'Change entry timestamp must be ISO-8601 with explicit timezone (Z or ±HH:MM).',
+      )
+      .refine(
+        (value) => !Number.isNaN(Date.parse(value)),
+        'Change entry timestamp must be a valid calendar date and time.',
+      )
+      .optional()
+      .describe(
+        'Optional (recommended) ISO-8601 datetime with explicit timezone (UTC YYYY-MM-DDTHH:MM:SSZ recommended) for chronological sorting and local time display.',
+      ),
     summary: z
       .string()
       .trim()

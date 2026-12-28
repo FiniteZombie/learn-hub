@@ -472,6 +472,11 @@ button {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+}
+
+.change-meta .badge {
+  max-width: 100%;
 }
 
 .change-items {

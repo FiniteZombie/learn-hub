@@ -58,6 +58,7 @@ import {
 } from './curriculumData.ts';
 import { SandboxView } from '../sandbox/index.ts';
 import { DevHubScreen } from './DevHubScreen.tsx';
+import { formatWhatsNewTimestamp } from './whatsNew.ts';
 import { ReviewScreen } from './ReviewScreen.tsx';
 import { parseHashRoute, routeToHash } from './router.ts';
 import type { AppRoute } from './router.ts';
@@ -1089,7 +1090,14 @@ export function App() {
                   <span className="badge badge-good">
                     {`v${entry.version ?? WHATS_NEW.appVersion}`}
                   </span>
-                  <span className="badge">{entry.date}</span>
+                  <time
+                    className="badge"
+                    dateTime={entry.timestamp ?? entry.date}
+                    title={entry.timestamp ?? entry.date}
+                    data-testid="whats-new-timestamp"
+                  >
+                    {formatWhatsNewTimestamp(entry)}
+                  </time>
                 </div>
                 <p className="card-title">{entry.summary.toLowerCase()}</p>
 
