@@ -1,0 +1,7 @@
+date: "2026-12-27"
+summary: set up phase 0a foundation (contract, compilers, allowlist check, placeholder lesson, and agent docs).
+feedbackIds: []
+placeholders:
+  - temporary neutral dark shell in src/app/App.tsx
+  - temporary single-lesson drum-sequencing course (placeholder-loop / pulse-check)
+version: "0.1.0"

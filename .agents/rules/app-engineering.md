@@ -1,0 +1,44 @@
+# app engineering rules
+
+Applies to `src/app/`, `src/blocks/`, `src/audio/`, `src/engine/`, `src/db/`, `src/feedback/`, and `tests/smoke/`.
+
+## portrait-first mobile ergonomics
+
+- **Target device:** Pixel 11 Pro portrait (410×914 CSS px, DPR 3.125). Every layout must also fit at **360 px wide** with zero horizontal overflow.
+- **Viewport & safe areas:** use `100dvh` (never `100vh`), `viewport-fit=cover`, and pad layouts with `env(safe-area-inset-*)`. Portrait lock via manifest `"orientation": "portrait"`.
+- **Thumb reach:** primary actions (`check`, `continue`, `play`) sit in the bottom third. Instructions and read-only previews sit at the top.
+- **Touch targets:** minimum `48×48` CSS px.
+- **Android long-press controls:** call `preventDefault()` on `contextmenu`, and apply `user-select: none`, `-webkit-touch-callout: none`, and `touch-action: manipulation`.
+
+## accessibility and style
+
+- **Never rely on red vs green alone.** Use blue/cyan = good, red = bad, yellow = warning, gray/white = neutral. Pair every state color with shape, size, or brightness (e.g. missing = dashed outline, extra = `×`).
+- **Lowercase UI labels** unless a brief specifies otherwise.
+- **Neutral visual style:** mark temporary look/copy choices in `changes/<slug>.yaml` under `placeholders`.
+
+## interactive blocks
+
+- Every block lives under `src/blocks/<blockType>/` and registers against `src/contract/blocks.ts`.
+- Every interactive block emits the uniform result `{ passed, attempts, diagnosticTag? }`.
+- Wrong answers reveal the answer after 3 tries and count as failed.
+- Add or update a `#/dev/playground` fixture with throwaway data for every new or modified block.
+- Verify mobile layout with Playwright screenshots at `pixel-11-pro` (410×914) and `narrow-360` (360 px wide).
+
+## audio engine (v1)
+
+- **Lookahead clock:** ~25 ms timer scheduling ~100 ms ahead on `AudioContext.currentTime`; compute swing and velocity on audio time.
+- **Playhead:** `requestAnimationFrame` loop reading scheduled step times and toggling CSS classes outside React state.
+- **Synthesis only:** 808-style kick, snare, hat, and clap via oscillators, noise buffers created at `context.sampleRate`, and envelopes. Velocity maps to gain plus filter/decay so ghost notes sound duller as well as quieter.
+- **Android Chrome lifecycle:** create `AudioContext` on first tap; call `resume()` in every play handler; on `visibilitychange` hidden, stop transport and `suspend()` (never auto-resume); treat any non-`running` state (including `interrupted`) as stopped; re-anchor restart to `currentTime + epsilon` to avoid catch-up bursts; hold screen Wake Lock while playing.
+
+## storage, offline pwa, and feedback
+
+- Use IndexedDB via `idb` for progress, feedback outbox, and settings; call `navigator.storage.persist()` on first launch.
+- Configure `vite-plugin-pwa` with `registerType: 'prompt'` so updates never reload an active lesson.
+- Keep all gamification tuning constants in one config file under `src/engine/`.
+- Feedback uploads go to the `feedback` branch (`inbox/<date>-<id>/feedback.json` + images) via the GitHub Contents API with the owner's fine-grained PAT. Crop Android status bars by default.
+- Track sent -> shipped status by matching `feedbackIds` against compiled `whats-new.json`.
+
+## dependencies
+
+- Install only packages listed in `.github/dependency-allowlist.json`. If a new package is needed mid-build, stop that work, open a `dep-request` PR editing only `.github/dependency-allowlist.json`, label the implementation issue `blocked`, and move to other work.

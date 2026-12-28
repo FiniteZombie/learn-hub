@@ -1,0 +1,25 @@
+{
+  "name": "learn-hub",
+  "node": ">=22.18.0",
+  "packageManager": "npm",
+  "setup": [
+    "npm ci",
+    "npm run compile"
+  ],
+  "verify": [
+    "npm run check:allowlist",
+    "npm run compile",
+    "npm run typecheck",
+    "npm run test",
+    "npm run build"
+  ],
+  "playwrightInstall": "npx playwright install chromium",
+  "generatedPaths": [
+    "src/generated/course.json",
+    "src/generated/whats-new.json"
+  ],
+  "branches": {
+    "main": "protected production branch; auto-merges green PRs",
+    "feedback": "unprotected feedback inbox branch (inbox/, processed/)"
+  }
+}

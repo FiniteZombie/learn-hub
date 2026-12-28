@@ -1,0 +1,12 @@
+{
+  "concepts": ["pulse-check"],
+  "lessons": ["placeholder-loop"],
+  "renamed": {
+    "concepts": {},
+    "lessons": {}
+  },
+  "retired": {
+    "concepts": [],
+    "lessons": []
+  }
+}

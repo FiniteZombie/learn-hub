@@ -1,0 +1,73 @@
+id: placeholder-loop
+title: placeholder pulse check
+summary: temporary phase 0 lesson exercising callout, audio a/b, and multiple choice blocks.
+estimatedMinutes: 3
+teaches:
+  - pulse-check
+uses: []
+steps:
+  - id: placeholder-step-intro
+    blockType: markdown_callout
+    props:
+      title: temporary placeholder
+      body: listen for the four steady kick hits on beats 1, 2, 3, and 4. this lesson exercises the phase 0 pipeline.
+      emphasis: neutral
+      audioPreview:
+        bpm: 100
+        swing: 0
+        bars: 1
+        kit: "808"
+        tracks:
+          kick: "X...|X...|X...|X..."
+      ctaLabel: start
+  - id: placeholder-step-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    tags:
+      - hits
+    props:
+      prompt: which clip has a steady four-on-the-floor kick pulse?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 100
+          swing: 0
+          bars: 1
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 100
+          swing: 0
+          bars: 1
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+      correctChoice: A
+      explanation: clip a hits every beat (1, 2, 3, and 4), while clip b only hits beats 1 and 3.
+      focusTag: hits
+  - id: placeholder-step-mc
+    blockType: multiple_choice
+    judge:
+      - hits
+    tags:
+      - hits
+    props:
+      prompt: on a 16-step bar, how many steps are in one beat?
+      patternPreview:
+        kick: "X...|X...|X...|X..."
+      options:
+        - id: two
+          label: "2"
+          diagnosticTag: confuses_eighths_with_sixteenths
+        - id: four
+          label: "4"
+        - id: eight
+          label: "8"
+          diagnosticTag: confuses_half_bar_with_beat
+      correctOptionId: four
+      explanation: four 16th-note steps (1 e & a) make one quarter-note beat.
+      shuffleOptions: true

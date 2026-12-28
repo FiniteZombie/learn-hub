@@ -1,0 +1,17 @@
+{
+  "runtime": [
+    "idb",
+    "react",
+    "react-dom",
+    "zod"
+  ],
+  "dev": [
+    "@playwright/test",
+    "@types/react",
+    "@types/react-dom",
+    "typescript",
+    "vite",
+    "vite-plugin-pwa",
+    "yaml"
+  ]
+}

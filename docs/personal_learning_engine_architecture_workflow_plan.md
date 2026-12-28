@@ -18,6 +18,13 @@ A personal, offline-first, Duolingo-style learning app for one user on an Androi
 - **Fully offline once installed.** Curriculum is compiled into each build and precached by Workbox (`vite-plugin-pwa`, `registerType: 'prompt'`), so a lesson in progress is never reloaded out from under the user.
 - **Content and app always match.** One deploy carries one version of both, so content updates arrive as app updates.
 
+### Target device: Pixel 11 Pro, portrait only
+- **Size:** 410×914 CSS px at DPR 3.125 at default display size (figure from a web lookup; feedback items report the real numbers). Raising Android's display-size setting shrinks the CSS width, so every layout must also work at 360 px wide.
+- **Portrait lock and safe areas:** the manifest sets `"orientation": "portrait"`. The viewport uses `width=device-width, initial-scale=1, viewport-fit=cover`, layouts pad with `env(safe-area-inset-*)` (camera cutout at the top, gesture bar at the bottom) and use `100dvh`, never `100vh`.
+- **Thumb reach:** primary actions (check, continue, play) sit in the bottom third. Instructions and read-only views go at the top.
+- **Touch targets:** at least 48 px.
+- **Playwright projects:** `pixel-11-pro` (410×914, `deviceScaleFactor: 3.125`, `isMobile`, `hasTouch`) is the default for smoke tests and agent screenshots. A `narrow-360` project checks for horizontal overflow.
+
 ## 3. Repo layout
 
 A single package; no workspaces.
@@ -119,8 +126,8 @@ Feedback items do not live on `main`. They go to a separate unprotected `feedbac
 
 ## 6. Sequencer block (`step_sequencer_16`)
 
-- **Layout (portrait, ~360–412 px wide):**
-  - The focused track is a **4×4 grid**: rows = beats, columns = 1 e & a, cells ~85 px.
+- **Layout (portrait, 360–410 px wide):**
+  - The focused track is a **4×4 grid**: rows = beats, columns = 1 e & a. Cells are ~88 px at 410 wide (16 px side padding, 8 px gaps), shrinking to ~73 px at 360.
   - Above it, every track appears as a thin read-only 16-step strip, aligned so kick/snare interplay stays visible. Tapping a strip focuses that track.
 - **Input:** tap toggles a step on/off (normal velocity); long-press (~350 ms) opens a velocity picker for accent, normal or ghost.
   - Android long-press needs `contextmenu` preventDefault, `user-select: none`, `-webkit-touch-callout: none` and `touch-action: manipulation`.
@@ -155,7 +162,7 @@ Two entry points open one form:
 1. **Share target:** take a normal Android screenshot, then Share → learn-hub. The manifest declares `share_target` (POST, image files), and the form opens with the image attached.
 2. **Flag button on every step:** quick tags (confusing / boring / too easy / too hard / answer seems wrong / sounds bad), a note and an optional image picker.
 
-Each item auto-attaches the app version, route, last lesson/step ID and per-item attempt counts. A **"crop status bar" toggle, on by default,** keeps notification previews out of the public repo.
+Each item auto-attaches the app version, route, last lesson/step ID, per-item attempt counts, viewport size, DPR and safe-area insets. A **"crop status bar" toggle, on by default,** keeps notification previews out of the public repo.
 
 ### Feedback transport
 - **Offline outbox:** items queue in IndexedDB and upload when online.
@@ -174,7 +181,7 @@ Each item auto-attaches the app version, route, last lesson/step ID and per-item
 - **curriculum-architect** (skill):
   - writes `blueprint.md`, lesson YAML and review pools from `PEDAGOGY_PLAYBOOK.md` and the block contract;
   - runs the compiler until clean;
-  - when existing blocks can't teach a concept well, writes `rfcs/RFC-NNN-<block>.md` (pedagogical problem, portrait layout and touch ergonomics, props schema, grading modes, audio needs, an example payload appendix) and holds back the units that depend on it.
+  - when existing blocks can't teach a concept well, writes `rfcs/RFC-NNN-<block>.md` (pedagogical problem, portrait layout and touch ergonomics, props schema, grading modes, audio needs, dependencies, an example payload appendix) and holds back the units that depend on it.
 - **app-engineer** (rules), for an approved RFC or a bug/UX issue:
   - updates the contract, implements the block or fix and adds unit tests;
   - adds a playground fixture (`#/dev/playground`) with throwaway data;
@@ -187,15 +194,42 @@ Each item auto-attaches the app version, route, last lesson/step ID and per-item
   - labels anything ambiguous `needs-you` with a single question, which the owner answers from the GitHub app.
 - **PEDAGOGY_PLAYBOOK.md:** agents add rules distilled from feedback ("boring" and "confusing" patterns) so every future course benefits.
 
+### Owner conventions for agents
+The owner's global prefs don't reach Remote Agents, so `AGENTS.md` and `.agents/rules/` carry a version adapted for agents working unattended. Laptop sessions load both layers, and the project's rules win.
+- **Copied as-is:**
+  - Colors: never red vs green alone. Blue/cyan = good, red = bad, yellow = warning, gray/white = neutral.
+  - Lowercase UI labels.
+  - The comments bar: only where a senior engineer would ask what they're reading; one line each.
+  - Docs describe what's true now.
+- **Translated:**
+  - A creative choice that isn't written down (look, copy, names, layout) ships as a marked neutral placeholder and is listed in the PR's `changes/` entry. The owner corrects it through feedback.
+  - A decision that needs the owner becomes a `needs-you` issue with one question, a worked example and a recommended answer.
+- **Dependencies are allowlist only:** `react`, `zod`, `idb`, `vite`, `vite-plugin-pwa`, `yaml`, `@playwright/test`. Anything else, dev-only included, goes through a dependency request (below), and the work that depends on it waits for the owner's answer.
+
+### Dependency requests
+- **The request is a PR** that only adds the package to `.github/dependency-allowlist.json`, labeled `dep-request`. The description covers:
+  - what it is and why it's needed;
+  - its size and its own dependencies;
+  - its license;
+  - the dependency-free alternative and its cost.
+
+  CODEOWNERS requests the owner's review, which triggers a phone notification. Approving merges it (auto-merge); closing it denies it. Closed `dep-request` PRs are the record of denials, and agents search them before asking again.
+- **Ask at design time, not build time:**
+  - Every RFC has a required `Dependencies` section ("none" is a valid answer).
+  - The agent that approves an RFC opens its `dep-request` PRs immediately and labels the implementation issue `blocked`, linking them.
+  - When curriculum-architect plans a new course, it writes all that course's RFCs up front, so the course's dependency requests arrive together.
+- **A need found mid-build:** the agent stops that work, opens the request PR, labels the issue `blocked` and picks up other work. CI's allowlist check catches any agent that forgets.
+- **Unblocking:** the daily triage run reopens `blocked` issues whose request merged. On a denial, the agent builds the feature without the dependency if feasible; otherwise it closes the issue with a note.
+
 ### Where work runs
-- **Remote Agents**, triggered from the phone or on a schedule: triage, curriculum, and app work that can be checked in CI.
+- **Remote Agents**, triggered from the phone or on a schedule: triage, curriculum, and app updates (blocks, fixes, UX changes) that can be checked in CI.
 - **Laptop sessions:** audio feel, touch feel on the phone over LAN, and anything CI can't judge.
 
 ### Merge policy
 **Every agent PR auto-merges when CI is green.**
 
 ### Guardrails
-- **CI** runs typecheck, unit tests, the curriculum compiler and the smoke tests, and requires a `changes/` entry.
+- **CI** runs typecheck, unit tests, the curriculum compiler and the smoke tests, requires a `changes/` entry and fails if `package.json` adds a dependency outside the allowlist. The allowlist lives in `.github/dependency-allowlist.json`, so the CODEOWNERS rule below covers it and agents can't widen it themselves.
 - **Protected smoke tests** (`tests/smoke/`, Playwright) check that:
   - the app boots offline from the service worker;
   - a lesson plays to completion;
@@ -221,6 +255,8 @@ Build the feedback loop first, then grow the app through it.
 3. **Phase 2:** audio clock and synth voices, `step_sequencer_16`, Leitner reviews, unlocks, hearts/XP/streak, progress export.
 4. **Phase 3:** drum Unit 1 goes live. Daily play; the feedback loop drives changes.
 5. **Phase 4:** Music Theory Unit 1, once Phase 3 has run for a while. It tests block reuse and new RFCs (e.g. `piano_voicing_2oct`).
+   - Staff notation is the first likely dependency request: a library such as VexFlow, or hand-drawn SVG. It comes up when the course's RFCs are written, before anything is built.
+   - Phases 0–3 need nothing outside the allowlist.
 
 ## 11. Deferred
 

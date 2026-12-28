@@ -1,0 +1,58 @@
+conceptId: pulse-check
+items:
+  - id: pulse-check-pool-ab-1
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    tags:
+      - hits
+    variation:
+      bpm: [90, 120]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which clip keeps the kick on all four beats?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 105
+          swing: 0
+          bars: 1
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|X...|...."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 105
+          swing: 0
+          bars: 1
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+      correctChoice: B
+      explanation: clip b places an accent on each beat boundary across the 16-step bar.
+      focusTag: hits
+  - id: pulse-check-pool-mc-1
+    blockType: multiple_choice
+    judge:
+      - hits
+    tags:
+      - hits
+    variation:
+      bpm: [92, 118]
+      kits: ["808"]
+    props:
+      prompt: which pattern string puts a kick on every beat?
+      options:
+        - id: four-on-floor
+          label: "X...|X...|X...|X..."
+        - id: one-and-three
+          label: "X...|....|X...|...."
+          diagnosticTag: half_time_confusion
+        - id: offbeats
+          label: "..x.|..x.|..x.|..x."
+          diagnosticTag: offbeat_confusion
+      correctOptionId: four-on-floor
+      explanation: each beat group starts with an accented step before three rests.
+      shuffleOptions: true

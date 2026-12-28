@@ -1,0 +1,124 @@
+import { z } from 'zod';
+import { FeedbackPayloadSchema } from './feedback.ts';
+import { ConceptIdSchema, FeedbackIdSchema, LessonIdSchema, StepIdSchema } from './ids.ts';
+
+const IsoTimestampSchema = z
+  .string()
+  .min(1)
+  .describe('ISO-8601 timestamp string.');
+
+const LocalDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .describe('Calendar date in YYYY-MM-DD format.');
+
+export const ConceptProgressSchema = z
+  .object({
+    box: z
+      .number()
+      .int()
+      .min(1)
+      .max(5)
+      .describe('Leitner review box (1-5: 1/3/7/16/35 day intervals).'),
+    dueAt: IsoTimestampSchema.describe('Next review due timestamp.'),
+    lastReviewedAt: IsoTimestampSchema.optional(),
+    passCount: z.number().int().min(0).default(0),
+    failCount: z.number().int().min(0).default(0),
+  })
+  .describe('Spaced-repetition scheduling state for one conceptId.');
+
+export const LessonProgressSchema = z
+  .object({
+    completedAt: IsoTimestampSchema,
+    completions: z.number().int().min(1).default(1),
+    hadFailures: z.boolean().describe('True if any step ended failed on the most recent completion.'),
+  })
+  .describe('Completion record for one lessonId.');
+
+export const ItemProgressSchema = z
+  .object({
+    attempts: z.number().int().min(0).default(0),
+    passes: z.number().int().min(0).default(0),
+    fails: z.number().int().min(0).default(0),
+    lastDiagnosticTag: z.string().min(1).optional(),
+    skippedContentHash: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional()
+      .describe('When flagged "answer seems wrong", skip this item until its compiled contentHash changes.'),
+  })
+  .describe('Per-item attempt history keyed by step or review pool item ID.');
+
+export const ProgressStateSchema = z
+  .object({
+    version: z.literal(1),
+    concepts: z.record(ConceptIdSchema, ConceptProgressSchema).default({}),
+    lessons: z.record(LessonIdSchema, LessonProgressSchema).default({}),
+    items: z.record(StepIdSchema, ItemProgressSchema).default({}),
+    xp: z.number().int().min(0).default(0),
+    hearts: z.number().int().min(0).default(5),
+    heartsRefilledDate: LocalDateSchema.optional(),
+    streakDays: z.number().int().min(0).default(0),
+    lastPracticeDate: LocalDateSchema.optional(),
+    dailyXp: z.number().int().min(0).default(0),
+    dailyXpDate: LocalDateSchema.optional(),
+  })
+  .describe('Primary learner progress record persisted in IndexedDB.');
+
+export const SettingsSchema = z
+  .object({
+    version: z.literal(1),
+    githubPat: z
+      .string()
+      .optional()
+      .describe('Fine-grained GitHub PAT (contents: write, learn-hub repo only) for feedback uploads.'),
+    githubOwner: z.string().min(1).default('FiniteZombie'),
+    githubRepo: z.string().min(1).default('learn-hub'),
+    dailyGoalXp: z.number().int().min(5).max(500).default(30),
+    cropStatusBarDefault: z
+      .boolean()
+      .default(true)
+      .describe('Default-on toggle that crops Android notification previews from shared screenshots.'),
+    lastExportedAt: IsoTimestampSchema.optional(),
+    lastSeenWhatsNewVersion: z.string().min(1).optional(),
+  })
+  .describe('Local device settings persisted in IndexedDB.');
+
+export const FeedbackOutboxAttachmentSchema = z
+  .object({
+    filename: z.string().min(1),
+    mimeType: z.string().min(1),
+    croppedStatusBar: z.boolean(),
+    base64Data: z
+      .string()
+      .min(1)
+      .describe('Base64-encoded image payload queued locally for GitHub Contents API upload.'),
+  })
+  .describe('Queued image binary stored alongside a feedback outbox entry.');
+
+export const FeedbackOutboxStatusSchema = z
+  .enum(['queued', 'uploading', 'sent', 'failed'])
+  .describe('Local upload lifecycle state; shipped status is derived by matching feedbackId against whats-new.json.');
+
+export const FeedbackOutboxEntrySchema = z
+  .object({
+    id: FeedbackIdSchema,
+    payload: FeedbackPayloadSchema,
+    attachments: z.array(FeedbackOutboxAttachmentSchema).default([]),
+    status: FeedbackOutboxStatusSchema.default('queued'),
+    queuedAt: IsoTimestampSchema,
+    sentAt: IsoTimestampSchema.optional(),
+    shippedInVersion: z.string().min(1).optional(),
+    lastError: z.string().min(1).optional(),
+    retryCount: z.number().int().min(0).default(0),
+  })
+  .describe('Offline feedback queue record stored in IndexedDB until committed to the feedback branch.');
+
+export type ConceptProgress = z.infer<typeof ConceptProgressSchema>;
+export type LessonProgress = z.infer<typeof LessonProgressSchema>;
+export type ItemProgress = z.infer<typeof ItemProgressSchema>;
+export type ProgressState = z.infer<typeof ProgressStateSchema>;
+export type Settings = z.infer<typeof SettingsSchema>;
+export type FeedbackOutboxAttachment = z.infer<typeof FeedbackOutboxAttachmentSchema>;
+export type FeedbackOutboxStatus = z.infer<typeof FeedbackOutboxStatusSchema>;
+export type FeedbackOutboxEntry = z.infer<typeof FeedbackOutboxEntrySchema>;

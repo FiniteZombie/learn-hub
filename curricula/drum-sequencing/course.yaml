@@ -1,0 +1,13 @@
+id: drum-sequencing
+title: drum sequencing
+summary: temporary phase 0 placeholder course exercising the curriculum compiler.
+concepts:
+  - id: pulse-check
+    title: pulse check
+    summary: recognize a steady quarter-note kick pulse on a 16-step bar.
+units:
+  - id: unit-0-placeholder
+    title: unit 0 placeholder
+    summary: minimal unit for the phase 0 app and feedback loop.
+    lessonIds:
+      - placeholder-loop
