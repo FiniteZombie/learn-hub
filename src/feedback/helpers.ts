@@ -2,6 +2,7 @@ import type {
   CompiledWhatsNew,
   FeedbackOutboxEntry,
   FeedbackTag,
+  FeedbackTriageStatus,
 } from '../contract/index.ts';
 import type { DisplayFeedbackStatus } from './types.ts';
 
@@ -117,6 +118,42 @@ export function buildFeedbackFolder(
   return `inbox/${datePart}-${entry.id}`;
 }
 
+const FEEDBACK_FOLDER_DATE_RE = /^\d{4}-\d{2}-\d{2}-(.+)$/;
+
+export function parseFeedbackBranchTriageMap(
+  treePaths: readonly string[],
+): Map<string, FeedbackTriageStatus> {
+  const result = new Map<string, FeedbackTriageStatus>();
+
+  for (const rawPath of treePaths) {
+    const slashIndex = rawPath.indexOf('/');
+    if (slashIndex <= 0) continue;
+    const prefix = rawPath.slice(0, slashIndex);
+    if (prefix !== 'inbox' && prefix !== 'processed') continue;
+
+    const remainder = rawPath.slice(slashIndex + 1);
+    const nextSlash = remainder.indexOf('/');
+    const folder = nextSlash === -1 ? remainder : remainder.slice(0, nextSlash);
+    if (folder.length === 0) continue;
+
+    const status: FeedbackTriageStatus =
+      prefix === 'processed' ? 'triaged' : 'awaiting_triage';
+    const keys = [folder];
+    const match = FEEDBACK_FOLDER_DATE_RE.exec(folder);
+    if (match?.[1]) {
+      keys.push(match[1]);
+    }
+
+    for (const key of keys) {
+      // processed/ always takes precedence over inbox/ if an item exists in both.
+      if (result.get(key) === 'triaged') continue;
+      result.set(key, status);
+    }
+  }
+
+  return result;
+}
+
 export function resolveDisplayFeedbackStatus(
   entry: FeedbackOutboxEntry,
   whatsNew: CompiledWhatsNew,
@@ -127,6 +164,9 @@ export function resolveDisplayFeedbackStatus(
       state: 'shipped',
       shippedInVersion: matched.version ?? whatsNew.appVersion,
     };
+  }
+  if (entry.status === 'sent' && entry.triageStatus) {
+    return { state: entry.triageStatus };
   }
   return { state: entry.status };
 }

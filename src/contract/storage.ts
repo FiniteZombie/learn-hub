@@ -118,6 +118,10 @@ export const FeedbackOutboxStatusSchema = z
   .enum(['queued', 'uploading', 'sent', 'failed'])
   .describe('Local upload lifecycle state; shipped status is derived by matching feedbackId against whats-new.json.');
 
+export const FeedbackTriageStatusSchema = z
+  .enum(['awaiting_triage', 'triaged'])
+  .describe('Remote triage status derived from feedback branch inbox/ vs processed/ folders.');
+
 export const FeedbackOutboxEntrySchema = z
   .object({
     id: FeedbackIdSchema,
@@ -126,6 +130,12 @@ export const FeedbackOutboxEntrySchema = z
     status: FeedbackOutboxStatusSchema.default('queued'),
     queuedAt: IsoTimestampSchema,
     sentAt: IsoTimestampSchema.optional(),
+    triageStatus: FeedbackTriageStatusSchema.optional().describe(
+      'Last known triage status from the feedback branch.',
+    ),
+    triageCheckedAt: IsoTimestampSchema.optional().describe(
+      'ISO-8601 timestamp of the last feedback branch triage status check.',
+    ),
     shippedInVersion: z.string().min(1).optional(),
     lastError: z.string().min(1).optional(),
     retryCount: z.number().int().min(0).default(0),
@@ -141,4 +151,5 @@ export type ProgressBackupInput = z.infer<typeof ProgressBackupInputSchema>;
 export type Settings = z.infer<typeof SettingsSchema>;
 export type FeedbackOutboxAttachment = z.infer<typeof FeedbackOutboxAttachmentSchema>;
 export type FeedbackOutboxStatus = z.infer<typeof FeedbackOutboxStatusSchema>;
+export type FeedbackTriageStatus = z.infer<typeof FeedbackTriageStatusSchema>;
 export type FeedbackOutboxEntry = z.infer<typeof FeedbackOutboxEntrySchema>;

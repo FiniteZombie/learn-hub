@@ -4,6 +4,7 @@ import type {
   FeedbackOutboxEntry,
   FeedbackOutboxStatus,
   FeedbackSource,
+  FeedbackTriageStatus,
   Settings,
 } from '../contract/index.ts';
 
@@ -50,6 +51,24 @@ export interface FeedbackOutboxPanelProps {
 }
 
 export interface DisplayFeedbackStatus {
-  state: FeedbackOutboxStatus | 'shipped';
+  state: FeedbackOutboxStatus | FeedbackTriageStatus | 'shipped';
   shippedInVersion?: string;
+}
+
+export type AntigravityJobMode = 'triage' | 'dev' | 'both';
+
+export interface SyncTriageStatusResult {
+  entries: FeedbackOutboxEntry[];
+  checked: boolean;
+  error?: string;
+}
+
+export interface AntigravityJobSheetProps {
+  open: boolean;
+  onClose: () => void;
+  entries: FeedbackOutboxEntry[];
+  whatsNew: CompiledWhatsNew;
+  store: FeedbackStoreAdapter;
+  onOutboxSynced?: (entries: FeedbackOutboxEntry[]) => void;
+  onLaunchDeepLink?: (url: string) => void;
 }
