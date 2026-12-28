@@ -288,6 +288,8 @@ roadmapItems:
       - "run blind pedagogy QA critics against PEDAGOGY_PLAYBOOK.md and fix any defects"
       - "verify full CI checks and auto-merge PR"
     sessionId: session-8
+    prNumbers:
+      - 23
     docsRefs:
       - "curricula/drum-sequencing/blueprint.md"
       - ".agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md"
@@ -582,6 +584,8 @@ sessions:
     model: "Gemini Neon (High)"
     command: "/run-workflow"
     completedAt: "2026-12-28"
+    prNumbers:
+      - 23
     coversRoadmapIds:
       - p3-drum-unit-1
     prompt: |

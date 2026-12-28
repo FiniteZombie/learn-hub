@@ -359,6 +359,9 @@
       "docsRefs": [
         "curricula/drum-sequencing/blueprint.md",
         ".agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md"
+      ],
+      "prNumbers": [
+        23
       ]
     },
     {
@@ -721,6 +724,9 @@
       ],
       "coversRoadmapIds": [
         "p3-drum-unit-1"
+      ],
+      "prNumbers": [
+        23
       ],
       "completedAt": "2026-12-28"
     }
