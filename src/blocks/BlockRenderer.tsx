@@ -53,5 +53,8 @@ export function BlockRenderer({
           stopAudio={effectiveStop}
         />
       );
+    case 'step_sequencer_16':
+    case 'feel_matcher':
+      return <div key={step.id} data-block-type={step.blockType} />;
   }
 }

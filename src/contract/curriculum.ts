@@ -9,8 +9,10 @@ import {
 import { VariationRangeSchema } from './pattern.ts';
 import {
   AudioAbCompareStepSchema,
+  FeelMatcherStepSchema,
   MultipleChoiceStepSchema,
   StepSchema,
+  StepSequencer16StepSchema,
 } from './blocks.ts';
 
 export const ContentHashSchema = z
@@ -85,6 +87,12 @@ export const ReviewPoolItemSchema = z
       variation: VariationRangeSchema.optional(),
     }),
     AudioAbCompareStepSchema.extend({
+      variation: VariationRangeSchema.optional(),
+    }),
+    StepSequencer16StepSchema.extend({
+      variation: VariationRangeSchema.optional(),
+    }),
+    FeelMatcherStepSchema.extend({
       variation: VariationRangeSchema.optional(),
     }),
   ])
