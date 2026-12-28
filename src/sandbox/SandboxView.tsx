@@ -500,6 +500,7 @@ export function SandboxView({ onBack }: SandboxViewProps) {
               onClick={() => {
                 setPopover(null);
                 setState((prev) => ({ ...prev, focusedTrack: voice }));
+                void triggerVoiceAudition(voice, state.brush);
               }}
               onContextMenu={(e) => e.preventDefault()}
             >

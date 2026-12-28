@@ -545,6 +545,90 @@ export function editSequencerCell(
   };
 }
 
+export function clearSequencerTrack(
+  state: SequencerState,
+  track: DrumTrackName,
+  lockedTracks: readonly DrumTrackName[] = [],
+): SequencerState {
+  if (state.phase === 'passed' || state.phase === 'revealed') {
+    return state;
+  }
+  if (lockedTracks.includes(track) || state.userTracks[track] === undefined) {
+    return state;
+  }
+
+  const nextTracks: DrumPattern = {
+    ...state.userTracks,
+    [track]: EMPTY_STEP_PATTERN,
+  };
+  const nextDiffs =
+    state.diffsByTrack[track] !== undefined
+      ? {
+          ...state.diffsByTrack,
+          [track]: new Array<CellDiffState>(STEP_COUNT).fill(null),
+        }
+      : state.diffsByTrack;
+  const nextBadges =
+    state.trackBadges[track] !== undefined
+      ? {
+          ...state.trackBadges,
+          [track]: null,
+        }
+      : state.trackBadges;
+
+  return {
+    ...state,
+    userTracks: nextTracks,
+    diffsByTrack: nextDiffs,
+    trackBadges: nextBadges,
+  };
+}
+
+export function clearSequencerAll(
+  state: SequencerState,
+  lockedTracks: readonly DrumTrackName[] = [],
+): SequencerState {
+  if (state.phase === 'passed' || state.phase === 'revealed') {
+    return state;
+  }
+
+  const lockedSet = new Set<DrumTrackName>(lockedTracks);
+  const nextTracks: DrumPattern = { ...state.userTracks };
+  const nextDiffs: Partial<Record<DrumTrackName, CellDiffState[]>> = { ...state.diffsByTrack };
+  const nextBadges: Partial<Record<DrumTrackName, '×' | '!' | null>> = { ...state.trackBadges };
+  let changed = false;
+  let diffsChanged = false;
+  let badgesChanged = false;
+
+  for (const trackKey of Object.keys(state.userTracks)) {
+    const track = trackKey as DrumTrackName;
+    if (lockedSet.has(track) || state.userTracks[track] === undefined) {
+      continue;
+    }
+    nextTracks[track] = EMPTY_STEP_PATTERN;
+    changed = true;
+    if (nextDiffs[track] !== undefined) {
+      nextDiffs[track] = new Array<CellDiffState>(STEP_COUNT).fill(null);
+      diffsChanged = true;
+    }
+    if (nextBadges[track] !== undefined) {
+      nextBadges[track] = null;
+      badgesChanged = true;
+    }
+  }
+
+  if (!changed) {
+    return state;
+  }
+
+  return {
+    ...state,
+    userTracks: nextTracks,
+    diffsByTrack: diffsChanged ? nextDiffs : state.diffsByTrack,
+    trackBadges: badgesChanged ? nextBadges : state.trackBadges,
+  };
+}
+
 export function submitSequencerAttempt(
   state: SequencerState,
   props: StepSequencer16Props,
