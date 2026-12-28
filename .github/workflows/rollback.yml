@@ -1,0 +1,78 @@
+name: Rollback Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_tag:
+        description: "Deploy tag to redeploy (defaults to previous deploy-* tag)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository with tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select rollback tag
+        id: select-tag
+        env:
+          INPUT_TAG: ${{ inputs.target_tag }}
+        run: |
+          git fetch --tags --force
+          if [ -n "$INPUT_TAG" ]; then
+            TARGET_TAG="$INPUT_TAG"
+            if ! git rev-parse -q --verify "refs/tags/${TARGET_TAG}" >/dev/null; then
+              echo "::error::Tag '${TARGET_TAG}' does not exist."
+              exit 1
+            fi
+          else
+            TARGET_TAG="$(git tag -l 'deploy-*' --sort=-creatordate | sed -n '2p')"
+            if [ -z "$TARGET_TAG" ]; then
+              echo "::error::No previous deploy-* tag found to roll back to."
+              exit 1
+            fi
+          fi
+          echo "target_tag=${TARGET_TAG}" >> "$GITHUB_OUTPUT"
+          echo "Rolling back to ${TARGET_TAG}"
+
+      - name: Checkout selected tag
+        env:
+          TARGET_TAG: ${{ steps.select-tag.outputs.target_tag }}
+        run: git checkout --detach "refs/tags/${TARGET_TAG}"
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build selected tag
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Deploy rollback to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
