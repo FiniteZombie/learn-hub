@@ -49,7 +49,7 @@
       "steps": [
         "Settings -> General: enable Allow auto-merge and Automatically delete head branches.",
         "Settings -> Pages: set Build and deployment source to GitHub Actions.",
-        "ensure workflow labels exist: content, widget-ux, idea, needs-you, blocked, dep-request, and bug.",
+        "ensure workflow labels exist: content, widget-ux, idea, needs-you, blocked, dep-request, bug, feature, plan-update, and covered-by-roadmap.",
         "create a fine-grained PAT scoped only to FiniteZombie/learn-hub with Contents: Read and write for the phone app's feedback uploader.",
         "branch protection ruleset on main: require pull requests (0 general approvals), require check status checks up to date, require Code Owners review, allow auto-merge; leave the feedback branch unprotected."
       ]

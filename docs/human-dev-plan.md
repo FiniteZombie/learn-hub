@@ -12,7 +12,7 @@ The roadmap, session prompts, one-time setup checklist, operating rules, and Pha
 
 1. Edit [`roadmap/plan.yaml`](../roadmap/plan.yaml).
 2. Run `npm run compile-roadmap` (or `npm run check`) to validate and regenerate both JSON outputs.
-3. Commit `roadmap/plan.yaml`, `public/roadmap.json`, and `src/generated/roadmap.json` together with a `changes/<slug>.yaml` entry.
+3. Commit `roadmap/plan.yaml` and `public/roadmap.json` together with a `changes/<slug>.yaml` entry (`src/generated/` is gitignored and rebuilt by `npm run compile-roadmap`).
 
 ## spoiler reminder
 
