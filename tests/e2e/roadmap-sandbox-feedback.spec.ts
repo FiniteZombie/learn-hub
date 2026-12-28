@@ -65,8 +65,15 @@ test('settings send feedback defaults to feature/idea, toggles kind, and posts t
 
   await page.goto('/#/settings', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('settings-screen')).toBeVisible();
+  const roadmapLink = page.getByTestId('settings-open-roadmap');
+  await expect(roadmapLink).toBeVisible();
+  await expect(roadmapLink).toHaveAttribute('href', './roadmap.html');
+  const roadmapLinkBox = await roadmapLink.boundingBox();
+  expect(roadmapLinkBox?.height ?? 0, 'settings-open-roadmap should meet 48px height').toBeGreaterThanOrEqual(
+    MIN_TOUCH_TARGET_PX,
+  );
   await assertNoHorizontalOverflow(page);
-  await assertButtonsMeetTouchTarget(page, 'button[data-testid]:visible');
+  await assertButtonsMeetTouchTarget(page, 'button[data-testid]:visible, a[data-testid]:visible');
 
   await page.getByTestId('settings-pat-input').fill('github_pat_e2e_feature_test');
   await page.getByTestId('settings-save-button').click();

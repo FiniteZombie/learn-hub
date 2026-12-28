@@ -1044,6 +1044,16 @@ export function App() {
                 {`× ${backupError}`}
               </p>
             )}
+            <a
+              href="./roadmap.html"
+              target="_blank"
+              rel="noreferrer"
+              className="card-action-link"
+              data-testid="settings-open-roadmap"
+            >
+              <span>open roadmap &amp; sessions</span>
+              <span aria-hidden="true">↗</span>
+            </a>
             <button
               type="button"
               className="card-action-link"
