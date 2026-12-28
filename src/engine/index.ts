@@ -1,3 +1,3 @@
 export * from './config.ts';
-export * from './synth.ts';
+export { playPatternAudio, stopPatternAudio } from '../audio/index.ts';
 export * from './runner.ts';

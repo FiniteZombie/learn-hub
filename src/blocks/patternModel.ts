@@ -1,7 +1,25 @@
 import { parseStepPattern } from '../contract/index.ts';
 import type { DrumPattern, DrumTrackName, DrumVelocityChar } from '../contract/index.ts';
 
-export const TRACK_DISPLAY_ORDER: readonly DrumTrackName[] = ['hat', 'clap', 'snare', 'kick'];
+export const TRACK_DISPLAY_ORDER: readonly DrumTrackName[] = [
+  'open_hat',
+  'hat',
+  'rim',
+  'clap',
+  'snare',
+  'tom',
+  'kick',
+];
+
+export const TRACK_SHORT_LABELS: Record<DrumTrackName, string> = {
+  kick: 'kick',
+  snare: 'snare',
+  tom: 'tom',
+  clap: 'clap',
+  rim: 'rim',
+  hat: 'hat',
+  open_hat: 'o-hat',
+};
 
 export interface ParsedTrackRow {
   track: DrumTrackName;

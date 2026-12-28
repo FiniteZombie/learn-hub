@@ -6,8 +6,10 @@ import { parse as parseYaml } from 'yaml';
 import {
   CompiledCurriculumBundleSchema,
   CourseYamlSchema,
+  DRUM_TRACK_NAMES,
   IdsLedgerSchema,
   LessonYamlSchema,
+  MAX_ACTIVE_TRACKS,
   normalizeStepPattern,
   patternHasGhost,
   patternHasHit,
@@ -37,7 +39,7 @@ export type CheckCurriculumFileResult =
   | { ok: true; kind: 'pool'; pool: CompiledReviewPool }
   | { ok: false; errors: string[] };
 
-const TRACK_KEYS = ['kick', 'snare', 'hat', 'clap'] as const;
+const TRACK_KEYS = DRUM_TRACK_NAMES;
 
 function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) {
@@ -105,12 +107,27 @@ function drumPatternHasGhost(pattern: DrumPattern): boolean {
 }
 
 function normalizedAudioSpecsEqual(a: PatternAudioSpec, b: PatternAudioSpec): boolean {
-  if (a.bpm !== b.bpm || a.swing !== b.swing || a.bars !== b.bars || a.kit !== b.kit) {
+  if (
+    a.bpm !== b.bpm ||
+    a.swing !== b.swing ||
+    a.bars !== b.bars ||
+    a.kit !== b.kit ||
+    Boolean(a.bar2Tracks) !== Boolean(b.bar2Tracks) ||
+    (a.bar2Tracks !== undefined && a.resolveDownbeat !== b.resolveDownbeat)
+  ) {
     return false;
   }
   const na = normalizeDrumPattern(a.tracks);
   const nb = normalizeDrumPattern(b.tracks);
-  return TRACK_KEYS.every((track) => (na[track] ?? '') === (nb[track] ?? ''));
+  if (!TRACK_KEYS.every((track) => (na[track] ?? '') === (nb[track] ?? ''))) {
+    return false;
+  }
+  if (a.bar2Tracks && b.bar2Tracks) {
+    const na2 = normalizeDrumPattern(a.bar2Tracks);
+    const nb2 = normalizeDrumPattern(b.bar2Tracks);
+    return TRACK_KEYS.every((track) => (na2[track] ?? '') === (nb2[track] ?? ''));
+  }
+  return true;
 }
 
 function hasVelocityDifference(a: DrumPattern, b: DrumPattern): boolean {
@@ -133,6 +150,19 @@ function hasVelocityDifference(a: DrumPattern, b: DrumPattern): boolean {
 function checkAudioSpec(spec: PatternAudioSpec, context: string, errors: string[]): void {
   if (!drumPatternHasHit(spec.tracks)) {
     errors.push(`${context}: audio pattern contains no hits (all steps are silent).`);
+  }
+  if (spec.bar2Tracks) {
+    const activeUnion = new Set<string>([
+      ...Object.keys(spec.tracks).filter((k) => spec.tracks[k as keyof DrumPattern] !== undefined),
+      ...Object.keys(spec.bar2Tracks).filter(
+        (k) => spec.bar2Tracks?.[k as keyof DrumPattern] !== undefined,
+      ),
+    ]);
+    if (activeUnion.size > MAX_ACTIVE_TRACKS) {
+      errors.push(
+        `${context}: union of tracks across bar 1 and bar 2 exceeds ${MAX_ACTIVE_TRACKS} active tracks.`,
+      );
+    }
   }
 }
 
@@ -173,7 +203,9 @@ function checkMultipleChoiceSanity(
 
   if (tags?.includes('ghost_note')) {
     const hasGhost =
-      (props.audio !== undefined && drumPatternHasGhost(props.audio.tracks)) ||
+      (props.audio !== undefined &&
+        (drumPatternHasGhost(props.audio.tracks) ||
+          (props.audio.bar2Tracks !== undefined && drumPatternHasGhost(props.audio.bar2Tracks)))) ||
       (props.patternPreview !== undefined && drumPatternHasGhost(props.patternPreview));
     if ((props.audio !== undefined || props.patternPreview !== undefined) && !hasGhost) {
       errors.push(
@@ -199,7 +231,11 @@ function checkAudioAbSanity(
   const testsGhost = props.focusTag === 'ghost_note' || (tags?.includes('ghost_note') ?? false);
   if (testsGhost) {
     const correctClip = props.correctChoice === 'A' ? props.clipA : props.clipB;
-    if (!drumPatternHasGhost(correctClip.audio.tracks)) {
+    const hasGhost =
+      drumPatternHasGhost(correctClip.audio.tracks) ||
+      (correctClip.audio.bar2Tracks !== undefined &&
+        drumPatternHasGhost(correctClip.audio.bar2Tracks));
+    if (!hasGhost) {
       errors.push(
         `${context}: ghost_note comparison's correct clip (${props.correctChoice}) must contain at least one ghost ("g") step.`,
       );

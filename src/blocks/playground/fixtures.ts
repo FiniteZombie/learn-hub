@@ -27,6 +27,7 @@ export const PLAYGROUND_FIXTURES: readonly PlaygroundFixture[] = [
           swing: 0,
           bars: 1,
           kit: '808',
+          resolveDownbeat: true,
         },
         ctaLabel: 'continue',
       },
@@ -82,6 +83,7 @@ export const PLAYGROUND_FIXTURES: readonly PlaygroundFixture[] = [
           swing: 0,
           bars: 1,
           kit: '808',
+          resolveDownbeat: true,
         },
         patternPreview: {
           hat: 'x.x.|x.x.|x.x.|x.x.',
@@ -124,6 +126,7 @@ export const PLAYGROUND_FIXTURES: readonly PlaygroundFixture[] = [
             swing: 0,
             bars: 1,
             kit: '808',
+            resolveDownbeat: true,
           },
         },
         clipB: {
@@ -138,6 +141,7 @@ export const PLAYGROUND_FIXTURES: readonly PlaygroundFixture[] = [
             swing: 0,
             bars: 1,
             kit: '808',
+            resolveDownbeat: true,
           },
         },
         correctChoice: 'B',

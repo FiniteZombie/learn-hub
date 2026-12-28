@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { registerSW } from 'virtual:pwa-register';
+import { playPatternAudio, stopPatternAudio } from '../audio/index.ts';
 import { BlockRenderer, PlaygroundView } from '../blocks/index.ts';
 import {
   FeedbackFlagButton,
@@ -36,9 +37,7 @@ import {
   createInitialProgress,
   createLessonSession,
   isLessonUnlocked,
-  playPatternAudio,
   shouldNudgeExport,
-  stopPatternAudio,
 } from '../engine/index.ts';
 import type { LessonSession } from '../engine/index.ts';
 import {

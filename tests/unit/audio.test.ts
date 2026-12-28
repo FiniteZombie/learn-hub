@@ -1,0 +1,1019 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { stringify as stringifyYaml } from 'yaml';
+import { compileCurriculum } from '../../scripts/compile-curriculum.ts';
+import {
+  AudioEngine,
+  LOOKAHEAD_INTERVAL_MS,
+  PLAYHEAD_RING_CAPACITY,
+  PlayheadTracker,
+  START_EPSILON_SEC,
+  StepRingBuffer,
+  TRACK_TRIGGER_ORDER,
+  VoiceBank,
+  clampBpm,
+  clampSwing,
+  computeOneShotTotalSteps,
+  computeScheduledStepTime,
+  computeStepDurationSec,
+  computeSwingOffsetSec,
+  computeVoiceTimbre,
+  resolveStepPosition,
+} from '../../src/audio/index.ts';
+import type {
+  AudioBufferLike,
+  AudioBufferSourceNodeLike,
+  AudioContextLike,
+  AudioNodeLike,
+  AudioParamLike,
+  BiquadFilterNodeLike,
+  GainNodeLike,
+  OscillatorNodeLike,
+  PlayheadElementLike,
+  ScheduledStepEvent,
+  StopReason,
+  WakeLockSentinelLike,
+  WaveShaperNodeLike,
+} from '../../src/audio/index.ts';
+import {
+  DRUM_TRACK_NAMES,
+  DrumPatternSchema,
+  PatternAudioSpecSchema,
+} from '../../src/contract/index.ts';
+import type { DrumTrackName } from '../../src/contract/index.ts';
+
+interface ParamCall {
+  op: 'set' | 'linear' | 'exp' | 'target' | 'cancel';
+  value?: number;
+  time: number;
+  tc?: number;
+}
+
+class FakeAudioParam implements AudioParamLike {
+  value = 0;
+  readonly calls: ParamCall[] = [];
+
+  setValueAtTime(value: number, startTime: number): void {
+    this.value = value;
+    this.calls.push({ op: 'set', value, time: startTime });
+  }
+
+  linearRampToValueAtTime(value: number, endTime: number): void {
+    this.calls.push({ op: 'linear', value, time: endTime });
+  }
+
+  exponentialRampToValueAtTime(value: number, endTime: number): void {
+    this.calls.push({ op: 'exp', value, time: endTime });
+  }
+
+  setTargetAtTime(target: number, startTime: number, timeConstant: number): void {
+    this.calls.push({ op: 'target', value: target, time: startTime, tc: timeConstant });
+  }
+
+  cancelScheduledValues(cancelTime: number): void {
+    this.calls.push({ op: 'cancel', time: cancelTime });
+  }
+}
+
+class FakeGainNode implements GainNodeLike {
+  readonly gain = new FakeAudioParam();
+  disconnected = false;
+  connect(_dest: AudioNodeLike): void {}
+  disconnect(): void {
+    this.disconnected = true;
+  }
+}
+
+class FakeBiquadFilterNode implements BiquadFilterNodeLike {
+  type: BiquadFilterType = 'lowpass';
+  readonly frequency = new FakeAudioParam();
+  readonly Q = new FakeAudioParam();
+  connect(_dest: AudioNodeLike): void {}
+}
+
+class FakeOscillatorNode implements OscillatorNodeLike {
+  type: OscillatorType = 'sine';
+  readonly frequency = new FakeAudioParam();
+  startedAt: number | null = null;
+  stoppedAt: number[] = [];
+  connect(_dest: AudioNodeLike): void {}
+  start(when = 0): void {
+    this.startedAt = when;
+  }
+  stop(when = 0): void {
+    this.stoppedAt.push(when);
+  }
+}
+
+class FakeBufferSourceNode implements AudioBufferSourceNodeLike {
+  buffer: AudioBufferLike | null = null;
+  startedAt: number | null = null;
+  stoppedAt: number[] = [];
+  connect(_dest: AudioNodeLike): void {}
+  start(when = 0): void {
+    this.startedAt = when;
+  }
+  stop(when = 0): void {
+    this.stoppedAt.push(when);
+  }
+}
+
+class FakeWaveShaperNode implements WaveShaperNodeLike {
+  curve: Float32Array<ArrayBuffer> | null = null;
+  connect(_dest: AudioNodeLike): void {}
+}
+
+class FakeAudioContext implements AudioContextLike {
+  state = 'suspended';
+  currentTime = 0;
+  sampleRate: number;
+  readonly destination: AudioNodeLike = { connect: () => {} };
+
+  resumeCalls = 0;
+  suspendCalls = 0;
+  nextResumeState: string | null = 'running';
+
+  readonly buffers: AudioBufferLike[] = [];
+  readonly oscs: FakeOscillatorNode[] = [];
+  readonly sources: FakeBufferSourceNode[] = [];
+  readonly filters: FakeBiquadFilterNode[] = [];
+  readonly gains: FakeGainNode[] = [];
+  readonly shapers: FakeWaveShaperNode[] = [];
+
+  private readonly stateListeners = new Set<() => void>();
+
+  constructor(sampleRate = 48000) {
+    this.sampleRate = sampleRate;
+  }
+
+  async resume(): Promise<void> {
+    this.resumeCalls += 1;
+    if (this.nextResumeState !== null) {
+      this.state = this.nextResumeState;
+    }
+  }
+
+  async suspend(): Promise<void> {
+    this.suspendCalls += 1;
+    this.state = 'suspended';
+  }
+
+  setState(next: string): void {
+    this.state = next;
+    for (const listener of this.stateListeners) {
+      listener();
+    }
+  }
+
+  createBuffer(_channels: number, length: number, sampleRate: number): AudioBufferLike {
+    const data = new Float32Array(length);
+    const buffer: AudioBufferLike = {
+      sampleRate,
+      length,
+      getChannelData: () => data,
+    };
+    this.buffers.push(buffer);
+    return buffer;
+  }
+
+  createBufferSource(): AudioBufferSourceNodeLike {
+    const node = new FakeBufferSourceNode();
+    this.sources.push(node);
+    return node;
+  }
+
+  createOscillator(): OscillatorNodeLike {
+    const node = new FakeOscillatorNode();
+    this.oscs.push(node);
+    return node;
+  }
+
+  createBiquadFilter(): BiquadFilterNodeLike {
+    const node = new FakeBiquadFilterNode();
+    this.filters.push(node);
+    return node;
+  }
+
+  createGain(): GainNodeLike {
+    const node = new FakeGainNode();
+    this.gains.push(node);
+    return node;
+  }
+
+  createWaveShaper(): WaveShaperNodeLike {
+    const node = new FakeWaveShaperNode();
+    this.shapers.push(node);
+    return node;
+  }
+
+  addEventListener(type: string, listener: () => void): void {
+    if (type === 'statechange') {
+      this.stateListeners.add(listener);
+    }
+  }
+
+  removeEventListener(type: string, listener: () => void): void {
+    if (type === 'statechange') {
+      this.stateListeners.delete(listener);
+    }
+  }
+}
+
+class FakeElement implements PlayheadElementLike {
+  readonly classes = new Set<string>();
+  readonly classList = {
+    add: (...tokens: string[]) => {
+      for (const t of tokens) this.classes.add(t);
+    },
+    remove: (...tokens: string[]) => {
+      for (const t of tokens) this.classes.delete(t);
+    },
+  };
+}
+
+function createFakeTimers() {
+  let nextId = 1;
+  const intervals = new Map<number, { fn: () => void; ms: number }>();
+  const timeouts = new Map<number, { fn: () => void; ms: number }>();
+  const rafs = new Map<number, (ts: number) => void>();
+
+  return {
+    intervals,
+    timeouts,
+    rafs,
+    setInterval: (fn: () => void, ms: number) => {
+      const id = nextId++;
+      intervals.set(id, { fn, ms });
+      return id;
+    },
+    clearInterval: (id: number) => {
+      intervals.delete(id);
+    },
+    setTimeout: (fn: () => void, ms: number) => {
+      const id = nextId++;
+      timeouts.set(id, { fn, ms });
+      return id;
+    },
+    clearTimeout: (id: number) => {
+      timeouts.delete(id);
+    },
+    requestAnimationFrame: (cb: (ts: number) => void) => {
+      const id = nextId++;
+      rafs.set(id, cb);
+      return id;
+    },
+    cancelAnimationFrame: (id: number) => {
+      rafs.delete(id);
+    },
+    runIntervals() {
+      for (const { fn } of [...intervals.values()]) {
+        fn();
+      }
+    },
+    runTimeouts() {
+      for (const [id, { fn }] of [...timeouts.entries()]) {
+        timeouts.delete(id);
+        fn();
+      }
+    },
+    runRaf(ts = 0) {
+      for (const [id, cb] of [...rafs.entries()]) {
+        rafs.delete(id);
+        cb(ts);
+      }
+    },
+  };
+}
+
+describe('audio timing and swing math', () => {
+  it('clamps BPM and swing safely on out-of-range or non-finite inputs', () => {
+    assert.equal(clampBpm(20), 40);
+    assert.equal(clampBpm(300), 220);
+    assert.equal(clampBpm(Number.NaN), 100);
+    assert.equal(clampBpm(Number.POSITIVE_INFINITY), 100);
+
+    assert.equal(clampSwing(-0.5), 0);
+    assert.equal(clampSwing(2), 1);
+    assert.equal(clampSwing(Number.NaN), 0);
+  });
+
+  it('computes 16th-note step duration and linear 50%-66.7% MPC swing on odd steps only', () => {
+    const stepSec = computeStepDurationSec(120);
+    assert.equal(stepSec, 0.125);
+
+    assert.equal(computeSwingOffsetSec(120, 0), 0);
+    assert.ok(Math.abs(computeSwingOffsetSec(120, 1) - 0.125 / 3) < 1e-9);
+
+    // Even steps (0, 2) stay on grid; odd step (1) shifts by 1/3 step -> exact 2:1 triplet ratio.
+    const t0 = computeScheduledStepTime(1.0, 0, 120, 1);
+    const t1 = computeScheduledStepTime(1.0 + stepSec, 1, 120, 1);
+    const t2 = computeScheduledStepTime(1.0 + 2 * stepSec, 2, 120, 1);
+    assert.equal(t0, 1.0);
+    assert.equal(t2, 1.25);
+    assert.ok(Math.abs((t1 - t0) / (t2 - t1) - 2) < 1e-9);
+  });
+
+  it('resolves 1-bar and 2-bar step positions and one-shot totals cleanly', () => {
+    assert.deepEqual(resolveStepPosition(0, 1), { stepInPhrase: 0, stepInBar: 0, barIndex: 0 });
+    assert.deepEqual(resolveStepPosition(16, 1), { stepInPhrase: 0, stepInBar: 0, barIndex: 0 });
+    assert.deepEqual(resolveStepPosition(15, 2), { stepInPhrase: 15, stepInBar: 15, barIndex: 0 });
+    assert.deepEqual(resolveStepPosition(16, 2), { stepInPhrase: 16, stepInBar: 0, barIndex: 1 });
+    assert.deepEqual(resolveStepPosition(31, 2), { stepInPhrase: 31, stepInBar: 15, barIndex: 1 });
+    assert.deepEqual(resolveStepPosition(32, 2), { stepInPhrase: 0, stepInBar: 0, barIndex: 0 });
+
+    assert.equal(computeOneShotTotalSteps({ bars: 1, hasBar2: false }), 16);
+    assert.equal(computeOneShotTotalSteps({ bars: 2, hasBar2: false }), 32);
+    assert.equal(computeOneShotTotalSteps({ bars: 1, hasBar2: true, resolveDownbeat: true }), 33);
+    assert.equal(computeOneShotTotalSteps({ bars: 1, hasBar2: true, resolveDownbeat: false }), 32);
+  });
+});
+
+describe('7-voice pure synth bank and velocity-to-timbre mapping', () => {
+  it('enforces phone-speaker filter floors and monotonic X > x > g timbre across all 7 voices', () => {
+    const floors: Record<DrumTrackName, number> = {
+      kick: 160,
+      snare: 850,
+      hat: 2200,
+      open_hat: 3200,
+      clap: 800,
+      rim: 900,
+      tom: 380,
+    };
+
+    assert.equal(DRUM_TRACK_NAMES.length, 7);
+    for (const track of DRUM_TRACK_NAMES) {
+      const accent = computeVoiceTimbre(track, 'X');
+      const normal = computeVoiceTimbre(track, 'x');
+      const ghost = computeVoiceTimbre(track, 'g');
+
+      assert.ok(accent.gain > normal.gain && normal.gain > ghost.gain, `${track} gain ordering`);
+      assert.ok(
+        accent.decaySec > normal.decaySec && normal.decaySec > ghost.decaySec,
+        `${track} decay ordering`,
+      );
+      assert.ok(
+        accent.filterHz > normal.filterHz && normal.filterHz > ghost.filterHz,
+        `${track} filter ordering`,
+      );
+      assert.ok(ghost.filterHz >= floors[track], `${track} ghost cutoff meets phone floor`);
+    }
+  });
+
+  it('builds noise buffer at ctx.sampleRate, caches it, and synthesizes all 7 voices cleanly', () => {
+    const bank = new VoiceBank();
+    const ctx48 = new FakeAudioContext(48000);
+    const dest = ctx48.createGain();
+
+    for (const track of DRUM_TRACK_NAMES) {
+      bank.triggerVoice(ctx48, dest, track, 'X', 1.0);
+      bank.triggerVoice(ctx48, dest, track, 'g', 1.5);
+    }
+
+    assert.equal(ctx48.buffers.length, 1, 'noise buffer should be cached per context/sampleRate');
+    assert.equal(ctx48.buffers[0]?.sampleRate, 48000);
+    assert.equal(ctx48.buffers[0]?.length, Math.floor(48000 * 0.6));
+
+    // Rebuilds when sampleRate changes.
+    const ctx44 = new FakeAudioContext(44100);
+    bank.triggerVoice(ctx44, ctx44.createGain(), 'snare', 'x', 0.5);
+    assert.equal(ctx44.buffers.length, 1);
+    assert.equal(ctx44.buffers[0]?.sampleRate, 44100);
+  });
+
+  it('chokes open_hat safely on audio time when hat fires after or simultaneously', () => {
+    assert.ok(
+      TRACK_TRIGGER_ORDER.indexOf('open_hat') < TRACK_TRIGGER_ORDER.indexOf('hat'),
+      'open_hat must trigger before hat on the same step',
+    );
+
+    const bank = new VoiceBank();
+    const ctx = new FakeAudioContext(48000);
+    const dest = ctx.createGain();
+
+    bank.triggerVoice(ctx, dest, 'open_hat', 'X', 1.0);
+    assert.ok(bank.getActiveOpenHat() !== null);
+    assert.equal(ctx.oscs.length, 6, 'open_hat creates 6 metallic square oscillators');
+
+    // Hat fires 125ms later -> lookahead-safe choke via cancelScheduledValues + setTargetAtTime.
+    bank.triggerVoice(ctx, dest, 'hat', 'x', 1.125);
+    assert.equal(bank.getActiveOpenHat(), null);
+
+    // Find the VCA gain node that received the choke automation.
+    const chokedGain = ctx.gains.find((g) =>
+      g.gain.calls.some((c) => c.op === 'cancel' && c.time === 1.125),
+    );
+    assert.ok(chokedGain, 'open_hat VCA should cancel scheduled values at choke time');
+    assert.ok(
+      chokedGain.gain.calls.some(
+        (c) => c.op === 'target' && c.time === 1.125 && c.value === 0.0001 && c.tc === 0.003,
+      ),
+      'open_hat VCA should use setTargetAtTime(0.0001, time, 0.003) without reading .value',
+    );
+    for (const osc of ctx.oscs) {
+      assert.ok(osc.stoppedAt.includes(1.15), 'open_hat oscillators stop at chokeTime + 0.025');
+    }
+
+    // Simultaneous open_hat + hat on the same timestamp chokes immediately.
+    bank.triggerVoice(ctx, dest, 'open_hat', 'x', 2.0);
+    assert.ok(bank.getActiveOpenHat() !== null);
+    bank.triggerVoice(ctx, dest, 'hat', 'x', 2.0);
+    assert.equal(bank.getActiveOpenHat(), null);
+
+    // Silence active voices cleans up future-scheduled open_hat cleanly.
+    bank.triggerVoice(ctx, dest, 'open_hat', 'x', 3.0);
+    assert.ok(bank.getActiveOpenHat() !== null);
+    bank.silenceActiveVoices(2.9);
+    assert.equal(bank.getActiveOpenHat(), null);
+  });
+});
+
+describe('outside-React ring buffer and rAF PlayheadTracker', () => {
+  it('enforces bounded ring buffer capacity and drains due steps in order', () => {
+    const ring = new StepRingBuffer(4);
+    for (let i = 0; i < 6; i += 1) {
+      ring.push({
+        globalStep: i,
+        stepInPhrase: i,
+        stepInBar: i,
+        barIndex: 0,
+        time: i * 0.1,
+      });
+    }
+    assert.equal(ring.size(), 4);
+    // Oldest two (0, 1) were overwritten; draining at 0.35 returns step 3.
+    const due = ring.drainUpTo(0.35);
+    assert.equal(due?.globalStep, 3);
+    assert.equal(ring.size(), 2);
+    assert.equal(ring.drainUpTo(0.35), null);
+    assert.equal(ring.drainUpTo(0.6)?.globalStep, 5);
+    assert.equal(ring.size(), 0);
+  });
+
+  it('toggles .is-playhead, .is-bar1, and .is-bar2 directly on DOM elements and clears on stop', () => {
+    const timers = createFakeTimers();
+    const ring = new StepRingBuffer(PLAYHEAD_RING_CAPACITY);
+    let now = 0;
+    const tracker = new PlayheadTracker(ring, () => now, {
+      requestAnimationFrame: timers.requestAnimationFrame,
+      cancelAnimationFrame: timers.cancelAnimationFrame,
+    });
+
+    const root = new FakeElement();
+    const bar1 = new FakeElement();
+    const bar2 = new FakeElement();
+    const cells = Array.from({ length: 16 }, () => new FakeElement());
+    const observed: Array<ScheduledStepEvent | null> = [];
+
+    tracker.attach({
+      rootElement: root,
+      bar1Element: bar1,
+      bar2Element: bar2,
+      getStepElements: (step) => [cells[step]],
+      onStepChange: (ev) => observed.push(ev),
+    });
+
+    ring.push({ globalStep: 0, stepInPhrase: 0, stepInBar: 0, barIndex: 0, time: 0.1 });
+    ring.push({ globalStep: 16, stepInPhrase: 16, stepInBar: 0, barIndex: 1, time: 2.1 });
+
+    tracker.start();
+    assert.equal(timers.rafs.size, 1);
+
+    now = 0.05;
+    timers.runRaf();
+    assert.equal(cells[0]?.classes.has('is-playhead'), false);
+
+    now = 0.12;
+    timers.runRaf();
+    assert.equal(cells[0]?.classes.has('is-playhead'), true);
+    assert.equal(root.classes.has('is-bar1'), true);
+    assert.equal(bar1.classes.has('is-playhead'), true);
+    assert.equal(bar2.classes.has('is-playhead'), false);
+
+    now = 2.15;
+    timers.runRaf();
+    assert.equal(root.classes.has('is-bar1'), false);
+    assert.equal(root.classes.has('is-bar2'), true);
+    assert.equal(bar1.classes.has('is-playhead'), false);
+    assert.equal(bar2.classes.has('is-playhead'), true);
+
+    tracker.stop();
+    assert.equal(timers.rafs.size, 0);
+    assert.equal(cells[0]?.classes.has('is-playhead'), false);
+    assert.equal(root.classes.has('is-bar1'), false);
+    assert.equal(root.classes.has('is-bar2'), false);
+    assert.equal(bar2.classes.has('is-playhead'), false);
+    assert.equal(observed[observed.length - 1], null);
+  });
+});
+
+describe('AudioEngine transport, 2-bar phrases, live BPM/swing, and Android lifecycle', () => {
+  it('creates AudioContext lazily on first tap and calls resume() on every play', async () => {
+    const timers = createFakeTimers();
+    let createdCount = 0;
+    let fakeCtx: FakeAudioContext | null = null;
+
+    const engine = new AudioEngine({
+      createAudioContext: () => {
+        createdCount += 1;
+        fakeCtx = new FakeAudioContext(48000);
+        return fakeCtx;
+      },
+      setInterval: timers.setInterval,
+      clearInterval: timers.clearInterval,
+      setTimeout: timers.setTimeout,
+      clearTimeout: timers.clearTimeout,
+      requestAnimationFrame: timers.requestAnimationFrame,
+      cancelAnimationFrame: timers.cancelAnimationFrame,
+      hasWakeLockSupport: () => false,
+    });
+
+    assert.equal(createdCount, 0);
+    assert.equal(engine.getDiagnostics().audioState, 'uninitialized');
+
+    const ok1 = await engine.start({
+      tracks: { kick: 'X...|X...|X...|X...' },
+      bpm: 120,
+      loop: true,
+    });
+    assert.equal(ok1, true);
+    assert.equal(createdCount, 1);
+    assert.equal(fakeCtx!.resumeCalls, 1);
+    assert.equal(timers.intervals.size, 1);
+    assert.equal([...timers.intervals.values()][0]?.ms, LOOKAHEAD_INTERVAL_MS);
+
+    engine.stop();
+    const ok2 = await engine.start({
+      tracks: { kick: 'X...|X...|X...|X...' },
+      bpm: 120,
+      loop: true,
+    });
+    assert.equal(ok2, true);
+    assert.equal(createdCount, 1, 'reuses existing non-closed AudioContext');
+    assert.equal(fakeCtx!.resumeCalls, 2, 'calls resume() on every play handler');
+    engine.dispose();
+  });
+
+  it('plays 2-bar phrases seamlessly into Bar 2 and wraps back to Bar 1 beat 1 without gaps', async () => {
+    const timers = createFakeTimers();
+    const fakeCtx = new FakeAudioContext(48000);
+    const events: ScheduledStepEvent[] = [];
+
+    const engine = new AudioEngine({
+      createAudioContext: () => fakeCtx,
+      setInterval: timers.setInterval,
+      clearInterval: timers.clearInterval,
+      setTimeout: timers.setTimeout,
+      clearTimeout: timers.clearTimeout,
+      requestAnimationFrame: timers.requestAnimationFrame,
+      cancelAnimationFrame: timers.cancelAnimationFrame,
+      hasWakeLockSupport: () => false,
+    });
+
+    let liveBar2Tom = '....|....|....|..xX';
+    await engine.start({
+      tracks: {
+        kick: 'X...|....|X...|....',
+        open_hat: '....|....|....|...x',
+      },
+      bar2Tracks: {
+        kick: 'X...|....|X...|....',
+        hat: 'x...|....|....|....',
+        tom: liveBar2Tom,
+      },
+      getPattern: (barIndex) =>
+        barIndex === 0
+          ? { kick: 'X...|....|X...|....', open_hat: '....|....|....|...x' }
+          : { kick: 'X...|....|X...|....', hat: 'x...|....|....|....', tom: liveBar2Tom },
+      bpm: 120,
+      swing: 0,
+      loop: true,
+      onStepScheduled: (ev) => events.push(ev),
+    });
+
+    // Advance virtual clock through 34 steps (120 BPM -> 0.125s/step = 4.25s).
+    for (let ms = 25; ms <= 4300; ms += 25) {
+      if (ms === 1800) {
+        // Edit Bar 2 pattern live mid-loop before step 16 is scheduled.
+        liveBar2Tom = 'x...|....|....|..xX';
+      }
+      fakeCtx.currentTime = ms / 1000;
+      timers.runIntervals();
+    }
+
+    assert.ok(events.length >= 34);
+    assert.equal(events[0]?.barIndex, 0);
+    assert.equal(events[0]?.stepInBar, 0);
+    assert.equal(events[15]?.barIndex, 0);
+    assert.equal(events[15]?.stepInBar, 15);
+    assert.equal(events[16]?.barIndex, 1);
+    assert.equal(events[16]?.stepInBar, 0);
+    assert.equal(events[31]?.barIndex, 1);
+    assert.equal(events[31]?.stepInBar, 15);
+    assert.equal(events[32]?.barIndex, 0);
+    assert.equal(events[32]?.stepInBar, 0);
+
+    // Every consecutive step is spaced by exactly 0.125s with zero gap across bar wrap.
+    for (let i = 1; i < 34; i += 1) {
+      const dt = (events[i]?.time ?? 0) - (events[i - 1]?.time ?? 0);
+      assert.ok(Math.abs(dt - 0.125) < 1e-6, `step ${i} delta ${dt} should be 0.125s`);
+    }
+
+    // One-shot 2-bar clip with resolveDownbeat schedules 33 steps (0..31 + Bar 1 step 0).
+    const oneShotEvents: ScheduledStepEvent[] = [];
+    fakeCtx.currentTime = 10;
+    await engine.start({
+      tracks: { kick: 'X...|....|X...|....' },
+      bar2Tracks: { tom: '....|....|....|..xX' },
+      bpm: 120,
+      loop: false,
+      resolveDownbeat: true,
+      onStepScheduled: (ev) => oneShotEvents.push(ev),
+    });
+    for (let ms = 25; ms <= 4500; ms += 25) {
+      fakeCtx.currentTime = 10 + ms / 1000;
+      timers.runIntervals();
+    }
+    assert.equal(oneShotEvents.length, 33);
+    assert.equal(oneShotEvents[32]?.barIndex, 0);
+    assert.equal(oneShotEvents[32]?.stepInBar, 0);
+    assert.equal(oneShotEvents[32]?.isResolveDownbeat, true);
+    engine.dispose();
+  });
+
+  it('applies live BPM and swing updates smoothly without catch-up bursts or dead-air stalls', async () => {
+    const timers = createFakeTimers();
+    const fakeCtx = new FakeAudioContext(48000);
+    const events: ScheduledStepEvent[] = [];
+
+    const engine = new AudioEngine({
+      createAudioContext: () => fakeCtx,
+      setInterval: timers.setInterval,
+      clearInterval: timers.clearInterval,
+      setTimeout: timers.setTimeout,
+      clearTimeout: timers.clearTimeout,
+      requestAnimationFrame: timers.requestAnimationFrame,
+      cancelAnimationFrame: timers.cancelAnimationFrame,
+      hasWakeLockSupport: () => false,
+    });
+
+    await engine.start({
+      tracks: { hat: 'x.x.|x.x.|x.x.|x.x.' },
+      bpm: 100,
+      swing: 0,
+      loop: true,
+      onStepScheduled: (ev) => events.push(ev),
+    });
+
+    // Run 1 second at 100 BPM.
+    for (let ms = 25; ms <= 1000; ms += 25) {
+      fakeCtx.currentTime = ms / 1000;
+      timers.runIntervals();
+    }
+    const countBeforeDouble = events.length;
+
+    // Double BPM to 200 and add pocket swing mid-loop!
+    engine.updateFeel({ bpm: 200, swing: 0.5 });
+
+    for (let ms = 1025; ms <= 1600; ms += 25) {
+      fakeCtx.currentTime = ms / 1000;
+      timers.runIntervals();
+    }
+
+    // Halve BPM to 60 mid-loop!
+    engine.updateFeel({ bpm: 60, swing: 0 });
+    for (let ms = 1625; ms <= 2600; ms += 25) {
+      fakeCtx.currentTime = ms / 1000;
+      timers.runIntervals();
+    }
+
+    assert.ok(events.length > countBeforeDouble + 8);
+    assert.equal(engine.getDiagnostics().catchUpBurstsPrevented, 0);
+
+    // Timestamps must be strictly monotonic and never jump backward or stall > 0.35s.
+    for (let i = 1; i < events.length; i += 1) {
+      const dt = (events[i]?.time ?? 0) - (events[i - 1]?.time ?? 0);
+      assert.ok(dt > 0.04, `step ${i} must never burst/overlap (dt=${dt})`);
+      assert.ok(dt < 0.35, `step ${i} must never stall (dt=${dt})`);
+    }
+    engine.dispose();
+  });
+
+  it('hardens Android lifecycle: visibilitychange stop+suspend, never auto-resume, re-anchor with zero catch-up burst, interrupted state, and Wake Lock', async () => {
+    const timers = createFakeTimers();
+    const fakeCtx = new FakeAudioContext(48000);
+    let visibility: DocumentVisibilityState = 'visible';
+    const visHolder: { cb: (() => void) | null } = { cb: null };
+    let wakeLockReleases = 0;
+    let wakeLockRequests = 0;
+    const stopReasons: StopReason[] = [];
+    const scheduled: ScheduledStepEvent[] = [];
+
+    const engine = new AudioEngine({
+      createAudioContext: () => fakeCtx,
+      setInterval: timers.setInterval,
+      clearInterval: timers.clearInterval,
+      setTimeout: timers.setTimeout,
+      clearTimeout: timers.clearTimeout,
+      requestAnimationFrame: timers.requestAnimationFrame,
+      cancelAnimationFrame: timers.cancelAnimationFrame,
+      getVisibilityState: () => visibility,
+      addVisibilityListener: (cb) => {
+        visHolder.cb = cb;
+        return () => {
+          visHolder.cb = null;
+        };
+      },
+      hasWakeLockSupport: () => true,
+      requestWakeLock: async (): Promise<WakeLockSentinelLike> => {
+        wakeLockRequests += 1;
+        return {
+          release: async () => {
+            wakeLockReleases += 1;
+          },
+        };
+      },
+    });
+
+    await engine.start({
+      tracks: { kick: 'X...|X...|X...|X...' },
+      bpm: 120,
+      loop: true,
+      onStepScheduled: (ev) => scheduled.push(ev),
+      onStop: (reason) => stopReasons.push(reason),
+    });
+
+    // Wait a microtask for wakeLock promise.
+    await Promise.resolve();
+    assert.equal(wakeLockRequests, 1);
+    assert.equal(engine.getDiagnostics().wakeLockStatus, 'active');
+
+    for (let ms = 25; ms <= 250; ms += 25) {
+      fakeCtx.currentTime = ms / 1000;
+      timers.runIntervals();
+    }
+    const countBeforeHide = scheduled.length;
+    assert.ok(countBeforeHide > 0);
+    assert.equal(engine.getDiagnostics().catchUpBurstsPrevented, 0);
+
+    // Simulate page hide (user locks phone or switches apps on Android Chrome).
+    visibility = 'hidden';
+    visHolder.cb?.();
+
+    assert.equal(engine.getDiagnostics().isPlaying, false);
+    assert.equal(engine.getDiagnostics().visibilityStops, 1);
+    assert.equal(engine.getDiagnostics().wakeLockStatus, 'released');
+    assert.equal(wakeLockReleases, 1);
+    assert.equal(fakeCtx.suspendCalls, 1);
+    assert.equal(stopReasons[stopReasons.length - 1], 'visibility_hidden');
+    assert.equal(timers.intervals.size, 0);
+
+    // Simulate page becoming visible again after 30 seconds — must NEVER auto-resume!
+    fakeCtx.currentTime = 30.0;
+    visibility = 'visible';
+    visHolder.cb?.();
+    assert.equal(engine.getDiagnostics().isPlaying, false);
+    assert.equal(scheduled.length, countBeforeHide);
+
+    // User taps play again: first scheduled note re-anchors to currentTime + START_EPSILON_SEC (30.03s), ZERO burst!
+    const eventsAfterRestart: ScheduledStepEvent[] = [];
+    await engine.start({
+      tracks: { kick: 'X...|X...|X...|X...' },
+      bpm: 120,
+      loop: true,
+      onStepScheduled: (ev) => eventsAfterRestart.push(ev),
+      onStop: (reason) => stopReasons.push(reason),
+    });
+    assert.equal(eventsAfterRestart.length, 1, 'initial tick schedules only notes within 100ms lookahead');
+    assert.ok(
+      Math.abs((eventsAfterRestart[0]?.time ?? 0) - (30.0 + START_EPSILON_SEC)) < 1e-6,
+      'restart re-anchors to currentTime + START_EPSILON_SEC',
+    );
+    assert.equal(engine.getDiagnostics().catchUpBurstsPrevented, 0);
+
+    // Simulate OS moving AudioContext to "interrupted" mid-playback -> treated as stopped!
+    fakeCtx.setState('interrupted');
+    assert.equal(engine.getDiagnostics().isPlaying, false);
+    assert.equal(engine.getDiagnostics().audioState, 'interrupted');
+    assert.equal(stopReasons[stopReasons.length - 1], 'context_not_running');
+
+    // Attempting to start while context stays "interrupted" after resume() aborts safely.
+    fakeCtx.nextResumeState = 'interrupted';
+    const startedWhileInterrupted = await engine.start({
+      tracks: { kick: 'X...|X...|X...|X...' },
+      bpm: 120,
+      loop: true,
+    });
+    assert.equal(startedWhileInterrupted, false);
+    assert.equal(engine.getDiagnostics().isPlaying, false);
+
+    engine.dispose();
+  });
+
+  it('releases Wake Lock even if stop() happens before requestWakeLock() resolves', async () => {
+    const timers = createFakeTimers();
+    const fakeCtx = new FakeAudioContext(48000);
+    const lockHolder: { resolve: ((sentinel: WakeLockSentinelLike) => void) | null } = {
+      resolve: null,
+    };
+    let released = false;
+
+    const engine = new AudioEngine({
+      createAudioContext: () => fakeCtx,
+      setInterval: timers.setInterval,
+      clearInterval: timers.clearInterval,
+      setTimeout: timers.setTimeout,
+      clearTimeout: timers.clearTimeout,
+      requestAnimationFrame: timers.requestAnimationFrame,
+      cancelAnimationFrame: timers.cancelAnimationFrame,
+      hasWakeLockSupport: () => true,
+      requestWakeLock: () =>
+        new Promise<WakeLockSentinelLike>((resolve) => {
+          lockHolder.resolve = resolve;
+        }),
+    });
+
+    await engine.start({
+      tracks: { kick: 'X...|X...|X...|X...' },
+      bpm: 120,
+      loop: true,
+    });
+    engine.stop();
+
+    lockHolder.resolve?.({
+      release: async () => {
+        released = true;
+      },
+    });
+    await Promise.resolve();
+    assert.equal(released, true, 'late-resolving Wake Lock sentinel must be released immediately');
+    engine.dispose();
+  });
+
+  it('re-anchors cleanly instead of firing a catch-up burst after a sudden main-thread stall', async () => {
+    const timers = createFakeTimers();
+    const fakeCtx = new FakeAudioContext(48000);
+    const events: ScheduledStepEvent[] = [];
+
+    const engine = new AudioEngine({
+      createAudioContext: () => fakeCtx,
+      setInterval: timers.setInterval,
+      clearInterval: timers.clearInterval,
+      setTimeout: timers.setTimeout,
+      clearTimeout: timers.clearTimeout,
+      requestAnimationFrame: timers.requestAnimationFrame,
+      cancelAnimationFrame: timers.cancelAnimationFrame,
+      hasWakeLockSupport: () => false,
+    });
+
+    await engine.start({
+      tracks: { kick: 'X...|X...|X...|X...' },
+      bpm: 120,
+      loop: true,
+      onStepScheduled: (ev) => events.push(ev),
+    });
+    assert.equal(events.length, 1);
+
+    // Simulate a 2-second main-thread stall while ctx.currentTime kept advancing.
+    fakeCtx.currentTime = 2.0;
+    timers.runIntervals();
+
+    // Must re-anchor to 2.0 + START_EPSILON_SEC instead of bursting 16 missed steps!
+    assert.equal(events.length, 2);
+    assert.ok(Math.abs((events[1]?.time ?? 0) - (2.0 + START_EPSILON_SEC)) < 1e-6);
+    assert.equal(engine.getDiagnostics().catchUpBurstsPrevented, 1);
+    engine.dispose();
+  });
+});
+
+describe('7-voice contract schema updates', () => {
+  it('accepts all 7 approved voices up to 4 active tracks and rejects >4 tracks or unknown voices', () => {
+    assert.equal(
+      DrumPatternSchema.safeParse({
+        kick: 'X...|....|X...|....',
+        snare: '....|X...|....|X...',
+        open_hat: '....|....|....|..x.',
+        tom: '....|....|....|...X',
+      }).success,
+      true,
+    );
+
+    // 5 active tracks rejected.
+    assert.equal(
+      DrumPatternSchema.safeParse({
+        kick: 'X...|....|X...|....',
+        snare: '....|X...|....|X...',
+        hat: 'x.x.|x.x.|x.x.|x.x.',
+        rim: '....|..x.|....|..x.',
+        tom: '....|....|....|..xX',
+      }).success,
+      false,
+    );
+
+    // Unknown voice key rejected.
+    assert.equal(
+      DrumPatternSchema.safeParse({
+        cowbell: 'X...|X...|X...|X...',
+      }).success,
+      false,
+    );
+
+    // 2-bar PatternAudioSpec defaults resolveDownbeat to true.
+    const parsed = PatternAudioSpecSchema.parse({
+      tracks: { kick: 'X...|....|X...|....' },
+      bar2Tracks: { tom: '....|....|....|..xX' },
+    });
+    assert.equal(parsed.resolveDownbeat, true);
+    assert.equal(parsed.bpm, 100);
+  });
+
+  it('rejects 2-bar PatternAudioSpec whose bar1 + bar2 track union exceeds 4 tracks in compile-curriculum', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'learn-hub-audio-curr-'));
+    try {
+      writeFileSync(
+        path.join(dir, 'ids.ledger.json'),
+        JSON.stringify({
+          concepts: ['c-audio'],
+          lessons: ['l-audio'],
+          renamed: { concepts: {}, lessons: {} },
+          retired: { concepts: [], lessons: [] },
+        }),
+      );
+      const courseDir = path.join(dir, 'audio-test');
+      mkdirSync(path.join(courseDir, 'lessons'), { recursive: true });
+      mkdirSync(path.join(courseDir, 'pools'), { recursive: true });
+      writeFileSync(
+        path.join(courseDir, 'course.yaml'),
+        stringifyYaml({
+          id: 'audio-test',
+          title: 'audio test',
+          summary: 'fixture',
+          concepts: [{ id: 'c-audio', title: 'audio', summary: 'audio' }],
+          units: [{ id: 'u-audio', title: 'unit', summary: 'unit', lessonIds: ['l-audio'] }],
+        }),
+      );
+      writeFileSync(
+        path.join(courseDir, 'pools', 'c-audio.yaml'),
+        stringifyYaml({
+          conceptId: 'c-audio',
+          items: [
+            {
+              id: 'p-audio-1',
+              blockType: 'multiple_choice',
+              props: {
+                prompt: 'pick a',
+                options: [
+                  { id: 'a', label: 'a' },
+                  { id: 'b', label: 'b' },
+                ],
+                correctOptionId: 'a',
+                explanation: 'a.',
+              },
+            },
+          ],
+        }),
+      );
+      writeFileSync(
+        path.join(courseDir, 'lessons', 'l-audio.yaml'),
+        stringifyYaml({
+          id: 'l-audio',
+          title: 'too many tracks',
+          summary: 's',
+          estimatedMinutes: 3,
+          teaches: ['c-audio'],
+          uses: [],
+          steps: [
+            {
+              id: 'step-union-overflow',
+              blockType: 'markdown_callout',
+              props: {
+                body: 'five voices across two bars',
+                audioPreview: {
+                  tracks: {
+                    kick: 'X...|....|X...|....',
+                    snare: '....|X...|....|X...',
+                    hat: 'x.x.|x.x.|x.x.|x.x.',
+                  },
+                  bar2Tracks: {
+                    open_hat: '....|....|....|..x.',
+                    tom: '....|....|....|...X',
+                  },
+                },
+              },
+            },
+          ],
+        }),
+      );
+
+      const res = compileCurriculum({ curriculaDir: dir });
+      assert.equal(res.ok, false);
+      if (!res.ok) {
+        assert.ok(res.errors.some((e) => e.includes('exceeds 4 active tracks')));
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

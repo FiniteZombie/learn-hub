@@ -1,6 +1,6 @@
 import type React from 'react';
+import { playPatternAudio, stopPatternAudio } from '../audio/index.ts';
 import type { BlockResult, CompiledStep, PatternAudioSpec, Step } from '../contract/index.ts';
-import { playPatternFallback, stopPatternFallback } from './audioFallback.ts';
 import { AudioAbCompareBlock } from './audio_ab_compare/AudioAbCompareBlock.tsx';
 import { MarkdownCalloutBlock } from './markdown_callout/MarkdownCalloutBlock.tsx';
 import { MultipleChoiceBlock } from './multiple_choice/MultipleChoiceBlock.tsx';
@@ -18,8 +18,8 @@ export function BlockRenderer({
   playAudio,
   stopAudio,
 }: BlockRendererProps): React.JSX.Element {
-  const effectivePlay = playAudio ?? playPatternFallback;
-  const effectiveStop = stopAudio ?? stopPatternFallback;
+  const effectivePlay = playAudio ?? playPatternAudio;
+  const effectiveStop = stopAudio ?? stopPatternAudio;
 
   // Key by step.id so internal selection/attempt state resets cleanly between steps.
   switch (step.blockType) {
