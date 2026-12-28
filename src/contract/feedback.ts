@@ -6,6 +6,14 @@ import {
   StepIdSchema,
 } from './ids.ts';
 
+export const FeedbackKindSchema = z
+  .enum(['bug', 'feature'])
+  .describe('Whether feedback reports a bug/lesson issue or proposes a feature/idea.');
+
+export const FeedbackSourceSchema = z
+  .enum(['flag_button', 'share_target', 'settings'])
+  .describe('Whether feedback started from the in-lesson flag button, Android Share target, or settings.');
+
 export const FeedbackTagSchema = z
   .enum([
     'confusing',
@@ -14,8 +22,12 @@ export const FeedbackTagSchema = z
     'too_hard',
     'answer_seems_wrong',
     'sounds_bad',
+    'new_feature',
+    'ux_improvement',
+    'course_idea',
+    'sandbox_tool',
   ])
-  .describe('Quick-tag buttons shown on the per-step feedback form.');
+  .describe('Quick-tag buttons shown on the feedback form for bugs/lesson issues and feature requests.');
 
 export const SafeAreaInsetsSchema = z
   .object({
@@ -68,9 +80,8 @@ export const FeedbackPayloadSchema = z
   .object({
     id: FeedbackIdSchema,
     createdAt: z.string().min(1).describe('ISO-8601 submission timestamp.'),
-    source: z
-      .enum(['flag_button', 'share_target'])
-      .describe('Whether feedback started from the in-lesson flag button or Android Share target.'),
+    kind: FeedbackKindSchema.default('bug'),
+    source: FeedbackSourceSchema,
     tags: z.array(FeedbackTagSchema).default([]),
     note: z.string().default(''),
     attachments: z.array(FeedbackAttachmentMetaSchema).default([]),
@@ -85,6 +96,8 @@ export const FeedbackPayloadSchema = z
   )
   .describe('JSON payload committed to inbox/<date>-<id>/feedback.json on the feedback branch.');
 
+export type FeedbackKind = z.infer<typeof FeedbackKindSchema>;
+export type FeedbackSource = z.infer<typeof FeedbackSourceSchema>;
 export type FeedbackTag = z.infer<typeof FeedbackTagSchema>;
 export type SafeAreaInsets = z.infer<typeof SafeAreaInsetsSchema>;
 export type FeedbackDiagnostics = z.infer<typeof FeedbackDiagnosticsSchema>;

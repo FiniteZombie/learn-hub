@@ -3,13 +3,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FeedbackOutboxEntrySchema,
   FeedbackPayloadSchema,
+  type FeedbackKind,
   type FeedbackOutboxEntry,
   type FeedbackTag,
 } from '../contract/index.ts';
 import { collectFeedbackDiagnostics, processImageFile } from './diagnostics.ts';
 import {
+  BUG_FEEDBACK_TAG_ORDER,
+  FEATURE_FEEDBACK_TAG_ORDER,
   FEEDBACK_TAG_LABELS,
-  FEEDBACK_TAG_ORDER,
   generateFeedbackId,
   notifyOutboxUpdated,
 } from './helpers.ts';
@@ -24,6 +26,7 @@ interface SelectedFilePreview {
 
 export function FeedbackSheet({
   open,
+  initialKind = 'bug',
   initialSource = 'flag_button',
   initialFiles,
   onClose,
@@ -31,6 +34,7 @@ export function FeedbackSheet({
   store,
   onSubmitted,
 }: FeedbackSheetProps): React.JSX.Element {
+  const [kind, setKind] = useState<FeedbackKind>(initialKind);
   const [tags, setTags] = useState<FeedbackTag[]>([]);
   const [note, setNote] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -45,6 +49,7 @@ export function FeedbackSheet({
     wasOpenRef.current = open;
     if (!justOpened) return;
 
+    setKind(initialKind);
     setTags([]);
     setNote('');
     setFiles(initialFiles ? [...initialFiles] : []);
@@ -68,7 +73,7 @@ export function FeedbackSheet({
     return () => {
       cancelled = true;
     };
-  }, [open, initialFiles, store]);
+  }, [open, initialKind, initialFiles, store]);
 
   const previews = useMemo<SelectedFilePreview[]>(() => {
     if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
@@ -94,6 +99,30 @@ export function FeedbackSheet({
   if (!open) {
     return <></>;
   }
+
+  const activeTagOrder =
+    kind === 'bug' ? BUG_FEEDBACK_TAG_ORDER : FEATURE_FEEDBACK_TAG_ORDER;
+
+  const headerSubtitle =
+    initialSource === 'share_target'
+      ? 'opened from android share'
+      : initialSource === 'settings'
+        ? 'general feedback & feature requests'
+        : null;
+
+  const notePlaceholder =
+    kind === 'bug'
+      ? 'what happened or felt off?'
+      : 'describe the feature or idea you want...';
+
+  const handleSelectKind = (nextKind: FeedbackKind): void => {
+    if (nextKind === kind) return;
+    setError(null);
+    setKind(nextKind);
+    const allowedTags =
+      nextKind === 'bug' ? BUG_FEEDBACK_TAG_ORDER : FEATURE_FEEDBACK_TAG_ORDER;
+    setTags((prev) => prev.filter((tag) => allowedTags.includes(tag)));
+  };
 
   const toggleTag = (tag: FeedbackTag): void => {
     setError(null);
@@ -141,6 +170,7 @@ export function FeedbackSheet({
       const payload = FeedbackPayloadSchema.parse({
         id,
         createdAt,
+        kind,
         source: initialSource,
         tags,
         note,
@@ -236,16 +266,16 @@ export function FeedbackSheet({
           >
             send feedback
           </h2>
-          {initialSource === 'share_target' ? (
+          {headerSubtitle ? (
             <p
               style={{
                 margin: '4px 0 0',
                 fontSize: '12px',
-                color: COLORS.good,
+                color: initialSource === 'share_target' ? COLORS.good : COLORS.textMuted,
                 textTransform: 'lowercase',
               }}
             >
-              opened from android share
+              {headerSubtitle}
             </p>
           ) : null}
         </div>
@@ -284,6 +314,66 @@ export function FeedbackSheet({
           boxSizing: 'border-box',
         }}
       >
+        <div
+          role="group"
+          aria-label="feedback type"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: '8px',
+          }}
+        >
+          {(
+            [
+              { value: 'bug', label: 'bug / issue' },
+              { value: 'feature', label: 'feature / idea' },
+            ] as const
+          ).map((option) => {
+            const selected = kind === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                data-testid={`feedback-kind-${option.value}`}
+                aria-pressed={selected}
+                onClick={() => handleSelectKind(option.value)}
+                onContextMenu={preventContextMenu}
+                style={{
+                  ...touchButtonBase,
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  padding: '10px 10px',
+                  borderRadius: '10px',
+                  border: selected
+                    ? `2px solid ${COLORS.good}`
+                    : `1.5px solid ${COLORS.border}`,
+                  background: selected ? COLORS.goodBg : COLORS.surface,
+                  color: COLORS.text,
+                  fontSize: '14px',
+                  fontWeight: selected ? 700 : 500,
+                  lineHeight: 1.2,
+                  textTransform: 'lowercase',
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    color: selected ? COLORS.good : COLORS.textSubtle,
+                    fontWeight: 700,
+                    flexShrink: 0,
+                  }}
+                >
+                  {selected ? '✓' : '○'}
+                </span>
+                <span>{option.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
         <section aria-label="quick tags">
           <div
             style={{
@@ -302,7 +392,7 @@ export function FeedbackSheet({
               gap: '8px',
             }}
           >
-            {FEEDBACK_TAG_ORDER.map((tag) => {
+            {activeTagOrder.map((tag) => {
               const selected = tags.includes(tag);
               return (
                 <button
@@ -372,7 +462,7 @@ export function FeedbackSheet({
               setError(null);
               setNote(event.target.value);
             }}
-            placeholder="what happened or felt off?"
+            placeholder={notePlaceholder}
             rows={4}
             style={{
               width: '100%',
