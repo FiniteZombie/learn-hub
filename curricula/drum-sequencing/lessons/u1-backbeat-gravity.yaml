@@ -1,0 +1,196 @@
+id: u1-backbeat-gravity
+title: backbeat gravity
+summary: anchor downbeats on 1 & 3 with kick and pull the groove forward with snare and clap on 2 & 4.
+estimatedMinutes: 5
+teaches:
+  - backbeat-gravity
+uses:
+  - quarter-note-pulse
+steps:
+  - id: u1-backbeat-gravity-s1-ab
+    blockType: audio_ab_compare
+    hints:
+      - count 1-2-3-4 from the first hit and track which beats get the sharp snare crack.
+      - listen for the clip that starts with a low kick on beat 1 and answers with snare on beat 2.
+    props:
+      prompt: which clip lands the snare on the standard 2 & 4 backbeat?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+          bpm: 100
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "....|X...|....|X..."
+            snare: "X...|....|X...|...."
+          bpm: 100
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: A
+      explanation: clip a anchors beats 1 & 3 with kick and pulls the groove forward with snare on 2 & 4. clip b puts snare on 1 & 3, flipping the feel inside out.
+
+  - id: u1-backbeat-gravity-s2-callout
+    blockType: markdown_callout
+    props:
+      title: downbeat vs. backbeat gravity
+      body: |-
+        kicks on beats **1 & 3** are the **downbeats** — they ground the bar and keep you anchored.
+
+        snares or claps on beats **2 & 4** are the **backbeats** — they pull the head-nod forward across the loop.
+
+        flip snare onto 1 & 3 and the groove turns inside out because weight and forward pull trade places.
+      emphasis: neutral
+      audioPreview:
+        tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|....|X..."
+        bpm: 100
+        swing: 0
+        bars: 1
+        kit: "808"
+      ctaLabel: continue
+
+  - id: u1-backbeat-gravity-s3-mc
+    blockType: multiple_choice
+    hints:
+      - count 1-2-3-4 from the very first hit you hear.
+      - notice whether the low kick or the sharp snare strikes first on beat 1.
+    props:
+      prompt: listen closely — where do kick and snare land in this groove?
+      audio:
+        tracks:
+          kick: "....|X...|....|X..."
+          snare: "X...|....|X...|...."
+        bpm: 98
+        swing: 0
+        bars: 2
+        kit: "808"
+      options:
+        - id: opt-snare-1-3
+          label: snare on 1 & 3, kick on 2 & 4
+        - id: opt-snare-2-4
+          label: kick on 1 & 3, snare on 2 & 4
+          diagnosticTag: misses_backbeat_inversion
+        - id: opt-snare-every-beat
+          label: snare on every beat, kick on 1 & 3
+          diagnosticTag: hears_snare_on_every_beat
+        - id: opt-kick-every-beat
+          label: kick on every beat, snare on 2 & 4
+          diagnosticTag: confuses_inversion_with_four_on_floor
+      correctOptionId: opt-snare-1-3
+      shuffleOptions: true
+      explanation: the snare lands on downbeats 1 & 3 while the kick takes 2 & 4. swapping their roles flips the groove inside out instead of pulling forward on 2 & 4.
+
+  - id: u1-backbeat-gravity-s4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - stay on the snare track — kick is already locked on beats 1 and 3.
+      - backbeats sit on the downbeat column (column 1) of rows 2 and 4.
+      - tap step 1 on row 2 (beat 2) and step 1 on row 4 (beat 4).
+    props:
+      prompt: place the standard 2 & 4 snare backbeat against the locked kick.
+      bpm: 100
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks:
+        - kick
+      initialFocusTrack: snare
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+      starterTracks:
+        kick: "X...|....|X...|...."
+      explanation: snare on beats 2 & 4 answers the kick on 1 & 3, locking in the core backbeat pocket.
+
+  - id: u1-backbeat-gravity-s5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - listen to the low drum first — does the kick skip beats 2 & 4 or hit every beat?
+      - kick plays four-on-the-floor (column 1 on all four rows), then switch to snare.
+      - place kick on column 1 of beats 1, 2, 3, 4 and snare on column 1 of beats 2 and 4.
+    props:
+      prompt: listen to the target and build both kick and snare from scratch.
+      bpm: 96
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      initialFocusTrack: kick
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+      explanation: four-on-the-floor kick drives every beat while the 2 & 4 snare still supplies the backbeat snap on top.
+
+  - id: u1-backbeat-gravity-s6-ab
+    blockType: audio_ab_compare
+    hints:
+      - compare beat 2 and beat 4 in each clip — listen for the extra bright clap layer.
+      - in the target clip, beat 2 stays dry with snare alone and beat 4 adds the clap.
+    props:
+      prompt: which clip holds back the clap until beat 4 only?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            clap: "....|X...|....|X..."
+          bpm: 106
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            clap: "....|....|....|X..."
+          bpm: 106
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: B
+      explanation: clip b leaves beat 2 dry with snare alone, then layers the clap on beat 4 for turnaround lift. subtracting one hit reshapes the bar without touching the core backbeat.
+
+  - id: u1-backbeat-gravity-s7-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - kick and snare are locked — use play target and listen for when the bright clap enters.
+      - beat 2 stays dry with snare alone, so only one backbeat gets the clap layer.
+      - place a single clap hit on column 1 of row 4 (beat 4).
+    props:
+      prompt: match the clap accent on beat 4 only by ear.
+      bpm: 108
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: clap
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        clap: "....|....|....|X..."
+      starterTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+      explanation: holding the clap until beat 4 builds momentum across the bar while the 2 & 4 snare keeps the backbeat steady.

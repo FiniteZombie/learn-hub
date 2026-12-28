@@ -1,4 +1,42 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
+
+interface CompiledAudioStep {
+  blockType: string;
+  props: { audioPreview?: unknown };
+}
+
+interface CompiledAudioCourse {
+  units: Array<{ lessonIds: string[] }>;
+  lessons: Record<string, { id: string; steps: CompiledAudioStep[] }>;
+}
+
+function getFirstAudioLessonStep(): { lessonId: string; triggerTestId: string } {
+  const bundlePath = path.resolve(process.cwd(), 'src', 'generated', 'course.json');
+  const bundle = JSON.parse(readFileSync(bundlePath, 'utf8')) as {
+    courses: CompiledAudioCourse[];
+  };
+  const lessons = bundle.courses.flatMap((course) => {
+    const orderedIds = course.units.flatMap((u) => u.lessonIds);
+    return orderedIds
+      .map((id) => course.lessons[id])
+      .filter((l): l is { id: string; steps: CompiledAudioStep[] } => Boolean(l));
+  });
+  for (const lesson of lessons) {
+    const firstStep = lesson.steps[0];
+    if (firstStep?.blockType === 'markdown_callout' && firstStep.props.audioPreview) {
+      return { lessonId: lesson.id, triggerTestId: 'play-audio-preview' };
+    }
+  }
+  for (const lesson of lessons) {
+    const firstStep = lesson.steps[0];
+    if (firstStep?.blockType === 'audio_ab_compare') {
+      return { lessonId: lesson.id, triggerTestId: 'play-clip-a' };
+    }
+  }
+  throw new Error('No lesson with an audio-playable first step found in src/generated/course.json.');
+}
 
 const MIN_TOUCH_TARGET_PX = 47.5;
 
@@ -297,8 +335,9 @@ test.describe('audio engine playground fixture and lifecycle', () => {
     await page.getByTestId('playground-tab-audio-engine').click();
     await page.getByTestId('audio-voice-kick').click();
 
-    await page.goto('/#/lesson/placeholder-loop', { waitUntil: 'domcontentloaded' });
-    await page.getByTestId('play-audio-preview').click();
+    const audioLesson = getFirstAudioLessonStep();
+    await page.goto(`/#/lesson/${audioLesson.lessonId}`, { waitUntil: 'domcontentloaded' });
+    await page.getByTestId(audioLesson.triggerTestId).click();
 
     const created = await page.evaluate(() =>
       (window as unknown as { __getAudioContextCount: () => number }).__getAudioContextCount(),

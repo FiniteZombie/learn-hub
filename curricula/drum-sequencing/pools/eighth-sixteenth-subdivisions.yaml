@@ -1,0 +1,144 @@
+conceptId: eighth-sixteenth-subdivisions
+items:
+  - id: eighth-sixteenth-subdivisions-p1-ab
+    blockType: audio_ab_compare
+    variation:
+      bpm: [86, 118]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: "which clip puts the hi-hat right on the & halfway between beats?"
+      focusTag: hits
+      clipA:
+        label: "clip a"
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "....|X...|....|X..."
+            hat: ".x..|.x..|.x..|.x.."
+          bpm: 108
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: "clip b"
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "....|X...|....|X..."
+            hat: "..x.|..x.|..x.|..x."
+          bpm: 108
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: "B"
+      explanation: "clip b places each hat on & (column 3), splitting every beat evenly. clip a shifts one 16th early onto e (column 2), hugging each kick."
+
+  - id: eighth-sixteenth-subdivisions-p2-mc
+    blockType: multiple_choice
+    variation:
+      bpm: [86, 118]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: "which beats accelerate into steady 16th-note hi-hats?"
+      audio:
+        tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|xxxx|x.x.|xxxx"
+        bpm: 94
+        swing: 0
+        bars: 2
+        kit: "808"
+      patternPreview:
+        hat: "x.x.|xxxx|x.x.|xxxx"
+      options:
+        - id: beats-2-and-4
+          label: "beats 2 and 4"
+        - id: beats-1-and-3
+          label: "beats 1 and 3"
+          diagnosticTag: confuses_eighths_with_sixteenths
+        - id: all-four-beats
+          label: "all four beats (faster tempo)"
+          diagnosticTag: mistakes_density_for_higher_bpm
+        - id: e-and-a-steps
+          label: "only the e and a steps"
+          diagnosticTag: confuses_subdivisions_with_beats
+      correctOptionId: beats-2-and-4
+      shuffleOptions: true
+      explanation: "beats 1 and 3 stay on two 8th-note hits (1 and &), while beats 2 and 4 fill all four 16th columns (1 e & a) without changing bpm."
+
+  - id: eighth-sixteenth-subdivisions-p3-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - "listen for each hi-hat bouncing halfway between the four-on-the-floor kicks."
+      - "the & offbeat sits in column 3 of every row on the 4x4 grid."
+      - "place one hat hit on column 3 (&) of beats 1, 2, 3, and 4."
+    variation:
+      bpm: [86, 118]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: "transcribe the offbeat & disco hi-hats over the locked drums."
+      bpm: 112
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        hat: "..x.|..x.|..x.|..x."
+      lockedTracks: [kick, snare]
+      allowPlayTarget: true
+      explanation: "placing hats only on column 3 (&) leaves downbeats clear for kick and snare, creating classic offbeat disco lift."
+
+  - id: eighth-sixteenth-subdivisions-p4-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - "compare the hi-hat density on beats 1 and 3 against beats 2 and 4 in play target."
+      - "two rows thin out to steady 8th notes while the backbeat rows stay full 16ths."
+      - "remove columns 2 (e) and 4 (a) on beats 1 and 3, keeping beats 2 and 4 full."
+    variation:
+      bpm: [86, 118]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: "clear the extra 16th hi-hats to match play target."
+      bpm: 90
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|xxxx|x.x.|xxxx"
+      starterTracks:
+        hat: "xxxx|xxxx|xxxx|xxxx"
+      lockedTracks: [kick, snare]
+      allowPlayTarget: true
+      explanation: "stripping e and a on beats 1 and 3 opens those rows into steady 8ths, making the 16th-note bursts on beats 2 and 4 jump out."
+
+  - id: eighth-sixteenth-subdivisions-p5-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - "listen for a quick three-hit flurry at the start of beats 1 and 3."
+      - "beats 1 and 3 hit 1, e, and & then rest on a; beats 2 and 4 play straight 8ths."
+      - "fill columns 1, 2, 3 on beats 1 and 3, and columns 1 and 3 on beats 2 and 4."
+    variation:
+      bpm: [86, 118]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: "transcribe the broken 8th and 16th hi-hat groove over the locked drums."
+      bpm: 104
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "xxx.|x.x.|xxx.|x.x."
+      lockedTracks: [kick, snare]
+      allowPlayTarget: true
+      explanation: "beats 1 and 3 pack three rapid hits on 1, e, and & before resting on a, while beats 2 and 4 settle back into steady 8ths (1 and &)."

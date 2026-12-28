@@ -1,0 +1,143 @@
+conceptId: three-pass-transcription
+items:
+  - id: three-pass-transcription-p1-mc
+    blockType: multiple_choice
+    hints:
+      - ignore the snare and hats on pass 1 and focus only on the lowest thump.
+      - listen closely to beat 1—does the kick hit once or double up on 1&?
+    props:
+      prompt: isolate the kick layer in this full groove. which beats does it hit?
+      audio:
+        bpm: 104
+        swing: 0
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X.x.|....|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: beats-1-1and-3
+          label: beats 1, 1&, and 3
+        - id: beats-1-3-only
+          label: beats 1 and 3 only
+          diagnosticTag: syncopated_kick_pulled_to_downbeat
+        - id: beats-1-1e-3
+          label: beats 1, 1e, and 3
+          diagnosticTag: shift_off_by_one_16th
+        - id: beats-2-4-snare
+          label: beats 2 and 4 with the snare
+          diagnosticTag: confuses_kick_and_snare_roles
+      correctOptionId: beats-1-1and-3
+      shuffleOptions: true
+      explanation: "pass 1 isolates the low band: the kick doubles up on 1 and 1&, rests through beat 2's snare, and anchors beat 3."
+    variation:
+      bpm: [90, 122]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: three-pass-transcription-p2-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - "pass 1: tune out the locked snare and hats and track only the low thump."
+      - beat 1 doubles up in 8ths, beat 3 lands on the downbeat, and beat 4 adds a late 8th pickup.
+      - place kick on 1, 1&, 3, and 4& (row 1 cols 1 and 3, row 3 col 1, row 4 col 3).
+    props:
+      prompt: isolate the low band and transcribe the kick against the locked groove.
+      bpm: 100
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X.x.|....|X...|..x."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      starterTracks:
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      lockedTracks: [snare, hat]
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: isolating the low band reveals the 1 and 1& double kick, beat 3 anchor, and 4& pickup into the next bar.
+    variation:
+      bpm: [90, 122]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: three-pass-transcription-p3-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - "work low to high: place kick on 1, 3, and 3&, then lock snare on beats 2 and 4."
+      - on pass 3, listen for the hi-hat density shifting between beats.
+      - fill all four 16ths on beats 1 and 3, and keep steady 8ths (1 and &) on beats 2 and 4.
+    props:
+      prompt: "transcribe all three layers in three passes: kick, snare, then alternating hats."
+      bpm: 94
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X.x.|...."
+        snare: "....|X...|....|X..."
+        hat: "xxxx|x.x.|xxxx|x.x."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: kick anchors 1, 3, and 3& while snare holds 2 and 4; the hat layer alternates 16ths on beats 1 and 3 with 8ths on beats 2 and 4.
+    variation:
+      bpm: [90, 122]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: three-pass-transcription-p4-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - "pass 1 & 3: kick hits the first three downbeats while hats play steady 8ths all bar."
+      - on pass 2, compare beats 2 and 4—one backbeat sounds wider and layered.
+      - place snare on beats 2 and 4, then stack clap on beat 2 only (row 2 col 1).
+    props:
+      prompt: transcribe all four tracks, listening for which backbeat gets the clap layer.
+      bpm: 112
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        clap: "....|X...|....|...."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: kick drives beats 1, 2, and 3 under steady 8th hats, snare holds 2 and 4, and the clap layers beat 2 alone.
+    variation:
+      bpm: [90, 122]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: three-pass-transcription-p5-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    tags: [open_hat_choke]
+    hints:
+      - "pass 1 & 2: place kick on 1, 3, and 3&, then lock snare on beats 2 and 4."
+      - on pass 3, listen on beat 2's offbeat for a bright open wash cut short on beat 3.
+      - clear closed hat on 2& (row 2 col 3), place o-hat there, and choke it with closed hat on beat 3.
+    props:
+      prompt: transcribe all four tracks, catching the open hat lift and its choke.
+      bpm: 118
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X.x.|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x...|x.x.|x.x."
+        open_hat: "....|..x.|....|...."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: "pass 3 separates the high band: the open hat lifts on 2& and is choked cleanly when the closed hat returns on beat 3."
+    variation:
+      bpm: [90, 122]
+      swing: [0, 0]
+      kits: ["808"]

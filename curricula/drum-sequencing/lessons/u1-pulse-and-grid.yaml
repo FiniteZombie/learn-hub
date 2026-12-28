@@ -1,0 +1,149 @@
+id: u1-pulse-and-grid
+title: pulse & the 4x4 grid
+summary: anchor beats 1, 2, 3, and 4 on column 1 of the 16-step grid.
+estimatedMinutes: 4
+teaches:
+  - quarter-note-pulse
+uses: []
+steps:
+  - id: u1-pulse-and-grid-s1-ab
+    blockType: audio_ab_compare
+    hints:
+      - count 1, 2, 3, 4 along with the kick in both clips.
+      - listen for a silent hole on beat 3 in one of the clips.
+    props:
+      prompt: which clip keeps a steady four-beat pulse without dropping a beat?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|X...|....|X..."
+          bpm: 110
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..."
+          bpm: 110
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: B
+      explanation: clip b lands evenly on beats 1, 2, 3, and 4. clip a drops beat 3, leaving a silent gap before beat 4.
+
+  - id: u1-pulse-and-grid-s2-callout
+    blockType: markdown_callout
+    props:
+      title: beats 1-4 on the 4x4 grid
+      emphasis: neutral
+      ctaLabel: continue
+      audioPreview:
+        tracks:
+          kick: "X...|X...|X...|X..."
+        bpm: 110
+        swing: 0
+        bars: 1
+        kit: "808"
+      body: |-
+        one 4/4 bar holds 4 beats split into 4 sixteenth steps (`1 e & a`).
+
+        each row of the 4x4 grid is one beat, and column 1 (steps 1, 5, 9, 13) anchors beats 1, 2, 3, and 4.
+
+        note: learn-hub grades ear-to-grid placement directly, without latency-sensitive live tapping.
+
+  - id: u1-pulse-and-grid-s3-mc
+    blockType: multiple_choice
+    hints:
+      - rows count beats 1 to 4 from top to bottom.
+      - column 1 holds the downbeat anchor of every row.
+    props:
+      prompt: which position on the 4x4 grid holds beat 3?
+      shuffleOptions: true
+      patternPreview:
+        kick: "X...|X...|X...|X..."
+      options:
+        - id: opt-r3c1
+          label: row 3, col 1
+        - id: opt-r1c3
+          label: row 1, col 3
+          diagnosticTag: confuses_beat_with_step_index
+        - id: opt-r4c1
+          label: row 4, col 1
+          diagnosticTag: off_by_one_beat
+        - id: opt-c3-all
+          label: col 3 across all rows
+          diagnosticTag: reads_grid_transposed
+      correctOptionId: opt-r3c1
+      explanation: each row is one beat and column 1 starts each beat, so beat 3 sits at row 3, col 1 (step 9).
+
+  - id: u1-pulse-and-grid-s4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - compare play target and play mine to hear which beat is silent.
+      - row 3 is beat 3 — tap column 1 of row 3 to complete the steady pulse.
+    props:
+      prompt: complete the steady four-on-the-floor pulse by adding beat 3.
+      bpm: 110
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+      starterTracks:
+        kick: "X...|X...|....|X..."
+      explanation: placing a kick on row 3, col 1 (step 9) fills the beat 3 gap so all four beats pulse evenly.
+
+  - id: u1-pulse-and-grid-s5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - count 1, 2, 3, 4 with play target and notice two beats stay silent.
+      - the kick hits beats 1 and 3 — tap column 1 on row 1 and row 3.
+    props:
+      prompt: listen to play target, then place the two kick beats on column 1.
+      bpm: 104
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      targetTracks:
+        kick: "X...|....|X...|...."
+      explanation: this pulse anchors beats 1 and 3 on rows 1 and 3, column 1, leaving beats 2 and 4 open.
+
+  - id: u1-pulse-and-grid-s6-mc
+    blockType: multiple_choice
+    hints:
+      - keep a steady 1, 2, 3, 4 count across the loop without rushing the gap.
+      - hear three even kicks in a row, then one silent beat before beat 1 returns.
+    props:
+      prompt: listen to this two-bar loop. what is missing from each bar?
+      shuffleOptions: true
+      audio:
+        tracks:
+          kick: "X...|X...|X...|...."
+        bpm: 108
+        swing: 0
+        bars: 2
+        kit: "808"
+      options:
+        - id: opt-miss-4
+          label: beat 4 is missing
+        - id: opt-none
+          label: nothing — all four beats hit
+          diagnosticTag: misses_beat_4_drop
+        - id: opt-miss-2
+          label: beat 2 is missing
+          diagnosticTag: confuses_beat_2_and_4
+        - id: opt-three-beats
+          label: the bar only has 3 beats
+          diagnosticTag: miscounts_bar_length
+      correctOptionId: opt-miss-4
+      explanation: beats 1, 2, and 3 hit in order, followed by a full silent beat before beat 1 returns — so beat 4 is missing inside a 4-beat bar.

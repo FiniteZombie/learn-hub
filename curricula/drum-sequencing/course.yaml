@@ -1,13 +1,33 @@
 id: drum-sequencing
 title: drum sequencing
-summary: temporary phase 0 placeholder course exercising the curriculum compiler.
+summary: fundamentals-first drum sequencing for 16-step grid fluency, ear-to-grid transcription, dynamic pocket, and 2-bar phrasing.
 concepts:
-  - id: pulse-check
-    title: pulse check
-    summary: recognize a steady quarter-note kick pulse on a 16-step bar.
+  - id: quarter-note-pulse
+    title: quarter-note pulse
+    summary: anchor beats 1, 2, 3, and 4 on column 1 of the 4x4 16-step grid.
+  - id: backbeat-gravity
+    title: backbeat gravity
+    summary: ground downbeats on 1 & 3 with kick and pull the head-nod with snare and clap on 2 & 4.
+  - id: eighth-sixteenth-subdivisions
+    title: eighth & sixteenth subdivisions
+    summary: map 1 e & a across the 4 grid columns to scale groove energy from 8ths to 16ths at the same bpm.
+  - id: open-hat-choke
+    title: open-hat choke
+    summary: place sustained open-hat lifts on offbeats and choke them cleanly with a closing closed hat.
+  - id: tempo-feel-framing
+    title: tempo & feel framing
+    summary: lock bpm bands by ear and separate half-time or double-time backbeat framing from raw tempo.
+  - id: three-pass-transcription
+    title: three-pass transcription
+    summary: transcribe straight multi-track grooves by ear in three locked-feel passes (kick, snare, hats).
 units:
-  - id: unit-0-placeholder
-    title: unit 0 placeholder
-    summary: minimal unit for the phase 0 app and feedback loop.
+  - id: unit-1-grid-pulse
+    title: pulse, backbeat & the 16-step grid
+    summary: internalize the 4x4 grid, downbeat vs. backbeat gravity, 8th/16th hi-hat density, open-hat choke, stage 1 tempo framing, and stage 2 straight transcription.
     lessonIds:
-      - placeholder-loop
+      - u1-pulse-and-grid
+      - u1-backbeat-gravity
+      - u1-hat-subdivisions
+      - u1-open-hat-choke
+      - u1-tempo-feel-framing
+      - u1-straight-grid-transcription

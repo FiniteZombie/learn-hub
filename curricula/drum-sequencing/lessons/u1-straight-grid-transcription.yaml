@@ -1,0 +1,189 @@
+id: u1-straight-grid-transcription
+title: 3-pass straight transcription
+summary: decode straight multi-track grooves by ear in three locked-feel passes (kick, snare, hats).
+estimatedMinutes: 6
+teaches:
+  - three-pass-transcription
+uses:
+  - open-hat-choke
+  - tempo-feel-framing
+steps:
+  - id: u1-straight-grid-transcription-s1-callout
+    blockType: markdown_callout
+    props:
+      title: three passes, one layer at a time
+      emphasis: tip
+      ctaLabel: continue
+      body: |-
+        with bpm and swing locked, decode any straight groove in three frequency passes:
+
+        1. **low (`kick`)** — lock the downbeats and pickups.
+        2. **mid (`snare`)** — place the backbeats.
+        3. **high (`hat` / `o-hat`)** — fill the subdivisions and lifts.
+
+        tap `play target` and `play mine` back-to-back until both clips match.
+      audioPreview:
+        bpm: 104
+        swing: 0
+        bars: 1
+        kit: "808"
+        tracks:
+          kick: "X...|....|X.x.|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+
+  - id: u1-straight-grid-transcription-s2-mc
+    blockType: multiple_choice
+    props:
+      prompt: "pass 1: tune out the snare and hats. where does the kick hit?"
+      shuffleOptions: true
+      audio:
+        bpm: 100
+        swing: 0
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|....|X.x.|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: beats-1-3-3and
+          label: beats 1, 3, and 3&
+        - id: beats-1-3-only
+          label: beats 1 and 3 only
+          diagnosticTag: syncopated_kick_pulled_to_downbeat
+        - id: beats-2-4-snare
+          label: beats 2 and 4 with the snare
+          diagnosticTag: confuses_kick_and_snare_roles
+        - id: beats-1-3-3e
+          label: beats 1, 3, and 3e
+          diagnosticTag: shift_off_by_one_16th
+      correctOptionId: beats-1-3-3and
+      explanation: the low kick anchors beat 1 and doubles on beats 3 and 3& (aligned with the 3& hat) while the snare holds beats 2 and 4.
+
+  - id: u1-straight-grid-transcription-s3-seq1
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - focus on the low band first and ignore the locked snare and hats.
+      - "listen to beat 3: there is a double kick spaced by one 8th note."
+      - place kick hits on beat 1 (row 1, col 1), beat 3 (row 3, col 1), and 3& (row 3, col 3).
+    props:
+      prompt: "pass 1: transcribe only the kick by ear."
+      bpm: 102
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks:
+        - snare
+        - hat
+      initialFocusTrack: kick
+      targetTracks:
+        kick: "X...|....|X.x.|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      starterTracks:
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: isolating the low band first locks in the beat 1 anchor and the 3, 3& double kick before you touch any other layer.
+
+  - id: u1-straight-grid-transcription-s4-seq2
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - finish pass 2 (snare) before switching to pass 3 (hat).
+      - listen for the crisp mid-band backbeat on beats 2 and 4.
+      - put snare on beats 2 and 4 (col 1), then straight 8th hats on every beat and & (cols 1 and 3).
+    props:
+      prompt: "pass 2 & 3: transcribe snare, then hat over the locked kick."
+      bpm: 108
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks:
+        - kick
+      initialFocusTrack: snare
+      targetTracks:
+        kick: "X...|X...|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      starterTracks:
+        kick: "X...|X...|X...|...."
+      explanation: locking the snare backbeat on beats 2 and 4 first gives your ear a clear frame before filling in the straight 8th-note hats.
+
+  - id: u1-straight-grid-transcription-s5-ab
+    blockType: audio_ab_compare
+    props:
+      focusTag: hits
+      prompt: which clip adds a 4& kick pickup at the end of the bar?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 104
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 104
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|..x."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      correctChoice: B
+      explanation: clip b adds a low kick pickup on 4& right after the beat 4 snare, pulling into beat 1—the exact single-hit diff to catch when toggling play target vs. play mine.
+
+  - id: u1-straight-grid-transcription-s6-seq3
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - "pass 1 (kick): anchor beats 1 and 3, plus a 2& pickup right after the first snare."
+      - "pass 2 (snare): lock the standard backbeat on beats 2 and 4 (col 1)."
+      - "pass 3 (hat): fill straight 8th notes on every beat and & (cols 1 and 3 on all four rows)."
+    props:
+      prompt: "full 3-pass transcription: build kick, snare, and hat from scratch."
+      bpm: 96
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      targetTracks:
+        kick: "X...|..x.|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: "working low to high keeps three blank tracks manageable: beats 1, 2&, and 3 on kick, beats 2 and 4 on snare, and straight 8th hats on top."
+
+  - id: u1-straight-grid-transcription-s7-cap
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - "pass 1 & 2: steady four-on-the-floor kick (beats 1-4) with snare backbeats on beats 2 and 4."
+      - "pass 3 (hat): straight 8ths on every beat and &, except leave 4& clear for the lift."
+      - "pass 3 (o-hat): place a single open hat on 4& (row 4, col 3) so beat 1 hat chokes it on the loop."
+    props:
+      prompt: "unit 1 capstone: transcribe all 4 tracks with the 4& o-hat lift."
+      bpm: 116
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x..."
+        open_hat: "....|....|....|..x."
+      explanation: four-on-the-floor kick and 2 & 4 snare anchor the groove while the 4& o-hat opens the turnaround and gets choked cleanly by the beat 1 closed hat.

@@ -121,9 +121,13 @@ describe('compile-roadmap', () => {
       'session 7 must list the Pixel hands-on check in ownerNextSteps',
     );
     const session8 = sessionsByNumber.get(8);
-    assert.equal(session8?.status, 'next');
-    assert.equal(session8?.id, plan.nextSessionId);
-    assert.ok(session8?.prompt && session8.prompt.includes('author-unit.py'));
+    assert.ok(session8);
+    assert.ok(session8.prompt && session8.prompt.includes('author-unit.py'));
+
+    const nextSession = plan.sessions.find((s) => s.id === plan.nextSessionId);
+    assert.ok(nextSession, 'nextSessionId must resolve to an existing session');
+    const hasIncompleteSession = plan.sessions.some((s) => s.status !== 'done');
+    assert.equal(nextSession.status, hasIncompleteSession ? 'next' : 'done');
 
     assert.ok(plan.roadmapItems.some((item) => item.phase === 'deferred'));
     assert.ok(plan.roadmapItems.some((item) => item.phase === 'phase 4'));

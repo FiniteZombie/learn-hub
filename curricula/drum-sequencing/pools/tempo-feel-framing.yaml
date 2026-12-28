@@ -1,0 +1,160 @@
+conceptId: tempo-feel-framing
+items:
+  - id: tempo-feel-framing-p1-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: which clip runs at the slower tempo?
+      focusTag: tempo
+      clipA:
+        label: clip a
+        audio:
+          bpm: 126
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 96
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      correctChoice: B
+      explanation: clip b runs at 96 bpm while clip a runs at 126 bpm with the exact same groove—every beat and backbeat spaces out wider.
+    variation:
+      kits:
+        - "808"
+
+  - id: tempo-feel-framing-p2-mc
+    blockType: multiple_choice
+    hints:
+      - count how many snare hits land in each bar versus the hi-hat pulse.
+      - a single snare on beat 3 cuts the head-nod rate in half while the grid stays fast.
+    props:
+      prompt: listen to the snare and hats. which tempo framing fits this groove?
+      audio:
+        bpm: 164
+        swing: 0
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|....|..x.|...."
+          snare: "....|....|X...|...."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: opt-164-half
+          label: 164 bpm half-time (snare on beat 3)
+        - id: opt-82-std
+          label: 82 bpm standard backbeat
+          diagnosticTag: half_time_double_time_confusion
+        - id: opt-115-std
+          label: 115 bpm standard backbeat
+          diagnosticTag: tempo_too_slow
+        - id: opt-164-16ths
+          label: 164 bpm standard 16ths
+          diagnosticTag: confuses_eighths_with_sixteenths
+      correctOptionId: opt-164-half
+      shuffleOptions: true
+      explanation: the snare hits once per bar on beat 3, giving an 82 bpm head-nod inside a 164 bpm half-time grid while 8th-note hats stay brisk.
+    variation:
+      kits:
+        - "808"
+
+  - id: tempo-feel-framing-p3-mc
+    blockType: multiple_choice
+    hints:
+      - check which columns hold the snare hits on the 16-step preview.
+      - four snare hits per bar on every & double the perceived backbeat speed.
+    props:
+      prompt: hear and inspect this groove. what tempo framing and feel does it produce?
+      audio:
+        bpm: 92
+        swing: 0
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|X..x|X...|X..."
+          snare: "..X.|..X.|..X.|..X."
+          hat: "xxxx|xxxx|xxxx|xxxx"
+      patternPreview:
+        kick: "X...|X..x|X...|X..."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "xxxx|xxxx|xxxx|xxxx"
+      options:
+        - id: opt-92-double
+          label: 92 bpm double-time (184 bpm feel)
+        - id: opt-184-half
+          label: 184 bpm half-time
+          diagnosticTag: half_time_double_time_confusion
+        - id: opt-92-1and3
+          label: 92 bpm snare on 1 & 3
+          diagnosticTag: backbeat_on_1_and_3
+        - id: opt-140-std
+          label: 140 bpm standard backbeat
+          diagnosticTag: tempo_too_fast
+      correctOptionId: opt-92-double
+      shuffleOptions: true
+      explanation: placing snare on every & at 92 bpm doubles the backbeat rate to four hits per bar, producing a driving 184 bpm double-time feel.
+    variation:
+      kits:
+        - "808"
+
+  - id: tempo-feel-framing-p4-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+    hints:
+      - listen to the hi-hat speed, not just the slow snare on beat 3.
+      - your starting tempo sits one octave below the target grid—try the ×2 flip.
+      - after flipping up with ×2, fine-tune by ±5 until both grooves lock.
+    props:
+      prompt: match the target tempo. watch for the half-time snare trap.
+      tracks:
+        kick: "X...|..x.|....|...."
+        snare: "....|....|X...|...."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      kit: "808"
+      targetBpm: 160
+      initialBpm: 80
+      bpmTolerance: 13
+      allowOctaveFlip: true
+      targetSwingPreset: straight
+      initialSwingPreset: straight
+      explanation: the snare hits only on beat 3, so an 80 bpm head-nod actually lives on a 160 bpm half-time grid.
+    variation:
+      kits:
+        - "808"
+
+  - id: tempo-feel-framing-p5-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+    hints:
+      - alternate play target and play mine to hear how much faster your clip rushes.
+      - step down in -10 bpm jumps until the beats 2 and 4 snare hits line up.
+      - settle into the mid-90s bpm band and fine-tune by ±5.
+    props:
+      prompt: bring your tempo down until both standard backbeat grooves lock in.
+      tracks:
+        kick: "X...|X...|....|X..."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      kit: "808"
+      targetBpm: 95
+      initialBpm: 130
+      bpmTolerance: 8
+      allowOctaveFlip: false
+      targetSwingPreset: straight
+      initialSwingPreset: straight
+      explanation: the target runs at a laid-back 95 bpm with a standard 2 & 4 backbeat, well below the 130 bpm starting point.
+    variation:
+      kits:
+        - "808"
