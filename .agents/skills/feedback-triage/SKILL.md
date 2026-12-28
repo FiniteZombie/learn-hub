@@ -9,7 +9,12 @@ Runs on demand or on a daily schedule as a Remote Agent. Converts raw phone feed
 
 ## execution agent assumption
 
-Any individual actionable issue produced by triage will be picked up by an **Orchestrator agent (`Gemini Neon (High)` planner + `Gemini Helium (High)` executor)**. Write crisp, high-signal issue bodies that give the planner everything it needs—problem or request, diagnostics and screenshots, affected files/roadmap IDs, acceptance criteria, and whether the issue is code work vs `plan-update`—without micromanaging low-level tool steps.
+Any individual actionable issue produced by triage will be picked up by an **Orchestrator agent (`Gemini Neon (High)` planner + `Gemini Helium (High)` executor)**. Scope every actionable issue to **one Orchestrator session / one coherent PR** (`S` or `M`), never an open-ended epic (`L`). Write crisp, high-signal issue bodies that give the planner everything it needs—problem or request, rough size, diagnostics and screenshots, affected files/roadmap IDs, acceptance criteria, and whether the issue is code work vs `plan-update`—without micromanaging low-level tool steps.
+
+**Sizing rubric:**
+- **`S` (small):** localized bug fix, copy/content fix, single-component UX tweak, or focused doc/`plan-update` (~1–3 files, single clear verification check).
+- **`M` (medium):** one coherent feature, multi-file fix, RFC, or cross-doc `plan-update` within one primary subsystem that fits cleanly in one PR and one CI pass.
+- **`L` (too large — do not file as one issue):** bundled unrelated requests, multi-subsystem changes (e.g., new interactive block RFC + implementation + curriculum, or audio engine + UI + persistence), or sweeping multi-screen/multi-unit overhauls. Split into independently verifiable `S`/`M` issues—or route as a single `plan-update` if it expands multi-session roadmap scope.
 
 ## workflow
 
@@ -32,9 +37,10 @@ Any individual actionable issue produced by triage will be picked up by an **Orc
      - `blocked` — waiting on an open `dep-request` PR.
      - `dep-request` — dependency allowlist request PR.
    - Keep `idea` legacy-compatible when encountered on older issues, but label new feature requests with `feature`.
-   - Search both open and closed GitHub Issues for `feedback.id` (`fb-...`) so retries never re-file already-triaged items. Check existing open issues for matching problems and merge duplicates onto the existing issue with a comment linking the new feedback ID, kind, source, diagnostics, and screenshot.
-4. **Compare each distinct new item against `roadmap/plan.yaml` (3-way classification):**
-   - Classify the item's kind/domain (`bug`, `feature`, `widget-ux`, or `content`) first, then route it into exactly one bucket:
+   - Search both open and closed GitHub Issues for `feedback.id` (`fb-...`) so retries never re-file already-triaged items. Check existing open issues for matching problems and merge duplicates onto the existing issue with a comment linking the new feedback ID, kind, source, diagnostics, and screenshot. When a bundled or split feedback item partially matches an existing open issue, merge only the matching piece onto that issue via comment and file new issues for the remaining distinct pieces.
+4. **Decompose bundled items, then compare each against `roadmap/plan.yaml` (3-way classification):**
+   - If a single feedback submission bundles multiple distinct problems or requests, split it into separate candidate items **before** classifying so each piece routes independently (for example, one `covered-by-roadmap`, one `plan-update`, and one net-new `bug`/`feature`).
+   - Classify each distinct item's kind/domain (`bug`, `feature`, `widget-ux`, or `content`) first, then route it into exactly one bucket:
      1. **Already covered by planned future work in `roadmap/plan.yaml`:**
         - Still create the GitHub Issue (with feedback ID, kind, source, diagnostics, and screenshots) labeled with its kind/domain label (`bug`, `feature`, `widget-ux`, or `content`) **plus `covered-by-roadmap`**.
         - Cite the exact `roadmap/plan.yaml` item ID, phase, and `sessionId` that handles it.
@@ -48,7 +54,10 @@ Any individual actionable issue produced by triage will be picked up by an **Orc
         - State clearly which roadmap items and docs need updating and what should change.
         - Open `plan-update` issues carry high priority before the next roadmap session; pair with `needs-you` (one question, worked example, recommended answer) whenever an owner trade-off decision is required.
      3. **Net-new actionable work (bug, UX fix, content fix, or standalone feature independent of future roadmap work):**
-        - Open an actionable GitHub Issue labeled with its primary domain/kind label (`bug`, `widget-ux`, `content`, or `feature`), or `needs-you` if ambiguous/requiring an owner preference.
+        - Estimate rough size (`S` / `M` / `L`) for each distinct item:
+          - **`S` or `M`:** open one actionable GitHub Issue labeled with its primary domain/kind label (`bug`, `widget-ux`, `content`, or `feature`), or `needs-you` if ambiguous/requiring an owner preference.
+          - **`L`:** first check whether it actually represents multi-session roadmap scope; if so, route to bucket 2 as a `plan-update` rather than spawning unscheduled implementation tickets. Otherwise split it along natural, independently verifiable PR boundaries so each merged PR leaves `main` green (for example, RFC/contract → implementation → curriculum/content, or independent vertical slices).
+          - If an `L` or ambiguous request hinges on an owner decision before knowing how to split, file a single `needs-you` issue instead of speculative child issues.
         - For `needs-you` issues, include **one question**, a **worked example**, and a **recommended answer**.
 5. **Archive to `processed/` on `feedback` first (so screenshot URLs are live before GitHub fetches them):**
    - Use an isolated temporary worktree so `main` stays untouched:
@@ -66,7 +75,11 @@ Any individual actionable issue produced by triage will be picked up by an **Orc
    - Include `kind` (`bug` | `feature`), `source` (`flag_button` | `share_target` | `settings`), tags, and user note.
    - Include diagnostics from `feedback.json` (app version, route, lesson/step ID, `itemContentHash`, attempts, viewport, DPR, safe-area insets).
    - Link attached screenshots from `processed/` using `https://github.com/FiniteZombie/learn-hub/blob/feedback/processed/<date>-<id>/<filename>?raw=true`.
-   - State the issue type (**code fix / feature** vs **`plan-update`** vs **`covered-by-roadmap`**), likely affected files and/or roadmap IDs, and concrete acceptance criteria tailored for an **Orchestrator (`Gemini Neon (High)` + `Gemini Helium (High)`)** agent.
+   - State the issue type (**code fix / feature** vs **`plan-update`** vs **`covered-by-roadmap`**), **rough size estimate** (`Size: S` or `Size: M`) with a one-line scope rationale, likely affected files and/or roadmap IDs, and concrete acceptance criteria tailored for an **Orchestrator (`Gemini Neon (High)` + `Gemini Helium (High)`)** agent.
+   - **When splitting a feedback item into multiple issues:**
+     - Include the originating `feedback.id` on **every** split issue so retry deduplication and `changes/<slug>.yaml` `feedbackIds` stay intact.
+     - Create prerequisite issues first so dependent issues can state `Depends on #<N>` (or `Independent — safe to run in parallel`) and list sibling issues (`Split from feedback <id>: #...`).
+     - Do **not** use the `blocked` label for issue-to-issue sequencing — `blocked` is reserved strictly for open `dep-request` PRs managed in step 7.
    - For `covered-by-roadmap` items, run the immediate `gh issue close` command from step 4 right after creating the issue.
 7. **Maintain `blocked` issues (`dep-request` follow-up):**
    - Check open issues labeled `blocked` that link a `dep-request` PR (`gh pr view <PR> -R FiniteZombie/learn-hub --json state,mergedAt`).
