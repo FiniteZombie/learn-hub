@@ -19,11 +19,11 @@ A personal, offline-first, Duolingo-style learning app for one user on an Androi
 - **Content and app always match.** One deploy carries one version of both, so content updates arrive as app updates.
 
 ### Target device: Pixel 11 Pro, portrait only
-- **Size:** 410×914 CSS px at DPR 3.125 at default display size (figure from a web lookup; feedback items report the real numbers). Raising Android's display-size setting shrinks the CSS width, so every layout must also work at 360 px wide.
-- **Portrait lock and safe areas:** the manifest sets `"orientation": "portrait"`. The viewport uses `width=device-width, initial-scale=1, viewport-fit=cover`, layouts pad with `env(safe-area-inset-*)` (camera cutout at the top, gesture bar at the bottom) and use `100dvh`, never `100vh`.
+- **Size:** 411×816 CSS px at DPR 2.625 in the installed standalone WebAPK under Android's default 1080p High-resolution display mode (after non-overlapping status and gesture navigation bars; `safeAreaInsets` report `0`). Raising Android's display-size setting shrinks the CSS width, so every layout must also work at 360×800 px with zero horizontal or vertical overflow.
+- **Portrait lock and safe areas:** the manifest sets `"orientation": "portrait"`. The viewport uses `width=device-width, initial-scale=1, viewport-fit=cover`, layouts pad with `env(safe-area-inset-*)` and use `100dvh`, never `100vh`.
 - **Thumb reach:** primary actions (check, continue, play) sit in the bottom third. Instructions and read-only views go at the top.
 - **Touch targets:** at least 48 px.
-- **Playwright projects:** `pixel-11-pro` (410×914, `deviceScaleFactor: 3.125`, `isMobile`, `hasTouch`) is the default for smoke tests and agent screenshots. A `narrow-360` project checks for horizontal overflow.
+- **Playwright projects:** `pixel-11-pro` (411×816, `deviceScaleFactor: 2.625`, `isMobile`, `hasTouch`) is the default for smoke/e2e tests and agent screenshots. A `narrow-360` (360×800) project checks for horizontal and vertical overflow. Protected baseline invariants live in `tests/smoke/` (`CODEOWNERS`), while agent-authored feature and block specs live in `tests/e2e/`.
 
 ## 3. Repo layout
 
@@ -172,7 +172,7 @@ Each item auto-attaches the app version, route, last lesson/step ID, per-item at
 - **Status in the app:** each sent item shows as *sent*, then *shipped in vN* once a "what's new" entry lists its ID.
 
 ### What's new
-- Every PR adds `changes/<slug>.yaml` with `summary` and `feedbackIds`. The build compiles these into `whats-new.json`.
+- Every PR adds `changes/<slug>.yaml` with `date`, lowercase `summary`, `feedbackIds`, and optional `placeholders`. The build compiles these into `whats-new.json` and derives the build's `appVersion` from `package.json` `major.minor` plus the compiled change count so every deploy surfaces unread changes.
 - The update prompt and the first launch after an update show the new entries, e.g. "you asked for bigger cells → done", so the owner knows what to try.
 
 ## 9. Agent workflow and merge policy
@@ -213,13 +213,13 @@ The owner's global prefs don't reach Remote Agents, so `AGENTS.md` and `.agents/
   - its license;
   - the dependency-free alternative and its cost.
 
-  CODEOWNERS requests the owner's review, which triggers a phone notification. Approving merges it (auto-merge); closing it denies it. Closed `dep-request` PRs are the record of denials, and agents search them before asking again.
+  CODEOWNERS requires owner review on `.github/dependency-allowlist.json`. Because Remote Agents authenticate as `@FiniteZombie` via GitHub OAuth (and GitHub disables self-review requests/approvals on self-authored PRs), the agent `@FiniteZombie`-mentions the owner in the PR body to trigger a notification; merging via admin bypass approves it, and closing it denies it. Closed `dep-request` PRs are the record of denials, and agents search them before asking again.
 - **Ask at design time, not build time:**
   - Every RFC has a required `Dependencies` section ("none" is a valid answer).
   - The agent that approves an RFC opens its `dep-request` PRs immediately and labels the implementation issue `blocked`, linking them.
   - When curriculum-architect plans a new course, it writes all that course's RFCs up front, so the course's dependency requests arrive together.
 - **A need found mid-build:** the agent stops that work, opens the request PR, labels the issue `blocked` and picks up other work. CI's allowlist check catches any agent that forgets.
-- **Unblocking:** the daily triage run reopens `blocked` issues whose request merged. On a denial, the agent builds the feature without the dependency if feasible; otherwise it closes the issue with a note.
+- **Unblocking:** the daily triage run removes `blocked` from open issues whose request merged. On a denial, the agent builds the feature without the dependency if feasible; otherwise it closes the issue with a note.
 
 ### Where work runs
 - **Remote Agents**, triggered from the phone or on a schedule: triage, curriculum, and app updates (blocks, fixes, UX changes) that can be checked in CI.
@@ -234,7 +234,7 @@ The owner's global prefs don't reach Remote Agents, so `AGENTS.md` and `.agents/
   - the app boots offline from the service worker;
   - a lesson plays to completion;
   - the feedback form submits to a mocked GitHub API.
-- **CODEOWNERS** assigns `tests/smoke/**`, `.github/**` and `CODEOWNERS` itself to the owner, with code-owner review required. PRs touching these wait for the owner; nothing else does.
+- **CODEOWNERS** assigns `tests/smoke/**`, `playwright.config.ts`, `.github/**` and `CODEOWNERS` itself to the owner, with code-owner review required. PRs touching these wait for the owner; nothing else does.
 - **Rollback:** `deploy-pages.yml` tags each successful deploy. `rollback.yml` (`workflow_dispatch`, runnable from the GitHub phone app) redeploys the previous tag. The owner then reports the breakage through feedback, which still works on the rolled-back build.
 
 ## 10. Roadmap

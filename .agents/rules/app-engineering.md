@@ -4,7 +4,7 @@ Applies to `src/app/`, `src/blocks/`, `src/audio/`, `src/engine/`, `src/db/`, `s
 
 ## portrait-first mobile ergonomics
 
-- **Target device:** Pixel 11 Pro portrait (410×914 CSS px, DPR 3.125). Every layout must also fit at **360 px wide** with zero horizontal overflow.
+- **Target device:** Pixel 11 Pro portrait (411×816 CSS px standalone WebAPK, DPR 2.625). Every layout must also fit at **360×800 px** with zero horizontal or vertical overflow.
 - **Viewport & safe areas:** use `100dvh` (never `100vh`), `viewport-fit=cover`, and pad layouts with `env(safe-area-inset-*)`. Portrait lock via manifest `"orientation": "portrait"`.
 - **Thumb reach:** primary actions (`check`, `continue`, `play`) sit in the bottom third. Instructions and read-only previews sit at the top.
 - **Touch targets:** minimum `48×48` CSS px.
@@ -22,7 +22,7 @@ Applies to `src/app/`, `src/blocks/`, `src/audio/`, `src/engine/`, `src/db/`, `s
 - Every interactive block emits the uniform result `{ passed, attempts, diagnosticTag? }`.
 - Wrong answers reveal the answer after 3 tries and count as failed.
 - Add or update a `#/dev/playground` fixture with throwaway data for every new or modified block.
-- Verify mobile layout with Playwright screenshots at `pixel-11-pro` (410×914) and `narrow-360` (360 px wide).
+- Verify mobile layout with Playwright screenshots at `pixel-11-pro` (411×816) and `narrow-360` (360×800). Place new feature/block Playwright specs under `tests/e2e/` (`tests/smoke/` is protected by `CODEOWNERS`).
 
 ## audio engine (v1)
 
