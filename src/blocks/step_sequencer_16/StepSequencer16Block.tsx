@@ -113,11 +113,17 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
 
   const transportModeRef = useRef<TransportMode>('stopped');
   transportModeRef.current = transportMode;
+  const transportReqRef = useRef(0);
 
   const longPressTimerRef = useRef<number | null>(null);
   const pointerStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const longPressTriggeredRef = useRef(false);
   const suppressNextClickRef = useRef(false);
+
+  const dismissPopover = (): void => {
+    suppressNextClickRef.current = false;
+    setPopover(null);
+  };
 
   const terminal = state.phase === 'passed' || state.phase === 'revealed';
   const isFocusedLocked = lockedSet.has(focusedTrack);
@@ -152,6 +158,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
       },
     });
     return () => {
+      transportReqRef.current += 1;
       clearLongPressTimer();
       detach();
       stopPatternAudio();
@@ -162,7 +169,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
     if (!popover) return;
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
-        setPopover(null);
+        dismissPopover();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -172,6 +179,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
   }, [popover]);
 
   const handleToggleTransport = async (mode: 'target' | 'mine'): Promise<void> => {
+    const reqId = (transportReqRef.current += 1);
     if (transportModeRef.current === mode) {
       stopPatternAudio();
       setTransportMode('stopped');
@@ -200,13 +208,13 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
       kit: props.kit,
       loop: true,
       onStop: (reason) => {
-        if (reason !== 'replaced') {
+        if (reason !== 'replaced' && transportReqRef.current === reqId) {
           setTransportMode('stopped');
         }
       },
     });
 
-    if (!started) {
+    if (!started && transportReqRef.current === reqId) {
       setTransportMode('stopped');
     }
   };
@@ -249,6 +257,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
     stepIndex: number,
     event: React.PointerEvent<HTMLButtonElement>,
   ): void => {
+    suppressNextClickRef.current = false;
     if (terminal || isFocusedLocked || !velocityEnabled) return;
     clearLongPressTimer();
     longPressTriggeredRef.current = false;
@@ -299,12 +308,13 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
   const handleVelocityPick = (token: DrumVelocityChar): void => {
     if (!popover) return;
     applyCellEdit(popover.stepIndex, token);
-    setPopover(null);
+    dismissPopover();
   };
 
   const handlePrimaryCta = (): void => {
-    setPopover(null);
+    dismissPopover();
     if (terminal) {
+      transportReqRef.current += 1;
       stopPatternAudio();
       setTransportMode('stopped');
       onComplete(sequencerToBlockResult(state));
@@ -315,6 +325,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
       const next = submitSequencerAttempt(prev, props, judge, focusedTrack);
       liveTracksRef.current = next.userTracks;
       if (next.phase === 'revealed' && transportModeRef.current === 'mine') {
+        transportReqRef.current += 1;
         stopPatternAudio();
         setTransportMode('stopped');
       }
@@ -444,7 +455,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
               data-testid={`seq-track-tab-${track}`}
               className={`seq-track-tab${isActive ? ' is-active' : ''}${isLocked ? ' is-locked' : ''}`}
               onClick={() => {
-                setPopover(null);
+                dismissPopover();
                 setFocusedTrack(track);
               }}
               onContextMenu={(e) => e.preventDefault()}
@@ -571,7 +582,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
               data-testid="seq-hint-btn"
               className="seq-transport-btn seq-hint-btn"
               onClick={() => {
-                setPopover(null);
+                dismissPopover();
                 setHintOpen((open) => !open);
               }}
             >
@@ -683,7 +694,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
           <div
             className="seq-popover-backdrop"
             aria-hidden="true"
-            onPointerDown={() => setPopover(null)}
+            onPointerDown={dismissPopover}
           />
           <div
             role="menu"
