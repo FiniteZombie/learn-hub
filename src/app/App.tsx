@@ -443,7 +443,7 @@ export function App() {
       {route.name === 'home' || route.name === 'feedback-share' ? (
         <main className="screen screen-with-nav" data-testid="home-screen">
           <header className="app-header">
-            <h1 className="app-title">learn-hub</h1>
+            <h1 className="app-title">ready to drum</h1>
             <span className="badge">{`v${WHATS_NEW.appVersion}`}</span>
           </header>
 
