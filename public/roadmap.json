@@ -337,6 +337,9 @@
         "roadmap/plan.yaml",
         "public/roadmap.html",
         ".agents/skills/feedback-triage/SKILL.md"
+      ],
+      "prNumbers": [
+        12
       ]
     },
     {
@@ -712,7 +715,7 @@
       "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
       "model": "Gemini Neon (High)",
       "command": "/run-workflow",
-      "prompt": "/run-workflow Save a reusable dynamic workflow script at `scripts/workflows/author-unit.py` (accepting `Args` `{\"course\": \"drum-sequencing\", \"unit\": 1}`) and run it now to ship Drum Sequencing Unit 1:\n\n1. Phase `plan-unit`: One agent reads `curricula/<course>/blueprint.md`, `curricula/<course>/research/*`, `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`, and `src/contract/`, updates `curricula/<course>/course.yaml` and `curricula/ids.ledger.json` for the target unit (retiring Phase 0's `placeholder-loop` and `pulse-check` under `retired` and removing their placeholder YAML files when shipping Unit 1), and returns the exact list of lessons and concept review pools to author with a self-contained brief for each.\n2. Phase `author-yamls`: Use `parallel()` to run one fresh agent per lesson YAML and one fresh agent per concept pool YAML (using single-file validation `node scripts/compile-curriculum.ts --check-file <path>` rather than whole-course `compile-curriculum`, and returning `{ \"path\": ..., \"content\": ... }` via `finish`), then write all returned files into the main workspace.\n3. Phase `blind-pedagogy-qa`: Run `npm run compile-curriculum` on the combined workspace, then use `with_budget(lambda: parallel(...), max_agents=30, max_seconds=900)` (with `model=\"flash\"`) to have independent blind critic agents audit each lesson and pool against `PEDAGOGY_PLAYBOOK.md` and `research/*` (checking sound-before-symbol pacing, musical realism of drum patterns, distractor quality, variation ranges, and zero spoilers/contradictions), returning `{ \"path\": ..., \"passed\": bool, \"defects\": [...] }`. For any file with defects, run a targeted fixer agent and re-run `npm run compile-curriculum` until 100% pass.\n4. Phase `ship-pr`: One final agent runs full CI checks (`typecheck`, unit tests, compiler, Playwright smoke tests), writes `changes/<course>-unit-<unit>.yaml`, creates a branch, pushes, opens a PR to `main`, and enables `gh pr merge --auto --squash`.\n",
+      "prompt": "/run-workflow Save a reusable dynamic workflow script at `scripts/workflows/author-unit.py` (accepting `Args` `{\"course\": \"drum-sequencing\", \"unit\": 1}`) and run it now to ship Drum Sequencing Unit 1:\n\n0. Pre-session gate: First run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open`. If any open `plan-update` issues affect this session or Unit 1, stop and report them before authoring anything.\n1. Phase `plan-unit`: One agent reads `curricula/<course>/blueprint.md`, `curricula/<course>/research/*`, `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`, and `src/contract/`, updates `curricula/<course>/course.yaml` and `curricula/ids.ledger.json` for the target unit (retiring Phase 0's `placeholder-loop` and `pulse-check` under `retired` and removing their placeholder YAML files when shipping Unit 1), and returns the exact list of lessons and concept review pools to author with a self-contained brief for each.\n2. Phase `author-yamls`: Use `parallel()` to run one fresh agent per lesson YAML and one fresh agent per concept pool YAML (using single-file validation `node scripts/compile-curriculum.ts --check-file <path>` rather than whole-course `compile-curriculum`, and returning `{ \"path\": ..., \"content\": ... }` via `finish`), then write all returned files into the main workspace.\n3. Phase `blind-pedagogy-qa`: Run `npm run compile-curriculum` on the combined workspace, then use `with_budget(lambda: parallel(...), max_agents=30, max_seconds=900)` (with `model=\"flash\"`) to have independent blind critic agents audit each lesson and pool against `PEDAGOGY_PLAYBOOK.md` and `research/*` (checking sound-before-symbol pacing, musical realism of drum patterns, distractor quality, variation ranges, and zero spoilers/contradictions), returning `{ \"path\": ..., \"passed\": bool, \"defects\": [...] }`. For any file with defects, run a targeted fixer agent and re-run `npm run compile-curriculum` until 100% pass.\n4. Phase `ship-pr`: One final agent runs full CI checks (`typecheck`, unit tests, compiler, Playwright smoke tests), writes `changes/<course>-unit-<unit>.yaml`, updates `roadmap/plan.yaml` (mark `session-8` and its covered `roadmapItems` `done`, record its PR number once created or leave for final bookkeeping, and advance `nextSessionId` if another session exists), runs `npm run compile-roadmap` (committing `roadmap/plan.yaml` + `public/roadmap.json`), creates a branch, pushes, opens a PR to `main`, and enables `gh pr merge --auto --squash`.\n",
       "ownerNextSteps": [
         "open the WebAPK on your Pixel, accept the update prompt, and start daily practice on Unit 1."
       ],
@@ -733,6 +736,15 @@
       ]
     },
     {
+      "id": "apply-plan-updates",
+      "title": "apply pending plan-update issues",
+      "description": "apply open actionable plan-update issues in one zero-app-code PR before starting the next roadmap session.",
+      "where": "antigravity mobile -> remote -> learn-hub",
+      "model": "Orchestrator (Gemini Neon High + Gemini Helium High)",
+      "prompt": "Check open `plan-update` issues first via `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open`.\nSkip any issue also labeled `needs-you` until the owner answers it. Apply all actionable `plan-update` issues together across `roadmap/plan.yaml` and affected docs/blueprints/RFCs/session prompts with zero app code, run `npm run compile-roadmap` (commit `roadmap/plan.yaml` + `public/roadmap.json`), and add `changes/<slug>.yaml`.\nRun `npm run check`, open a PR to `main` closing the applied issue numbers, enable `gh pr merge --auto --squash --delete-branch`, and state any change to the owner's next step.\n",
+      "bullets": []
+    },
+    {
       "id": "quick-fix-single-issue",
       "title": "fix one issue right now (mobile / web)",
       "description": "dispatch a quick single-issue fix from your couch.",
@@ -748,7 +760,7 @@
       "where": "antigravity mobile -> remote -> learn-hub",
       "model": "Gemini Carbon (High) + Gemini Helium (High) workers",
       "command": "/swarm",
-      "prompt": "/swarm Triage any items in origin/feedback inbox/ first, then assign one worker per open unblocked GitHub issue (skipping needs-you and blocked), verify CI + Playwright with @verifier, and open auto-merge PRs.",
+      "prompt": "/swarm Triage any items in origin/feedback inbox/ first, then assign one worker per open unblocked GitHub issue (skipping needs-you, blocked, and plan-update), verify CI + Playwright with @verifier, and open auto-merge PRs.",
       "bullets": []
     },
     {
@@ -758,18 +770,19 @@
       "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
       "model": "Gemini Neon (High)",
       "command": "/run-workflow",
-      "prompt": "/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 2}`.",
+      "prompt": "First run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues affect this unit.\n/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 2}`.\nIn the final PR step, update `roadmap/plan.yaml` (mark completed unit item `done` and advance `nextSessionId` if applicable), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
       "bullets": []
     },
     {
       "id": "phase-4-music-theory",
       "title": "phase 4: music theory unit 1 (or any future course)",
-      "description": "reuse the exact four-session pipeline, changing only the course name.",
+      "description": "reuse the exact four-session pipeline, changing only the course name. Check open plan-update issues before each step and update roadmap/plan.yaml + public/roadmap.json in each completing PR.",
       "bullets": [
-        "1. research (/swarm, session 4 style): populate curricula/music-theory/research/* and fold general rules into PEDAGOGY_PLAYBOOK.md.",
-        "2. blueprint + all RFCs up front (/swarm, session 5 style): write blueprint.md and every new block RFC (e.g. piano_voicing_2oct, staff notation) together; any dep-request PR (like VexFlow vs hand-drawn SVG) notifies @FiniteZombie immediately.",
-        "3. implement approved RFC blocks (/boost for intricate audio/canvas widgets, /swarm for multiple independent blocks).",
-        "4. author unit 1 (/run-workflow): run scripts/workflows/author-unit.py with {\"course\": \"music-theory\", \"unit\": 1}."
+        "0. gate before every step: run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues apply.",
+        "1. research (/swarm, session 4 style): populate curricula/music-theory/research/* and fold general rules into PEDAGOGY_PLAYBOOK.md; mark item done + compile-roadmap.",
+        "2. blueprint + all RFCs up front (/swarm, session 5 style): write blueprint.md and every new block RFC (e.g. piano_voicing_2oct, staff notation) together; any dep-request PR (like VexFlow vs hand-drawn SVG) notifies @FiniteZombie immediately; mark item done + compile-roadmap.",
+        "3. implement approved RFC blocks (/boost for intricate audio/canvas widgets, /swarm for multiple independent blocks); mark items done + compile-roadmap.",
+        "4. author unit 1 (/run-workflow): run scripts/workflows/author-unit.py with {\"course\": \"music-theory\", \"unit\": 1}; mark item done, advance nextSessionId if applicable, and commit roadmap/plan.yaml + public/roadmap.json."
       ]
     }
   ]

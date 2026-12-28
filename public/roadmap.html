@@ -101,6 +101,13 @@
         color: var(--muted);
       }
 
+      .topbar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
       .link-btn {
         display: inline-flex;
         align-items: center;
@@ -211,6 +218,97 @@
       .meta-chip strong {
         color: var(--muted);
         font-weight: 600;
+      }
+
+      .plan-updates-banner {
+        border: 2px solid var(--warn);
+        background-color: var(--warn-bg);
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .plan-updates-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .plan-updates-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--warn);
+        text-transform: lowercase;
+      }
+
+      .plan-updates-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .plan-update-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--warn);
+        background-color: var(--bg);
+      }
+
+      .plan-update-link {
+        color: var(--text);
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-decoration: underline;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        min-width: 0;
+        flex: 1 1 200px;
+      }
+
+      .plan-update-link:hover {
+        color: var(--warn);
+      }
+
+      .badge-warn {
+        border: 1px solid var(--warn);
+        background-color: var(--warn-bg);
+        color: var(--warn);
+      }
+
+      .btn-warn {
+        background-color: var(--surface-elevated);
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+
+      .needs-you-banner {
+        border: 1px dashed var(--warn);
+        background-color: var(--bg);
+        border-radius: 14px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .needs-you-title {
+        margin: 0;
+        font-size: 0.88rem;
+        font-weight: 800;
+        color: var(--warn);
+        text-transform: lowercase;
       }
 
       .next-banner {
@@ -832,7 +930,10 @@
           <h1 class="page-title">learn-hub roadmap</h1>
           <p class="page-meta" id="meta-line">loading ./roadmap.json…</p>
         </div>
-        <a class="link-btn" href="./">← back to app</a>
+        <div class="topbar-actions">
+          <button type="button" class="link-btn" id="refresh-btn" data-refresh-all>↻ refresh</button>
+          <a class="link-btn" href="./">← back to app</a>
+        </div>
       </header>
 
       <div id="app"></div>
@@ -846,6 +947,8 @@
     <script>
       (function () {
         const CHECKLIST_STORAGE_KEY = 'learn-hub-roadmap-setup-checks-v1';
+        const GITHUB_ISSUES_URL =
+          'https://api.github.com/repos/FiniteZombie/learn-hub/issues?state=open&per_page=50';
 
         const STATUS_META = {
           done: { icon: '✓', label: 'done' },
@@ -862,6 +965,8 @@
           itemFilter: 'all',
           copiedKey: null,
           setupChecks: loadSetupChecks(),
+          planUpdates: [],
+          standaloneNeedsYou: [],
           error: null,
         };
 
@@ -969,6 +1074,157 @@
           );
         }
 
+        function getLabelNames(issue) {
+          if (!issue || !Array.isArray(issue.labels)) return [];
+          return issue.labels
+            .map(function (label) {
+              if (typeof label === 'string') return label;
+              return label && typeof label.name === 'string' ? label.name : '';
+            })
+            .filter(Boolean);
+        }
+
+        function safeExternalUrl(url) {
+          if (typeof url !== 'string') return '#';
+          return url.startsWith('https://') || url.startsWith('http://') ? url : '#';
+        }
+
+        function buildPlanUpdatesPrompt(planUpdates) {
+          const actionable = planUpdates.filter(function (issue) {
+            return !issue.needsYou;
+          });
+          if (actionable.length === 0) {
+            const waitingList = planUpdates
+              .map(function (issue) {
+                return '#' + issue.number;
+              })
+              .join(', ');
+            return (
+              'All pending plan-update issues (' +
+              waitingList +
+              ') are currently labeled needs-you and require owner answers before applying updates.'
+            );
+          }
+          const issueRefs = actionable
+            .map(function (issue) {
+              return '#' + issue.number;
+            })
+            .join(', ');
+          const waiting = planUpdates.filter(function (issue) {
+            return issue.needsYou;
+          });
+          const waitingNote =
+            waiting.length > 0
+              ? ' Skip ' +
+                waiting
+                  .map(function (issue) {
+                    return '#' + issue.number;
+                  })
+                  .join(', ') +
+                ' until the owner answers the needs-you question.'
+              : '';
+          return (
+            'Apply pending plan-update GitHub issue(s) ' +
+            issueRefs +
+            ' in one zero-app-code PR before starting the next roadmap session.' +
+            waitingNote +
+            ' Update roadmap/plan.yaml and all affected docs/blueprints/RFCs/session prompts together, run npm run compile-roadmap (commit roadmap/plan.yaml + public/roadmap.json), add changes/<slug>.yaml, run npm run check, open a PR to main closing ' +
+            issueRefs +
+            ', enable gh pr merge --auto --squash --delete-branch, and state any change to the owner next step.'
+          );
+        }
+
+        function renderPlanUpdatesBanner() {
+          const planUpdates = state.planUpdates;
+          if (!Array.isArray(planUpdates) || planUpdates.length === 0) return '';
+
+          const count = planUpdates.length;
+          const noun = count === 1 ? 'plan update' : 'plan updates';
+          const actionableCount = planUpdates.filter(function (issue) {
+            return !issue.needsYou;
+          }).length;
+          const copied = state.copiedKey === 'plan-updates';
+          const copyLabel = copied
+            ? '✓ copied'
+            : actionableCount > 0
+              ? 'copy plan-update prompt'
+              : 'copy waiting note';
+
+          const itemsHtml = planUpdates
+            .map(function (issue) {
+              return (
+                '<li class="plan-update-row">' +
+                '  <a class="plan-update-link" href="' +
+                esc(issue.url) +
+                '" target="_blank" rel="noopener noreferrer">#' +
+                esc(issue.number) +
+                ' — ' +
+                esc(issue.title) +
+                '</a>' +
+                (issue.needsYou ? '<span class="badge badge-warn">! needs-you</span>' : '') +
+                '</li>'
+              );
+            })
+            .join('');
+
+          return (
+            '<section class="plan-updates-banner" data-testid="roadmap-plan-updates-banner" aria-label="pending plan updates">' +
+            '  <div class="plan-updates-header">' +
+            '    <h2 class="plan-updates-title">! ' +
+            esc(count) +
+            ' ' +
+            noun +
+            ' pending — apply before next session</h2>' +
+            '    <button type="button" class="btn ' +
+            (copied ? 'btn-copied' : 'btn-warn') +
+            '" data-testid="copy-plan-updates-prompt" data-copy-plan-updates>' +
+            copyLabel +
+            '</button>' +
+            '  </div>' +
+            '  <ul class="plan-updates-list">' +
+            itemsHtml +
+            '  </ul>' +
+            '</section>'
+          );
+        }
+
+        function renderStandaloneNeedsYou() {
+          const items = state.standaloneNeedsYou;
+          if (!Array.isArray(items) || items.length === 0) return '';
+
+          const count = items.length;
+          const noun = count === 1 ? 'issue' : 'issues';
+          const listHtml = items
+            .map(function (issue) {
+              return (
+                '<li class="plan-update-row">' +
+                '  <a class="plan-update-link" href="' +
+                esc(issue.url) +
+                '" target="_blank" rel="noopener noreferrer">#' +
+                esc(issue.number) +
+                ' — ' +
+                esc(issue.title) +
+                '</a>' +
+                '  <span class="badge badge-warn">! needs-you</span>' +
+                '</li>'
+              );
+            })
+            .join('');
+
+          return (
+            '<section class="needs-you-banner" data-testid="roadmap-needs-you-banner" aria-label="needs-you issues">' +
+            '  <h2 class="needs-you-title">! ' +
+            esc(count) +
+            ' needs-you ' +
+            noun +
+            ' waiting for owner input</h2>' +
+            '  <ul class="plan-updates-list">' +
+            listHtml +
+            '  </ul>' +
+            '</section>'
+          );
+        }
+
         function renderSummaryAndBanner(plan) {
           const totalSessions = plan.sessions.length;
           const doneSessions = plan.sessions.filter(function (s) {
@@ -1014,6 +1270,7 @@
             '    <span class="meta-chip"><strong>default agent:</strong> ' + esc(plan.defaultExecutionAgent) + '</span>' +
             '  </div>' +
             '</section>' +
+            renderPlanUpdatesBanner() +
             (nextSession
               ? '<section class="next-banner" aria-label="next session">' +
                 '  <div class="next-banner-body">' +
@@ -1032,7 +1289,8 @@
                   : '') +
                 '  </div>' +
                 '</section>'
-              : '')
+              : '') +
+            renderStandaloneNeedsYou()
           );
         }
 
@@ -1386,6 +1644,13 @@
               if (entry && entry.prompt) copyText(entry.prompt, key);
             });
           });
+          app.querySelectorAll('[data-copy-plan-updates]').forEach(function (el) {
+            el.addEventListener('click', function () {
+              if (state.planUpdates.length > 0) {
+                copyText(buildPlanUpdatesPrompt(state.planUpdates), 'plan-updates');
+              }
+            });
+          });
           app.querySelectorAll('[data-check-key]').forEach(function (el) {
             el.addEventListener('change', function () {
               const key = el.getAttribute('data-check-key');
@@ -1442,9 +1707,55 @@
           bindEvents();
         }
 
+        function loadOpenIssues() {
+          if (typeof window.fetch !== 'function') return;
+          fetch(GITHUB_ISSUES_URL, { cache: 'no-store' })
+            .then(function (res) {
+              if (!res.ok) return null;
+              return res.json();
+            })
+            .then(function (data) {
+              if (!Array.isArray(data)) {
+                state.planUpdates = [];
+                state.standaloneNeedsYou = [];
+                render();
+                return;
+              }
+              const planUpdates = [];
+              const standaloneNeedsYou = [];
+              data.forEach(function (item) {
+                if (!item || item.pull_request || typeof item.number !== 'number') return;
+                const labels = getLabelNames(item);
+                const hasPlanUpdate = labels.includes('plan-update');
+                const hasNeedsYou = labels.includes('needs-you');
+                const entry = {
+                  number: item.number,
+                  title: String(item.title || 'untitled issue'),
+                  url: safeExternalUrl(item.html_url),
+                  needsYou: hasNeedsYou,
+                };
+                if (hasPlanUpdate) {
+                  planUpdates.push(entry);
+                } else if (hasNeedsYou) {
+                  standaloneNeedsYou.push(entry);
+                }
+              });
+              state.planUpdates = planUpdates;
+              state.standaloneNeedsYou = standaloneNeedsYou;
+              render();
+            })
+            .catch(function () {
+              // Silent fallback keeps offline roadmap viewing clean.
+              state.planUpdates = [];
+              state.standaloneNeedsYou = [];
+              render();
+            });
+        }
+
         function loadPlan() {
           state.error = null;
           render();
+          loadOpenIssues();
           fetch('./roadmap.json', { cache: 'no-store' })
             .then(function (res) {
               if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + res.statusText);
@@ -1462,6 +1773,11 @@
               state.error = err instanceof Error ? err.message : String(err);
               render();
             });
+        }
+
+        const refreshBtn = document.getElementById('refresh-btn');
+        if (refreshBtn) {
+          refreshBtn.addEventListener('click', loadPlan);
         }
 
         loadPlan();

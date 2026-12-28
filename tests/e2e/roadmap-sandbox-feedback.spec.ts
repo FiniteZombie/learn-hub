@@ -226,8 +226,18 @@ test('nav-sandbox opens 7-voice sandbox with presets, steps, 2-bar toggle, bpm/t
 test('roadmap.html loads roadmap.json, selects session-8 next, and switches tabs without overflow', async ({
   page,
 }) => {
+  await page.route('https://api.github.com/repos/FiniteZombie/learn-hub/issues*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '[]',
+    });
+  });
+
   await page.goto('/roadmap.html', { waitUntil: 'networkidle' });
 
+  await expect(page.getByTestId('roadmap-plan-updates-banner')).toHaveCount(0);
+  await expect(page.getByTestId('roadmap-needs-you-banner')).toHaveCount(0);
   await expect(page.locator('.detail-title')).toContainText(/session 8/i);
   await expect(page.locator('.detail-card')).toContainText(/next/i);
   await expect(page.locator('.detail-card')).toContainText(/where/i);
@@ -249,6 +259,82 @@ test('roadmap.html loads roadmap.json, selects session-8 next, and switches tabs
   await page.locator('[data-tab="setup"]').click();
   await expect(page.locator('[data-tab="setup"]')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('body')).toContainText(/operating rules/i);
+  await assertNoHorizontalOverflow(page);
+  await assertButtonsMeetTouchTarget(page);
+});
+
+test('roadmap.html displays plan-update warning banner above next-up when open issues exist', async ({
+  page,
+}) => {
+  await page.route('https://api.github.com/repos/FiniteZombie/learn-hub/issues*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        {
+          number: 42,
+          title: 'adjust unit 2 pacing before session 9',
+          html_url: 'https://github.com/FiniteZombie/learn-hub/issues/42',
+          labels: [{ name: 'plan-update' }],
+        },
+        {
+          number: 43,
+          title: 'choose default swing range for unit 3',
+          html_url: 'https://github.com/FiniteZombie/learn-hub/issues/43',
+          labels: [{ name: 'plan-update' }, { name: 'needs-you' }],
+        },
+        {
+          number: 44,
+          title: 'ignore pull request entries',
+          html_url: 'https://github.com/FiniteZombie/learn-hub/pull/44',
+          pull_request: { url: 'https://api.github.com/repos/FiniteZombie/learn-hub/pulls/44' },
+          labels: [{ name: 'plan-update' }],
+        },
+        {
+          number: 45,
+          title: 'pick placeholder color accent',
+          html_url: 'https://github.com/FiniteZombie/learn-hub/issues/45',
+          labels: [{ name: 'needs-you' }],
+        },
+      ]),
+    });
+  });
+
+  await page.goto('/roadmap.html', { waitUntil: 'networkidle' });
+
+  const banner = page.getByTestId('roadmap-plan-updates-banner');
+  const nextBanner = page.locator('.next-banner');
+  await expect(banner).toBeVisible();
+  await expect(nextBanner).toBeVisible();
+
+  await expect(banner).toContainText('! 2 plan updates pending — apply before next session');
+  const link42 = banner.locator('a[href="https://github.com/FiniteZombie/learn-hub/issues/42"]');
+  const link43 = banner.locator('a[href="https://github.com/FiniteZombie/learn-hub/issues/43"]');
+  await expect(link42).toBeVisible();
+  await expect(link42).toContainText('#42 — adjust unit 2 pacing before session 9');
+  await expect(link43).toBeVisible();
+  await expect(link43).toContainText('#43 — choose default swing range for unit 3');
+  await expect(banner).toContainText('! needs-you');
+  await expect(banner).not.toContainText('#44');
+
+  const needsYouBanner = page.getByTestId('roadmap-needs-you-banner');
+  await expect(needsYouBanner).toBeVisible();
+  await expect(
+    needsYouBanner.locator('a[href="https://github.com/FiniteZombie/learn-hub/issues/45"]'),
+  ).toBeVisible();
+
+  const bannerBox = await banner.boundingBox();
+  const nextBox = await nextBanner.boundingBox();
+  expect(bannerBox && nextBox).toBeTruthy();
+  expect(bannerBox!.y + bannerBox!.height).toBeLessThanOrEqual(nextBox!.y + 2);
+
+  const copyButton = page.getByTestId('copy-plan-updates-prompt');
+  await expect(copyButton).toBeVisible();
+  const copyBox = await copyButton.boundingBox();
+  expect(copyBox?.height ?? 0, 'copy-plan-updates-prompt should meet 48px height').toBeGreaterThanOrEqual(
+    MIN_TOUCH_TARGET_PX,
+  );
+
   await assertNoHorizontalOverflow(page);
   await assertButtonsMeetTouchTarget(page);
 });
