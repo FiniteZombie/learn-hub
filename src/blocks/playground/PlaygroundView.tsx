@@ -190,11 +190,14 @@ export function PlaygroundView({ playAudio, stopAudio }: PlaygroundViewProps) {
             flexDirection: 'column',
             flex: 1,
             minHeight: '360px',
+            minWidth: 0,
+            maxWidth: '100%',
             padding: '12px',
             borderRadius: '14px',
             backgroundColor: COLORS.bg,
             border: `1px solid ${COLORS.borderSubtle}`,
             boxSizing: 'border-box',
+            overflowX: 'hidden',
           }}
         >
           <BlockRenderer

@@ -715,4 +715,267 @@ describe('compile-curriculum', () => {
       rmSync(tempDir, { recursive: true, force: true });
     }
   });
+
+  it('enforces RFC-001 step_sequencer_16 sanity checks', () => {
+    // Valid 2-bar step with wrap-around open_hat_choke compiles cleanly.
+    withTempCurricula(
+      {
+        lessons: {
+          'l-one': {
+            id: 'l-one',
+            title: 'valid seq',
+            summary: 'ok',
+            estimatedMinutes: 4,
+            teaches: ['c-one'],
+            uses: [],
+            steps: [
+              {
+                id: 'seq-ok',
+                blockType: 'step_sequencer_16',
+                judge: ['hits', 'velocity'],
+                tags: ['open_hat_choke', 'ghost_note'],
+                props: {
+                  prompt: 'match the turnaround choke.',
+                  bpm: 98,
+                  swing: 0,
+                  bar1Context: {
+                    kick: 'X...|....|X...|....',
+                    snare: '....|X..g|....|X...',
+                    open_hat: '....|....|....|...x',
+                    hat: 'x.x.|x.x.|x.x.|x...',
+                  },
+                  targetTracks: {
+                    kick: 'X...|....|X...|....',
+                    snare: '....|X..g|....|Xx..',
+                    open_hat: '....|....|....|...x',
+                    hat: 'x...|x.x.|x.x.|....',
+                  },
+                  bar2Starter: 'copy_bar1',
+                  bar2Label: 'your fill',
+                  lockedTracks: ['kick'],
+                  initialFocusTrack: 'hat',
+                  explanation: 'hat closes the open hat on bar 1 downbeat.',
+                },
+              },
+            ],
+          },
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, true, res.ok ? '' : res.errors.join('\n'));
+      },
+    );
+
+    // Pre-solved, locked conflict, velocity single-tier, extra starter key, missing choke & ghost.
+    withTempCurricula(
+      {
+        lessons: {
+          'l-one': {
+            id: 'l-one',
+            title: 'bad seq',
+            summary: 'bad',
+            estimatedMinutes: 4,
+            teaches: ['c-one'],
+            uses: [],
+            steps: [
+              {
+                id: 'seq-bad-1',
+                blockType: 'step_sequencer_16',
+                judge: ['hits', 'velocity'],
+                tags: ['open_hat_choke', 'ghost_note'],
+                props: {
+                  prompt: 'broken seq.',
+                  bpm: 100,
+                  swing: 0,
+                  targetTracks: {
+                    kick: 'x...|....|x...|....',
+                    snare: '....|x...|....|x...',
+                  },
+                  starterTracks: {
+                    kick: 'X...|....|X...|....',
+                    snare: '....|x...|....|x...',
+                    rim: 'x...|....|....|....',
+                  },
+                  lockedTracks: ['kick'],
+                  initialFocusTrack: 'kick',
+                  bar2Starter: 'empty_unlocked',
+                  explanation: 'nope.',
+                },
+              },
+              {
+                id: 'seq-bad-2',
+                blockType: 'step_sequencer_16',
+                judge: ['hits'],
+                props: {
+                  prompt: 'pre-solved 2-bar.',
+                  bpm: 100,
+                  swing: 0,
+                  bar1Context: {
+                    kick: 'X...|....|X...|....',
+                    snare: '....|X...|....|X...',
+                  },
+                  targetTracks: {
+                    kick: 'X...|....|X...|....',
+                    snare: '....|X...|....|X...',
+                  },
+                  bar2Starter: 'custom',
+                  explanation: 'nope.',
+                },
+              },
+            ],
+          },
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, false);
+        if (res.ok) return;
+        assert.ok(res.errors.some((e) => e.includes('starterTracks key "rim"')));
+        assert.ok(res.errors.some((e) => e.includes('locked track "kick"')));
+        assert.ok(res.errors.some((e) => e.includes('initialFocusTrack "kick" cannot be a locked')));
+        assert.ok(res.errors.some((e) => e.includes('2 distinct non-rest velocity tokens')));
+        assert.ok(res.errors.some((e) => e.includes('open_hat_choke')));
+        assert.ok(res.errors.some((e) => e.includes('ghost_note')));
+        assert.ok(res.errors.some((e) => e.includes('bar2Starter "custom"')));
+        assert.ok(res.errors.some((e) => e.includes('must differ from bar1Context')));
+      },
+    );
+  });
+
+  it('enforces RFC-002 feel_matcher sanity checks and diagnosticTag hygiene', () => {
+    // Valid feel_matcher compiles cleanly.
+    withTempCurricula(
+      {
+        lessons: {
+          'l-one': {
+            id: 'l-one',
+            title: 'valid feel',
+            summary: 'ok',
+            estimatedMinutes: 4,
+            teaches: ['c-one'],
+            uses: [],
+            steps: [
+              {
+                id: 'feel-ok',
+                blockType: 'feel_matcher',
+                judge: ['bpm', 'swing'],
+                props: {
+                  prompt: 'match tempo and swing.',
+                  tracks: {
+                    kick: 'X...|...x|..x.|....',
+                    snare: '....|X..g|....|X..g',
+                  },
+                  targetBpm: 92,
+                  initialBpm: 120,
+                  bpmTolerance: 8,
+                  allowOctaveFlip: true,
+                  targetSwingPreset: 'pocket',
+                  initialSwingPreset: 'straight',
+                  swingPresets: ['straight', 'pocket', 'shuffle'],
+                  explanation: 'pocket groove.',
+                },
+              },
+            ],
+          },
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, true, res.ok ? '' : res.errors.join('\n'));
+      },
+    );
+
+    // Rejects sub-JND tolerance, pre-solved BPM, 8th-only swing, variation on judged pool item, and bad diagnosticTag.
+    withTempCurricula(
+      {
+        lessons: {
+          'l-one': {
+            id: 'l-one',
+            title: 'bad feel',
+            summary: 'bad',
+            estimatedMinutes: 4,
+            teaches: ['c-one'],
+            uses: [],
+            steps: [
+              {
+                id: 'feel-bad-bpm',
+                blockType: 'feel_matcher',
+                judge: ['bpm', 'swing'],
+                props: {
+                  prompt: 'too tight.',
+                  tracks: {
+                    kick: 'X...|....|X...|....',
+                    hat: 'x.x.|x.x.|x.x.|x.x.',
+                  },
+                  targetBpm: 120,
+                  initialBpm: 122,
+                  bpmTolerance: 5,
+                  targetSwingPreset: 'pocket',
+                  initialSwingPreset: 'pocket',
+                  swingPresets: ['straight', 'pocket', 'pocket'],
+                  explanation: 'bad.',
+                },
+              },
+              {
+                id: 'mc-bad-tag',
+                blockType: 'multiple_choice',
+                props: {
+                  prompt: 'bad tag',
+                  options: [
+                    { id: 'opt-a', label: 'a', diagnosticTag: 'Bad-Tag!' },
+                    { id: 'opt-b', label: 'b' },
+                  ],
+                  correctOptionId: 'opt-b',
+                  explanation: 'e',
+                },
+              },
+            ],
+          },
+        },
+        pools: {
+          'c-one': {
+            conceptId: 'c-one',
+            items: [
+              {
+                id: 'pool-feel-bad',
+                blockType: 'feel_matcher',
+                judge: ['bpm', 'swing'],
+                variation: {
+                  bpm: [80, 120],
+                  swing: [0, 0.5],
+                },
+                props: {
+                  prompt: 'pool feel.',
+                  tracks: {
+                    kick: 'X...|...x|..x.|....',
+                    snare: '....|X..g|....|X..g',
+                  },
+                  targetBpm: 92,
+                  initialBpm: 120,
+                  targetSwingPreset: 'pocket',
+                  initialSwingPreset: 'straight',
+                  swingPresets: ['straight', 'pocket', 'shuffle'],
+                  explanation: 'pool.',
+                },
+              },
+            ],
+          },
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, false);
+        if (res.ok) return;
+        assert.ok(res.errors.some((e) => e.includes('below beginner JND minimum')));
+        assert.ok(res.errors.some((e) => e.includes('starts within')));
+        assert.ok(res.errors.some((e) => e.includes('duplicate swingPresets')));
+        assert.ok(res.errors.some((e) => e.includes('must differ when swing is judged')));
+        assert.ok(res.errors.some((e) => e.includes('odd-step (e or a)')));
+        assert.ok(res.errors.some((e) => e.includes('variation.bpm')));
+        assert.ok(res.errors.some((e) => e.includes('variation.swing')));
+        assert.ok(res.errors.some((e) => e.includes('^[a-z0-9_]+$')));
+      },
+    );
+  });
 });

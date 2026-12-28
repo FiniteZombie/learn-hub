@@ -11,6 +11,35 @@ export const TRACK_DISPLAY_ORDER: readonly DrumTrackName[] = [
   'kick',
 ];
 
+export const TRACK_FOCUS_ORDER: readonly DrumTrackName[] = [
+  'kick',
+  'snare',
+  'tom',
+  'clap',
+  'rim',
+  'hat',
+  'open_hat',
+];
+
+export const EMPTY_STEP_PATTERN = '....|....|....|....';
+
+export function formatStepPattern(steps: readonly DrumVelocityChar[]): string {
+  return [
+    steps.slice(0, 4).join(''),
+    steps.slice(4, 8).join(''),
+    steps.slice(8, 12).join(''),
+    steps.slice(12, 16).join(''),
+  ].join('|');
+}
+
+export function formatSwingChip(swing: number): string {
+  if (swing <= 0) {
+    return 'straight';
+  }
+  const pct = Math.round(50 + swing * (50 / 3));
+  return `swing ${pct}%`;
+}
+
 export const TRACK_SHORT_LABELS: Record<DrumTrackName, string> = {
   kick: 'kick',
   snare: 'snare',
