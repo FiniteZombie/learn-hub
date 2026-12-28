@@ -46,4 +46,4 @@ Every change to `src/contract/roadmap.ts` or `roadmap/plan.yaml` must keep `npm 
 
 - New interactive blocks require an RFC under `rfcs/RFC-NNN-<block>.md` based on `rfcs/TEMPLATE.md`, including a mandatory `Dependencies` section (`none` is valid).
 - Approving agents open any needed `dep-request` PRs immediately at RFC approval time and label the implementation issue `blocked`.
-- Every PR adds `changes/<slug>.yaml` validated by `npm run compile-changes` (`date`, lowercase `summary`, `feedbackIds`, `placeholders`).
+- Every PR adds `changes/<slug>.yaml` validated by `npm run compile-changes` (`date`, optional/recommended ISO-8601 `timestamp` with explicit timezone such as UTC `YYYY-MM-DDTHH:MM:SSZ` for chronological sorting and local time display, lowercase `summary`, `feedbackIds`, `placeholders`).

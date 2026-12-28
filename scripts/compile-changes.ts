@@ -13,6 +13,10 @@ export type CompileChangesResult =
   | { ok: true; whatsNew: CompiledWhatsNew }
   | { ok: false; errors: string[] };
 
+function getEntrySortEpochMs(entry: CompiledWhatsNewEntry): number {
+  return Date.parse(entry.timestamp ?? `${entry.date}T00:00:00Z`);
+}
+
 export function compileChanges(options: {
   changesDir: string;
   appVersion: string;
@@ -72,6 +76,10 @@ export function compileChanges(options: {
   }
 
   entries.sort((a, b) => {
+    const timeDiff = getEntrySortEpochMs(b) - getEntrySortEpochMs(a);
+    if (timeDiff !== 0) {
+      return timeDiff;
+    }
     if (a.date !== b.date) {
       return b.date.localeCompare(a.date);
     }
