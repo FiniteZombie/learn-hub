@@ -35,11 +35,16 @@ jobs:
         run: npm run check:allowlist
 
       - name: Require changes/*.yaml entry on pull requests
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'dep-request')
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.sha }}
         run: |
+          all_changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+          if [ "$all_changed" = ".github/dependency-allowlist.json" ]; then
+            echo "Allowlist-only dep-request PR; skipping changes/*.yaml requirement."
+            exit 0
+          fi
           changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- 'changes/*.yaml')"
           if [ -z "$changed" ]; then
             echo "::error::Pull requests must include at least one changes/*.yaml entry."
