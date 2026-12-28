@@ -13,7 +13,8 @@
     "check:allowlist": "node scripts/check-allowlist.ts",
     "compile-curriculum": "node scripts/compile-curriculum.ts",
     "compile-changes": "node scripts/compile-changes.ts",
-    "compile": "npm run compile-curriculum && npm run compile-changes",
+    "compile-roadmap": "node scripts/compile-roadmap.ts",
+    "compile": "npm run compile-curriculum && npm run compile-changes && npm run compile-roadmap",
     "check": "npm run check:allowlist && npm run compile && npm run typecheck && npm run test"
   },
   "dependencies": {
