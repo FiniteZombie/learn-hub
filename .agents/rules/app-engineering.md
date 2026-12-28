@@ -28,7 +28,7 @@ Applies to `src/app/`, `src/blocks/`, `src/audio/`, `src/engine/`, `src/db/`, `s
 
 - **Lookahead clock:** ~25 ms timer scheduling ~100 ms ahead on `AudioContext.currentTime`; compute swing and velocity on audio time.
 - **Playhead:** `requestAnimationFrame` loop reading scheduled step times and toggling CSS classes outside React state.
-- **Synthesis only:** 808-style kick, snare, hat, and clap via oscillators, noise buffers created at `context.sampleRate`, and envelopes. Velocity maps to gain plus filter/decay so ghost notes sound duller as well as quieter.
+- **Synthesis only:** core 808-style `kick`, `snare`, `hat`, and `clap` plus at most 2–3 Phase 1 RFC-approved pure-synth expansion voices (≤ 7 voices total, e.g. `open_hat`, `shaker`/`rim`, `tom`) via oscillators, noise buffers created at `context.sampleRate`, and envelopes. Velocity maps to gain plus filter/decay so ghost notes sound duller as well as quieter. Supports seamless 2-bar phrase playback (bar 1 context groove into bar 2 editable variation/fill) and clean audio-time BPM/swing updates.
 - **Android Chrome lifecycle:** create `AudioContext` on first tap; call `resume()` in every play handler; on `visibilitychange` hidden, stop transport and `suspend()` (never auto-resume); treat any non-`running` state (including `interrupted`) as stopped; re-anchor restart to `currentTime + epsilon` to avoid catch-up bursts; hold screen Wake Lock while playing.
 
 ## storage, offline pwa, and feedback

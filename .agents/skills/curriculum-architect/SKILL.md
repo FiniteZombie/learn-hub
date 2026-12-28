@@ -9,10 +9,11 @@ Authors modular, compiler-verified curriculum data under `curricula/<course>/` a
 
 ## inputs to read first
 
-1. `src/contract/blocks.ts`, `src/contract/pattern.ts`, and `src/contract/curriculum.ts` (read `.describe()` notes directly).
-2. `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`.
-3. `curricula/ids.ledger.json` and the target course's `blueprint.md` and `course.yaml`.
-4. Any relevant open or closed `rfcs/RFC-*.md` and `dep-request` PRs.
+1. `docs/personal_learning_engine_architecture_workflow_plan.md` (Section 1 course learning goals and Sections 4–7 constraints).
+2. `src/contract/blocks.ts`, `src/contract/pattern.ts`, and `src/contract/curriculum.ts` (read `.describe()` notes directly).
+3. `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`.
+4. `curricula/ids.ledger.json` and the target course's `blueprint.md` and `course.yaml`.
+5. Any relevant open or closed `rfcs/RFC-*.md` and `dep-request` PRs.
 
 ## workflow
 

@@ -7,7 +7,14 @@ A personal, offline-first, Duolingo-style learning app for one user on an Androi
 - **Two goals, equal weight:** learn drum sequencing by practicing on the phone most days, and exercise an agentic workflow where the app improves through real use.
 - **Ship first, then give feedback.** Agents merge and deploy without the owner reviewing beforehand. The owner's job is to use the app and send feedback. The app's job is to make that feedback effortless and to show what changed because of it. Guardrails (section 9) replace up-front review.
 - **The owner never reviews lesson content.** Reading lessons in advance spoils learning, so correctness comes from compiler checks and from the owner flagging problems while playing.
-- **Courses:** drum sequencing first: grids, subdivisions, velocity and ghost notes, swing, pattern analysis. Music theory comes second, to prove the blocks work across subjects. Later courses can be on any subject.
+- **Courses:** drum sequencing first, followed by music theory to prove the blocks work across subjects. Later courses can be on any subject.
+- **Drum sequencing learning goals (fundamentals-first scope for curriculum & block design):**
+  - **Primary aim — rock-solid fundamentals before solo DAW/hardware practice:** prioritize transferable rhythmic and step-sequencing fundamentals that a portrait phone synth teaches honestly, rather than overreaching into cheesy synth imitations of full artist productions.
+  1. **Internalized pattern library:** build fluency with core drum-pattern skeletons as reliable starting points when composing from scratch or sequencing live in a jam.
+  2. **Ear-to-grid transcription:** break down a heard beat in two clean stages—first locking its tempo feel (BPM band, half-time vs. double-time) and swing by ear without real-time tap-timing, then transcribing the multi-track drum pattern onto a 16-step grid.
+  3. **Variations and fills:** develop an intuitive feel for variations and turnaround fills inside snappy 2-bar call-and-response loops (bar 1 steady groove → bar 2 variation/fill resolving back to bar 1).
+  4. **Target musical palette (as applied lenses, not full production clones):** draw groove examples and capstone studies from hip-hop/boom-bap/lofi skeletons (laid-back swing, ghost snares, syncopated kicks inspired by J Dilla / MF DOOM / lofi hip-hop), breakbeat/punk/breakcore skeletons (D-beat, skank drive, Amen/Think syncopation and 4-beat cell rearrangement inspired by punk and femtanyl / metaroom), and Latin-infused cross-rhythms (tresillo `3+3+2`, clave, dembow, and psychedelic-cumbia offbeat pulses inspired by Karen y Los Remedios).
+  5. **Theory-backed internalization & honest boundaries:** teach *why* grooves work (rhythmic gravity, subdivisions, additive groupings, tension/release, dynamic hierarchy, and how to strip/shift/vary a base groove live) instead of rote visual memorization. Explicitly treat unquantized per-hit micro-timing (Dilla "drunk" offsets), 32nd/64th-note tracker stutters/sample chops, and acoustic drum nuance as outside the 16-step synth scope—name the concept honestly so the owner knows what to explore next on their own instruments.
 - **Non-goals:**
   - No real-time performance or tap-timing judgement, so Bluetooth latency never affects grading.
   - No multiple users, no backend, no paid services.
@@ -81,6 +88,7 @@ Feedback items do not live on `main`. They go to a separate unprotected `feedbac
   - `X` = accent, `x` = normal, `g` = ghost, `.` = off.
   - `|` is an optional beat separator.
   - The compiler rejects strings that aren't exactly 16 steps.
+  - 2-bar phrase items (variations and fills) may pair 1 read-only base groove bar with 1 editable 16-step bar so turnarounds resolve back onto bar 1's downbeat without long 4-bar wait times.
 
 ### Contract (`src/contract/`)
 - **Envelope:** `Course → Unit → Lesson → Step`.
@@ -107,7 +115,8 @@ Feedback items do not live on `main`. They go to a separate unprotected `feedbac
 
 - **Session order:** the home screen shows "reviews due (n)" first, as a short separate session, then the next available lesson. Lessons play as authored; reviews never get mixed into them.
 - **Grading:**
-  - Each item lists what's judged: `judge: [hits]`, `[hits, velocity]`, plus swing when relevant.
+  - Deterministic grading only: each item lists what's judged (`judge: [hits]`, `[hits, velocity]`, plus tolerance-checked `swing` / `bpm` on dedicated feel-matching steps when relevant). Avoid open-ended rule/constraint DSLs that reject valid musical fills or make 3-try answer reveals ambiguous.
+  - Variation and fill intuition is taught through deterministic ear-driven partial/blank 2-bar completions paired with diagnostic listening comparisons (`audio_ab_compare` / `multiple_choice`).
   - Wrong answers are marked by shape: missing = dashed outline, extra = ×.
   - After 3 tries the answer is revealed and the item counts as failed.
 - **Reviews:** scheduled per concept with Leitner boxes at 1/3/7/16/35 days. Pass moves a concept up a box, fail moves it down.
@@ -126,19 +135,22 @@ Feedback items do not live on `main`. They go to a separate unprotected `feedbac
 
 ## 6. Sequencer block (`step_sequencer_16`)
 
-- **Layout (portrait, 360–410 px wide):**
-  - The focused track is a **4×4 grid**: rows = beats, columns = 1 e & a. Cells are ~88 px at 410 wide (16 px side padding, 8 px gaps), shrinking to ~73 px at 360.
-  - Above it, every track appears as a thin read-only 16-step strip, aligned so kick/snare interplay stays visible. Tapping a strip focuses that track.
+- **Layout (portrait, 360–411 px wide, fitting 800–816 px height with zero overflow):**
+  - The focused track is a **4×4 grid**: rows = beats, columns = 1 e & a. Cells are ~88 px wide at 411 px wide (16 px side padding, 8 px gaps), shrinking to ~73 px wide at 360 px, with cell height sized so all chrome and `>=48 px` buttons fit cleanly inside 800 px height.
+  - Above it, up to **4 active tracks per step** appear in a compact read-only 16-step overview + horizontal/2×2 track focus selector (never 6–7 stacked `48 px` button rows), keeping kick/snare/hat interplay visible without blowing out vertical height.
 - **Input:** tap toggles a step on/off (normal velocity); long-press (~350 ms) opens a velocity picker for accent, normal or ghost.
   - Android long-press needs `contextmenu` preventDefault, `user-select: none`, `-webkit-touch-callout: none` and `touch-action: manipulation`.
 - **Velocity display:** accent, normal and ghost differ by size, fill and brightness.
-- **Spec:** RFC-001, written and approved by agents.
+- **Reference-clip grid transcription:** items can attach a target groove clip (`play target` vs `play mine`) with BPM and swing already locked so grid steps stay uncluttered and grade purely on hits/velocity. Tempo (including half-time/double-time traps) and swing ear-estimation are taught in separate focused steps (`audio_ab_compare`, `multiple_choice`, or a dedicated lightweight feel-matcher RFC if justified—never crammed onto the 4×4 grid screen).
+- **2-bar phrase-context mode (variations & fills):** items can play 1 read-only base groove bar leading into 1 editable 16-step variation/fill bar on the same 4×4 grid, looping back to bar 1 so turnaround fills resolve cleanly in ~4–6 seconds.
+- **Spec:** RFC-001 (plus at most one lightweight feel-matcher RFC if Phase 1 proves existing blocks aren't enough for BPM/swing estimation), written and approved by agents.
 
 ## 7. Audio (v1)
 
 - **Lookahead clock:** a ~25 ms timer schedules events ~100 ms ahead on `AudioContext.currentTime`. Swing and velocity are computed on audio time. The playhead is a rAF loop that reads scheduled step times and toggles CSS classes outside React.
-- **Synthesis only:** 808-style kick, snare, hat and clap from oscillators, noise and envelopes.
+- **Synthesis only:** core 808-style `kick`, `snare`, `hat` and `clap` plus at most 2–3 Phase 1 RFC-approved pure-synth voices (total palette ≤ 7 voices, e.g. `open_hat`, `shaker`/`rim`, `tom`) from oscillators, noise and envelopes so open-hat lifts, Latin/cumbia offbeats and turnaround fills read clearly with zero external samples or dependencies (while individual sequencer steps cap active tracks at ≤ 4).
   - Velocity maps to gain plus filter/decay, so ghost notes sound duller as well as quieter.
+  - Supports seamless 2-bar phrase playback (bar 1 context groove into bar 2 editable variation/fill) and clean audio-time BPM/swing updates.
   - Samples come later and only if playtests need them, with a recorded license source.
 - **Lifecycle on Android Chrome:**
   - Create the context on the first tap, and call `resume()` inside every play handler.
@@ -251,8 +263,8 @@ Build the feedback loop first, then grow the app through it.
      - the WebAPK opens in airplane mode;
      - a shared screenshot becomes a GitHub Issue through a Remote Agent triage run;
      - a Remote Agent PR fixing it auto-merges and appears in "what's new" on the phone.
-2. **Phase 1:** Remote Agent writes the drum Units 1–3 blueprint and RFC-001.
-3. **Phase 2:** audio clock and synth voices, `step_sequencer_16`, Leitner reviews, unlocks, hearts/XP/streak, progress export.
+2. **Phase 1:** Remote Agent researches pedagogy/domain and writes the drum sequencing blueprint (a focused 4–5 unit fundamentals-first arc, detailing Units 1–3 first) plus RFC-001 (and a lightweight tempo/swing feel-matcher RFC only if needed).
+3. **Phase 2:** audio clock and approved synth voices (≤ 7 total), `step_sequencer_16` (≤ 4 active tracks per step, reference-clip transcription, and 2-bar phrase-context mode) + any approved feel-matcher block, Leitner reviews, unlocks, hearts/XP/streak, progress export.
 4. **Phase 3:** drum Unit 1 goes live. Daily play; the feedback loop drives changes.
 5. **Phase 4:** Music Theory Unit 1, once Phase 3 has run for a while. It tests block reuse and new RFCs (e.g. `piano_voicing_2oct`).
    - Staff notation is the first likely dependency request: a library such as VexFlow, or hand-drawn SVG. It comes up when the course's RFCs are written, before anything is built.
