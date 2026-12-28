@@ -1,0 +1,9 @@
+date: "2026-12-27"
+summary: ship phase 0 offline pwa shell, 808 synth engine, indexeddb storage, feedback loop integration, and mobile ergonomics.
+feedbackIds: []
+placeholders:
+  - neutral dark slate theme palette (#0f172a / #1e293b / #38bdf8 / #fbbf24 / #f87171)
+  - temporary 4-cell cyan/white app icon PNGs (public/icon-192.png, public/icon-512.png)
+  - temporary lowercase home and settings copy
+  - temporary single-lesson drum-sequencing course (placeholder-loop / pulse-check)
+version: "0.1.0"

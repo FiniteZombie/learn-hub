@@ -1,19 +1,925 @@
-// Temporary neutral placeholder shell until Phase 0B builds the full PWA UI.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
+import { registerSW } from 'virtual:pwa-register';
+import { BlockRenderer, PlaygroundView } from '../blocks/index.ts';
+import {
+  FeedbackFlagButton,
+  FeedbackOutboxPanel,
+  FeedbackSheet,
+  consumeSharedImages,
+  flushFeedbackOutbox,
+} from '../feedback/index.ts';
+import type {
+  BlockResult,
+  FeedbackOutboxEntry,
+  ProgressState,
+  Settings,
+} from '../contract/index.ts';
+import {
+  createFeedbackStoreAdapter,
+  exportProgressJson,
+  importProgressJson,
+  listOutbox,
+  loadProgress,
+  loadSettings,
+  requestPersistentStorage,
+  saveProgress,
+  saveSettings,
+} from '../db/index.ts';
+import {
+  LESSON_COMPLETION_XP,
+  MAX_HEARTS,
+  advanceLessonSession,
+  buildItemAttemptsMap,
+  countDueReviews,
+  createDefaultSettings,
+  createInitialProgress,
+  createLessonSession,
+  isLessonUnlocked,
+  playPatternAudio,
+  shouldNudgeExport,
+  stopPatternAudio,
+} from '../engine/index.ts';
+import type { LessonSession } from '../engine/index.ts';
+import {
+  CURRICULUM_BUNDLE,
+  ITEM_CONTENT_HASHES,
+  WHATS_NEW,
+  findLesson,
+  getPrimaryCourse,
+} from './curriculumData.ts';
+import { parseHashRoute, routeToHash } from './router.ts';
+import type { AppRoute } from './router.ts';
+
+function hasSharedQueryFlag(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  const params = new URLSearchParams(window.location.search);
+  return params.get('shared') === '1';
+}
+
+function clearSharedQueryFlag(): void {
+  if (typeof window === 'undefined' || !hasSharedQueryFlag()) {
+    return;
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.delete('shared');
+  window.history.replaceState(null, '', url.toString());
+}
+
 export function App() {
+  const [route, setRoute] = useState<AppRoute>(() =>
+    parseHashRoute(typeof window !== 'undefined' ? window.location.hash : '#/'),
+  );
+  const [progress, setProgress] = useState<ProgressState>(() => createInitialProgress());
+  const [settings, setSettings] = useState<Settings>(() => createDefaultSettings());
+  const [outbox, setOutbox] = useState<FeedbackOutboxEntry[]>([]);
+  const [persistedStorage, setPersistedStorage] = useState<boolean>(false);
+  const [hydrated, setHydrated] = useState<boolean>(false);
+
+  const [updateAvailable, setUpdateAvailable] = useState<boolean>(false);
+  const updateSwRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null);
+
+  const [lessonSession, setLessonSession] = useState<LessonSession | null>(null);
+
+  const [feedbackOpen, setFeedbackOpen] = useState<boolean>(false);
+  const [feedbackSource, setFeedbackSource] = useState<'flag_button' | 'share_target'>(
+    'flag_button',
+  );
+  const [sharedFiles, setSharedFiles] = useState<File[]>([]);
+
+  // Settings form drafts
+  const [draftPat, setDraftPat] = useState<string>('');
+  const [draftOwner, setDraftOwner] = useState<string>('FiniteZombie');
+  const [draftRepo, setDraftRepo] = useState<string>('learn-hub');
+  const [draftCropDefault, setDraftCropDefault] = useState<boolean>(true);
+  const [settingsStatus, setSettingsStatus] = useState<string>('');
+  const [settingsError, setSettingsError] = useState<string>('');
+  const importFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const store = useMemo(
+    () =>
+      createFeedbackStoreAdapter({
+        ledger: CURRICULUM_BUNDLE.ledger,
+        itemHashes: ITEM_CONTENT_HASHES,
+        onProgressUpdated: (updated) => setProgress(updated),
+      }),
+    [],
+  );
+
+  const navigate = useCallback((next: AppRoute) => {
+    stopPatternAudio();
+    const targetHash = routeToHash(next);
+    if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    } else {
+      setRoute(next);
+    }
+  }, []);
+
+  const refreshOutbox = useCallback(async () => {
+    const entries = await listOutbox();
+    setOutbox(entries);
+  }, []);
+
+  const triggerOutboxFlush = useCallback(async () => {
+    try {
+      const entries = await flushFeedbackOutbox(store);
+      setOutbox(entries);
+    } catch {
+      // Keep local queue intact when offline or unconfigured.
+    }
+  }, [store]);
+
+  const checkSharedImages = useCallback(async () => {
+    try {
+      const files = await consumeSharedImages();
+      if (files.length > 0) {
+        setSharedFiles(files);
+        setFeedbackSource('share_target');
+        setFeedbackOpen(true);
+        clearSharedQueryFlag();
+      }
+    } catch {
+      // Ignore share cache read errors when unsupported.
+    }
+  }, []);
+
+  // Register Workbox service worker with non-reloading prompt updates.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+      return;
+    }
+    try {
+      updateSwRef.current = registerSW({
+        immediate: true,
+        onNeedRefresh() {
+          setUpdateAvailable(true);
+        },
+      });
+    } catch {
+      // Ignore SW registration failures in non-secure or headless contexts.
+    }
+  }, []);
+
+  // Hydrate IndexedDB state, request storage persistence, and sync outbox on boot.
+  useEffect(() => {
+    let active = true;
+    const init = async () => {
+      try {
+        const persisted = await requestPersistentStorage();
+        const [loadedProgress, loadedSettings, loadedOutbox] = await Promise.all([
+          loadProgress(CURRICULUM_BUNDLE.ledger, ITEM_CONTENT_HASHES),
+          loadSettings(),
+          listOutbox(),
+        ]);
+        if (!active) {
+          return;
+        }
+        setPersistedStorage(persisted);
+        setProgress(loadedProgress);
+        setSettings(loadedSettings);
+        setDraftPat(loadedSettings.githubPat ?? '');
+        setDraftOwner(loadedSettings.githubOwner);
+        setDraftRepo(loadedSettings.githubRepo);
+        setDraftCropDefault(loadedSettings.cropStatusBarDefault);
+        setOutbox(loadedOutbox);
+      } catch {
+        // Fallback to in-memory defaults if IndexedDB is unavailable.
+      } finally {
+        if (active) {
+          setHydrated(true);
+        }
+      }
+      await triggerOutboxFlush();
+      if (hasSharedQueryFlag() || parseHashRoute(window.location.hash).name === 'feedback-share') {
+        await checkSharedImages();
+      }
+    };
+    void init();
+    return () => {
+      active = false;
+    };
+  }, [checkSharedImages, triggerOutboxFlush]);
+
+  // Listen to hash changes and online connectivity events.
+  useEffect(() => {
+    const onHashChange = () => {
+      stopPatternAudio();
+      const next = parseHashRoute(window.location.hash);
+      setRoute(next);
+      if (next.name === 'feedback-share') {
+        void checkSharedImages();
+      }
+    };
+    const onOnline = () => {
+      void triggerOutboxFlush();
+    };
+    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [checkSharedImages, triggerOutboxFlush]);
+
+  // Create a fresh lesson session when navigating into a lesson route.
+  useEffect(() => {
+    if (route.name !== 'lesson') {
+      setLessonSession(null);
+      return;
+    }
+    const found = findLesson(route.lessonId);
+    if (!found) {
+      setLessonSession(null);
+      return;
+    }
+    setLessonSession((prev) => {
+      if (prev && prev.lesson.id === route.lessonId) {
+        return prev;
+      }
+      return createLessonSession(found.lesson, progress);
+    });
+  }, [route, progress]);
+
+  // Mark "what's new" version as seen when viewing the changelog screen.
+  useEffect(() => {
+    if (!hydrated || route.name !== 'whats-new') {
+      return;
+    }
+    if (settings.lastSeenWhatsNewVersion === WHATS_NEW.appVersion) {
+      return;
+    }
+    const nextSettings: Settings = {
+      ...settings,
+      lastSeenWhatsNewVersion: WHATS_NEW.appVersion,
+    };
+    setSettings(nextSettings);
+    void saveSettings(nextSettings).catch(() => {
+      // Ignore transient write failures.
+    });
+  }, [hydrated, route, settings]);
+
+  const handleLessonStepComplete = useCallback(
+    (result: BlockResult) => {
+      stopPatternAudio();
+      if (!lessonSession) {
+        return;
+      }
+      const { session: nextSession, progress: nextProgress } = advanceLessonSession(
+        lessonSession,
+        progress,
+        result,
+      );
+      setLessonSession(nextSession);
+      setProgress(nextProgress);
+      void saveProgress(nextProgress).catch(() => {
+        // Keep in-memory progress visible if storage write fails.
+      });
+    },
+    [lessonSession, progress],
+  );
+
+  const handleSaveSettings = useCallback(async () => {
+    setSettingsError('');
+    setSettingsStatus('');
+    const owner = draftOwner.trim();
+    const repo = draftRepo.trim();
+    if (!owner || !repo) {
+      setSettingsError('owner and repo are required');
+      return;
+    }
+    const trimmedPat = draftPat.trim();
+    const nextSettings: Settings = {
+      ...settings,
+      version: 1,
+      githubOwner: owner,
+      githubRepo: repo,
+      cropStatusBarDefault: draftCropDefault,
+      ...(trimmedPat ? { githubPat: trimmedPat } : { githubPat: undefined }),
+    };
+    try {
+      await saveSettings(nextSettings);
+      setSettings(nextSettings);
+      setSettingsStatus('saved');
+      void triggerOutboxFlush();
+    } catch (err) {
+      setSettingsError(err instanceof Error ? err.message.toLowerCase() : 'failed to save settings');
+    }
+  }, [draftCropDefault, draftOwner, draftPat, draftRepo, settings, triggerOutboxFlush]);
+
+  const handleExportProgress = useCallback(async () => {
+    setSettingsError('');
+    setSettingsStatus('');
+    try {
+      const json = await exportProgressJson(CURRICULUM_BUNDLE.ledger, ITEM_CONTENT_HASHES);
+      const blob = new Blob([json], { type: 'application/json' });
+      const file = new File([blob], 'learn-hub-progress.json', { type: 'application/json' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+        await navigator.share({ title: 'learn-hub progress', files: [file] });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = 'learn-hub-progress.json';
+        anchor.click();
+        URL.revokeObjectURL(url);
+      }
+
+      const nextSettings: Settings = {
+        ...settings,
+        lastExportedAt: new Date().toISOString(),
+      };
+      await saveSettings(nextSettings);
+      setSettings(nextSettings);
+      setSettingsStatus('progress exported');
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return;
+      }
+      setSettingsError('export failed');
+    }
+  }, [settings]);
+
+  const handleImportProgress = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      setSettingsError('');
+      setSettingsStatus('');
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) {
+        return;
+      }
+      try {
+        const text = await file.text();
+        const imported = await importProgressJson(
+          text,
+          CURRICULUM_BUNDLE.ledger,
+          ITEM_CONTENT_HASHES,
+        );
+        setProgress(imported);
+        setSettingsStatus('progress imported');
+      } catch {
+        setSettingsError('invalid progress file');
+      }
+    },
+    [],
+  );
+
+  const pendingFeedbackCount = useMemo(
+    () => outbox.filter((entry) => entry.status === 'queued' || entry.status === 'failed').length,
+    [outbox],
+  );
+
+  const primaryCourse = getPrimaryCourse();
+  const primaryLesson = primaryCourse?.lessons['placeholder-loop'] ??
+    (primaryCourse ? Object.values(primaryCourse.lessons)[0] : undefined);
+  const dueReviewCount = countDueReviews(progress);
+  const hasUnreadWhatsNew = settings.lastSeenWhatsNewVersion !== WHATS_NEW.appVersion;
+  const exportNudge = shouldNudgeExport(settings);
+
+  const activeLessonInfo = route.name === 'lesson' ? findLesson(route.lessonId) : undefined;
+  const activeStep =
+    lessonSession && !lessonSession.completed
+      ? lessonSession.steps[lessonSession.stepIndex]
+      : undefined;
+
+  const diagnosticsContext = useMemo(() => {
+    const hash = typeof window !== 'undefined' ? window.location.hash || '#/' : '#/';
+    return {
+      appVersion: WHATS_NEW.appVersion,
+      route: hash,
+      ...(activeLessonInfo ? { courseId: activeLessonInfo.course.id } : {}),
+      ...(activeLessonInfo ? { lessonId: activeLessonInfo.lesson.id } : {}),
+      ...(activeStep ? { stepId: activeStep.id } : {}),
+      ...(activeStep ? { itemContentHash: activeStep.contentHash } : {}),
+      itemAttempts: buildItemAttemptsMap(progress),
+    };
+  }, [activeLessonInfo, activeStep, progress]);
+
+  const openFlagFeedback = useCallback(() => {
+    setSharedFiles([]);
+    setFeedbackSource('flag_button');
+    setFeedbackOpen(true);
+  }, []);
+
+  const showBottomNav =
+    route.name === 'home' || route.name === 'whats-new' || route.name === 'settings';
+
+  const activeNavTab =
+    route.name === 'whats-new' ? 'whats-new' : route.name === 'settings' ? 'settings' : 'home';
+
   return (
-    <main
-      style={{
-        minHeight: '100dvh',
-        boxSizing: 'border-box',
-        padding:
-          'max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left))',
-        fontFamily: 'system-ui, sans-serif',
-        backgroundColor: '#111827',
-        color: '#f3f4f6',
-      }}
-    >
-      <h1 style={{ fontSize: '1.25rem', margin: '0 0 8px' }}>learn-hub</h1>
-      <p style={{ margin: 0, color: '#d1d5db' }}>phase 0 foundation placeholder</p>
-    </main>
+    <div className="app-shell">
+      {updateAvailable && (
+        <div className="update-banner" data-testid="pwa-update-banner" role="alert">
+          <p className="update-banner-text">! update available — reload when you finish this step</p>
+          <div className="update-banner-actions">
+            <button
+              type="button"
+              className="btn btn-warn"
+              onClick={() => {
+                if (updateSwRef.current) {
+                  void updateSwRef.current(true);
+                } else {
+                  window.location.reload();
+                }
+              }}
+            >
+              reload
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setUpdateAvailable(false)}
+            >
+              later
+            </button>
+          </div>
+        </div>
+      )}
+
+      {route.name === 'home' || route.name === 'feedback-share' ? (
+        <main className="screen screen-with-nav" data-testid="home-screen">
+          <header className="app-header">
+            <h1 className="app-title">learn-hub</h1>
+            <span className="badge">{`v${WHATS_NEW.appVersion}`}</span>
+          </header>
+
+          <section className="stats-row" aria-label="practice stats">
+            <div className="stat-card">
+              <span
+                className={`stat-value ${progress.hearts > 0 ? 'stat-value-good' : 'stat-value-bad'}`}
+              >
+                {progress.hearts > 0 ? `♥ ${progress.hearts}` : `× 0`}
+              </span>
+              <span className="stat-label">{`hearts / ${MAX_HEARTS}`}</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-value stat-value-good">{progress.xp}</span>
+              <span className="stat-label">xp</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-value">{progress.streakDays}</span>
+              <span className="stat-label">streak days</span>
+            </div>
+          </section>
+
+          {hasUnreadWhatsNew && (
+            <button
+              type="button"
+              className="card-action-link card-action-link-warn"
+              onClick={() => navigate({ name: 'whats-new' })}
+            >
+              <span>{`! what's new in v${WHATS_NEW.appVersion}`}</span>
+              <span aria-hidden="true">›</span>
+            </button>
+          )}
+
+          {exportNudge && (
+            <button
+              type="button"
+              className="card-action-link"
+              onClick={() => navigate({ name: 'settings' })}
+            >
+              <span>! back up your progress json</span>
+              <span aria-hidden="true">›</span>
+            </button>
+          )}
+
+          <section className="card" aria-label="reviews">
+            <h2 className="card-title">{`reviews due (${dueReviewCount})`}</h2>
+            <p className="card-subtitle">
+              {dueReviewCount > 0
+                ? 'review items are scheduled in leitner boxes.'
+                : 'all caught up — no reviews due right now.'}
+            </p>
+          </section>
+
+          {primaryCourse && primaryLesson && (
+            <section className="card card-highlight" aria-label="current lesson">
+              <div className="change-meta">
+                <span className="badge badge-good">{primaryCourse.title.toLowerCase()}</span>
+                <span className="badge">{`${primaryLesson.estimatedMinutes} min`}</span>
+                {progress.lessons[primaryLesson.id] && (
+                  <span className="badge badge-good">✓ completed</span>
+                )}
+              </div>
+              <h2 className="card-title">{primaryLesson.title.toLowerCase()}</h2>
+              <p className="card-subtitle">{primaryLesson.summary.toLowerCase()}</p>
+            </section>
+          )}
+
+          <div className="bottom-cta-wrap">
+            {primaryLesson && progress.hearts === 0 && !progress.lessons[primaryLesson.id] && (
+              <p className="status-message status-message-bad">
+                × 0 hearts left — hearts refill daily
+              </p>
+            )}
+            <button
+              type="button"
+              className="btn btn-primary btn-block"
+              data-testid="start-lesson-cta"
+              onClick={() =>
+                navigate({
+                  name: 'lesson',
+                  lessonId: primaryLesson?.id ?? 'placeholder-loop',
+                })
+              }
+            >
+              start lesson
+            </button>
+          </div>
+        </main>
+      ) : null}
+
+      {route.name === 'lesson' ? (
+        <main className="screen" data-testid="lesson-screen">
+          {!activeLessonInfo ? (
+            <>
+              <header className="lesson-topbar">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  data-testid="lesson-exit-button"
+                  onClick={() => navigate({ name: 'home' })}
+                >
+                  × back
+                </button>
+              </header>
+              <section className="card card-warn">
+                <h1 className="card-title">! lesson not found</h1>
+                <p className="card-subtitle">{`could not find lesson "${route.lessonId}".`}</p>
+              </section>
+              <div className="bottom-cta-wrap">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-block"
+                  onClick={() => navigate({ name: 'home' })}
+                >
+                  back to home
+                </button>
+              </div>
+            </>
+          ) : !lessonSession ? (
+            <p className="card-subtitle">loading lesson...</p>
+          ) : lessonSession.completed ? (
+            <section
+              className="screen"
+              style={{ padding: 0 }}
+              data-testid="lesson-complete-screen"
+            >
+              <header className="lesson-topbar">
+                <span className="badge badge-good">✓ done</span>
+                <FeedbackFlagButton
+                  onOpen={openFlagFeedback}
+                  pendingCount={pendingFeedbackCount}
+                />
+              </header>
+              <div className="card card-highlight">
+                <h1 className="card-title">lesson complete</h1>
+                <p className="card-subtitle">{activeLessonInfo.lesson.title.toLowerCase()}</p>
+              </div>
+              <div className="stats-row">
+                <div className="stat-card">
+                  <span className="stat-value stat-value-good">{`+${LESSON_COMPLETION_XP}`}</span>
+                  <span className="stat-label">xp earned</span>
+                </div>
+                <div className="stat-card">
+                  <span
+                    className={`stat-value ${lessonSession.hadFailures ? 'stat-value-bad' : 'stat-value-good'}`}
+                  >
+                    {lessonSession.hadFailures ? 'box 1' : 'box 2'}
+                  </span>
+                  <span className="stat-label">next review</span>
+                </div>
+                <div className="stat-card">
+                  <span
+                    className={`stat-value ${progress.hearts > 0 ? 'stat-value-good' : 'stat-value-bad'}`}
+                  >
+                    {`♥ ${progress.hearts}`}
+                  </span>
+                  <span className="stat-label">hearts left</span>
+                </div>
+              </div>
+              {lessonSession.hadFailures && (
+                <p className="status-message status-message-warn">
+                  ! missed a step — concept starts in box 1 for earlier review
+                </p>
+              )}
+              <div className="bottom-cta-wrap">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-block"
+                  data-testid="lesson-complete-home-cta"
+                  onClick={() => navigate({ name: 'home' })}
+                >
+                  back to home
+                </button>
+              </div>
+            </section>
+          ) : (
+            <>
+              <header className="lesson-topbar">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  data-testid="lesson-exit-button"
+                  aria-label="exit lesson"
+                  onClick={() => navigate({ name: 'home' })}
+                >
+                  × exit
+                </button>
+                <div className="lesson-progress-meta">
+                  <span className="lesson-step-label">
+                    {`step ${lessonSession.stepIndex + 1} of ${lessonSession.steps.length}`}
+                  </span>
+                  <span className="lesson-hearts-label">
+                    {`♥ ${progress.hearts}/${MAX_HEARTS}`}
+                  </span>
+                </div>
+                <FeedbackFlagButton
+                  onOpen={openFlagFeedback}
+                  pendingCount={pendingFeedbackCount}
+                />
+              </header>
+
+              <div className="lesson-progress-bar" aria-hidden="true">
+                <div
+                  className="lesson-progress-fill"
+                  style={{
+                    width: `${Math.round(
+                      ((lessonSession.stepIndex + 1) / Math.max(1, lessonSession.steps.length)) *
+                        100,
+                    )}%`,
+                  }}
+                />
+              </div>
+
+              {!isLessonUnlocked(activeLessonInfo.lesson, progress) && (
+                <p className="status-message status-message-warn">
+                  ! prerequisite concept is below box 2
+                </p>
+              )}
+
+              <div className="lesson-body">
+                {activeStep && (
+                  <BlockRenderer
+                    key={activeStep.id}
+                    step={activeStep}
+                    onComplete={handleLessonStepComplete}
+                    playAudio={playPatternAudio}
+                    stopAudio={stopPatternAudio}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </main>
+      ) : null}
+
+      {route.name === 'settings' ? (
+        <main className="screen screen-with-nav" data-testid="settings-screen">
+          <header className="app-header">
+            <h1 className="app-title">settings</h1>
+            <span className={`badge ${persistedStorage ? 'badge-good' : 'badge-warn'}`}>
+              {persistedStorage ? '✓ storage persistent' : '! storage best effort'}
+            </span>
+          </header>
+
+          <section className="card" aria-label="feedback github settings">
+            <h2 className="card-title">feedback upload</h2>
+            <p className="card-subtitle">
+              stored locally in indexeddb. use a fine-grained pat with contents: write on this repo
+              only.
+            </p>
+
+            <label className="field">
+              <span className="field-label">github pat</span>
+              <input
+                type="password"
+                className="text-input"
+                data-testid="settings-pat-input"
+                value={draftPat}
+                placeholder="github_pat_..."
+                autoComplete="off"
+                onChange={(e) => setDraftPat(e.target.value)}
+              />
+            </label>
+
+            <label className="field">
+              <span className="field-label">github owner</span>
+              <input
+                type="text"
+                className="text-input"
+                value={draftOwner}
+                autoComplete="off"
+                onChange={(e) => setDraftOwner(e.target.value)}
+              />
+            </label>
+
+            <label className="field">
+              <span className="field-label">github repo</span>
+              <input
+                type="text"
+                className="text-input"
+                value={draftRepo}
+                autoComplete="off"
+                onChange={(e) => setDraftRepo(e.target.value)}
+              />
+            </label>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={draftCropDefault}
+              data-testid="settings-crop-toggle"
+              className={`toggle-btn ${draftCropDefault ? 'toggle-btn-on' : ''}`}
+              onClick={() => setDraftCropDefault((prev) => !prev)}
+            >
+              <span>crop status bar by default</span>
+              <span>{draftCropDefault ? '✓ on' : '○ off'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-primary btn-block"
+              data-testid="settings-save-button"
+              onClick={() => void handleSaveSettings()}
+            >
+              save settings
+            </button>
+
+            {settingsStatus && (
+              <p className="status-message">{`✓ ${settingsStatus}`}</p>
+            )}
+            {settingsError && (
+              <p className="status-message status-message-bad">{`× ${settingsError}`}</p>
+            )}
+          </section>
+
+          <section className="card" aria-label="feedback outbox">
+            <h2 className="card-title">feedback outbox</h2>
+            <FeedbackOutboxPanel store={store} whatsNew={WHATS_NEW} />
+          </section>
+
+          <section className="card" aria-label="progress backup">
+            <h2 className="card-title">backup & tools</h2>
+            <p className="card-subtitle">
+              {settings.lastExportedAt
+                ? `last exported: ${settings.lastExportedAt.slice(0, 10)}`
+                : 'no export recorded yet'}
+            </p>
+            <div className="row-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => void handleExportProgress()}
+              >
+                export json
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => importFileInputRef.current?.click()}
+              >
+                import json
+              </button>
+              <input
+                ref={importFileInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden-file-input"
+                onChange={(e) => void handleImportProgress(e)}
+              />
+            </div>
+            <button
+              type="button"
+              className="card-action-link"
+              onClick={() => navigate({ name: 'playground' })}
+            >
+              <span>open block playground</span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </section>
+        </main>
+      ) : null}
+
+      {route.name === 'whats-new' ? (
+        <main className="screen screen-with-nav" data-testid="whats-new-screen">
+          <header className="app-header">
+            <h1 className="app-title">{"what's new"}</h1>
+            <span className="badge badge-good">{`v${WHATS_NEW.appVersion}`}</span>
+          </header>
+
+          <div className="change-list">
+            {WHATS_NEW.entries.map((entry) => (
+              <article className="card" key={entry.slug}>
+                <div className="change-meta">
+                  <span className="badge badge-good">
+                    {`v${entry.version ?? WHATS_NEW.appVersion}`}
+                  </span>
+                  <span className="badge">{entry.date}</span>
+                </div>
+                <p className="card-title">{entry.summary.toLowerCase()}</p>
+
+                {entry.feedbackIds.length > 0 && (
+                  <p className="status-message">
+                    {`✓ feedback shipped: ${entry.feedbackIds.join(', ')}`}
+                  </p>
+                )}
+
+                {entry.placeholders.length > 0 && (
+                  <div className="field">
+                    <span className="badge badge-warn">! placeholders</span>
+                    <ul className="change-items">
+                      {entry.placeholders.map((item) => (
+                        <li key={item}>{item.toLowerCase()}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </main>
+      ) : null}
+
+      {route.name === 'playground' ? (
+        <main className="screen" data-testid="playground-screen">
+          <header className="lesson-topbar">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => navigate({ name: 'home' })}
+            >
+              × back
+            </button>
+            <h1 className="app-title" style={{ fontSize: '1.1rem' }}>
+              playground
+            </h1>
+            <FeedbackFlagButton onOpen={openFlagFeedback} pendingCount={pendingFeedbackCount} />
+          </header>
+          <div className="playground-wrap">
+            <PlaygroundView playAudio={playPatternAudio} stopAudio={stopPatternAudio} />
+          </div>
+        </main>
+      ) : null}
+
+      {showBottomNav && (
+        <nav className="bottom-nav" aria-label="primary navigation">
+          <button
+            type="button"
+            className={`nav-btn ${activeNavTab === 'home' ? 'nav-btn-active' : ''}`}
+            data-testid="nav-home"
+            aria-current={activeNavTab === 'home' ? 'page' : undefined}
+            onClick={() => navigate({ name: 'home' })}
+          >
+            <span aria-hidden="true">{activeNavTab === 'home' ? '●' : '○'}</span>
+            <span>home</span>
+          </button>
+          <button
+            type="button"
+            className={`nav-btn ${activeNavTab === 'whats-new' ? 'nav-btn-active' : ''}`}
+            data-testid="nav-whats-new"
+            aria-current={activeNavTab === 'whats-new' ? 'page' : undefined}
+            onClick={() => navigate({ name: 'whats-new' })}
+          >
+            <span aria-hidden="true">{hasUnreadWhatsNew ? '!' : '◇'}</span>
+            <span>{"what's new"}</span>
+          </button>
+          <button
+            type="button"
+            className={`nav-btn ${activeNavTab === 'settings' ? 'nav-btn-active' : ''}`}
+            data-testid="nav-settings"
+            aria-current={activeNavTab === 'settings' ? 'page' : undefined}
+            onClick={() => navigate({ name: 'settings' })}
+          >
+            <span aria-hidden="true">{pendingFeedbackCount > 0 ? `!` : '⚙'}</span>
+            <span>settings</span>
+          </button>
+        </nav>
+      )}
+
+      <FeedbackSheet
+        open={feedbackOpen}
+        initialSource={feedbackSource}
+        initialFiles={sharedFiles}
+        onClose={() => {
+          setFeedbackOpen(false);
+          setSharedFiles([]);
+          if (route.name === 'feedback-share') {
+            navigate({ name: 'home' });
+          }
+        }}
+        diagnosticsContext={diagnosticsContext}
+        store={store}
+        onSubmitted={() => {
+          void refreshOutbox();
+        }}
+      />
+    </div>
   );
 }
