@@ -127,12 +127,10 @@ test('completes placeholder lesson and visits whats-new and playground', async (
 
   const primaryCta = page.getByTestId('block-primary-cta');
 
-  // Step 1: placeholder-step-intro (markdown_callout)
   await expect(primaryCta).toBeVisible();
   await assertMobileErgonomics(page, { primaryCtaTestId: 'block-primary-cta' });
   await primaryCta.click();
 
-  // Step 2: placeholder-step-ab (audio_ab_compare, correctChoice: "A")
   await expect(page.getByTestId('play-clip-a')).toBeVisible();
   await expect(page.getByTestId('play-clip-b')).toBeVisible();
   await expect(page.getByTestId('choose-clip-a')).toBeVisible();
@@ -143,7 +141,6 @@ test('completes placeholder lesson and visits whats-new and playground', async (
   await expect(primaryCta).toHaveText(/continue/i);
   await primaryCta.click();
 
-  // Step 3: placeholder-step-mc (multiple_choice, correctOptionId: "four")
   await expect(page.getByTestId('mc-option-four')).toBeVisible();
   await expect(page.getByTestId('mc-option-two')).toBeVisible();
   await expect(page.getByTestId('mc-option-eight')).toBeVisible();
