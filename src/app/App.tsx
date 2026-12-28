@@ -212,13 +212,18 @@ export function App() {
     const onOnline = () => {
       void triggerOutboxFlush();
     };
+    const onOutboxUpdated = () => {
+      void refreshOutbox();
+    };
     window.addEventListener('hashchange', onHashChange);
     window.addEventListener('online', onOnline);
+    window.addEventListener('learn-hub:outbox-updated', onOutboxUpdated);
     return () => {
       window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('online', onOnline);
+      window.removeEventListener('learn-hub:outbox-updated', onOutboxUpdated);
     };
-  }, [checkSharedImages, triggerOutboxFlush]);
+  }, [checkSharedImages, refreshOutbox, triggerOutboxFlush]);
 
   useEffect(() => {
     if (route.name !== 'lesson') {
