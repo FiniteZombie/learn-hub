@@ -1,0 +1,200 @@
+id: u1-open-hat-choke
+title: open-hat lift & choke
+summary: place offbeat open-hat lifts and close them crisply with a following closed hi-hat.
+estimatedMinutes: 5
+teaches:
+  - open-hat-choke
+uses:
+  - eighth-sixteenth-subdivisions
+steps:
+  - id: u1-open-hat-choke-s1-ab
+    blockType: audio_ab_compare
+    tags:
+      - open_hat_choke
+    hints:
+      - listen to the high cymbal layer between the beats.
+      - one clip stays tight on every eighth while the other lifts on each & offbeat.
+    props:
+      prompt: which clip lifts the offbeats with choked open hi-hats?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+          bpm: 118
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "....|X...|....|X..."
+            hat: "x...|x...|x...|x..."
+            open_hat: "..x.|..x.|..x.|..x."
+          bpm: 118
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: B
+      explanation: clip b opens the hi-hat on every & offbeat and snaps it shut with a closed hat on each beat. clip a stays closed across all eighth notes.
+
+  - id: u1-open-hat-choke-s2-callout
+    blockType: markdown_callout
+    props:
+      title: open-hat lift & choke
+      emphasis: neutral
+      ctaLabel: continue
+      body: |
+        an open hi-hat (`o-hat`) adds bright, sustained lift on `&` offbeats.
+
+        the next closed `hat` hit physically closes the cymbals and chokes that ring short, turning wash into crisp rhythmic punctuation.
+
+        alternating `hat` on the beat with `o-hat` on `&` propels house, dance, and punk grooves forward.
+      audioPreview:
+        tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "....|X...|....|X..."
+          hat: "x...|x...|x...|x..."
+          open_hat: "..x.|..x.|..x.|..x."
+        bpm: 118
+        swing: 0
+        bars: 1
+        kit: "808"
+
+  - id: u1-open-hat-choke-s3-mc
+    blockType: multiple_choice
+    tags:
+      - open_hat_choke
+    hints:
+      - listen to the cymbal wash right after each & offbeat.
+      - check whether anything stops the open hat before the next beat lands.
+    props:
+      prompt: why does the open-hat shimmer blur into the next beat here?
+      shuffleOptions: true
+      audio:
+        tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "....|X...|....|X..."
+          open_hat: "..x.|..x.|..x.|..x."
+        bpm: 116
+        swing: 0
+        bars: 2
+        kit: "808"
+      options:
+        - id: no-closed-hat
+          label: no closed hat follows to choke the ring
+        - id: always-bleed
+          label: open hats always bleed and cannot stop
+          diagnosticTag: open_hat_unchoked_bleed
+        - id: downbeats-only
+          label: open hats only work on beats 1 and 3
+          diagnosticTag: places_open_hat_on_downbeat
+        - id: clap-masking
+          label: the clap layer is masking the snare
+          diagnosticTag: confuses_hat_with_clap
+      correctOptionId: no-closed-hat
+      explanation: without a closed hat hit after each o-hat, the cymbal rings straight across the downbeat. adding hat on beats 1 to 4 chokes the sustain cleanly.
+
+  - id: u1-open-hat-choke-s4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - focus on o-hat — kick, snare, and downbeat hats are already placed.
+      - column 1 holds each closed hat, so place o-hat in column 3 (&) on every row.
+      - add four o-hat hits on 1&, 2&, 3&, and 4& so each beat chokes the lift.
+    props:
+      prompt: add offbeat o-hat lifts on every & between the closed hats.
+      bpm: 118
+      swing: 0
+      kit: "808"
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: open_hat
+      allowPlayTarget: true
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        hat: "x...|x...|x...|x..."
+        open_hat: "..x.|..x.|..x.|..x."
+      starterTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        hat: "x...|x...|x...|x..."
+      explanation: placing o-hat on every & offbeat lifts the groove between beats, and each following downbeat hat snaps the ring shut right on time.
+
+  - id: u1-open-hat-choke-s5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - "listen to play target: closed hats mark every beat, and one o-hat lifts at the end of the bar."
+      - on hat, place hits in column 1 across beats 1, 2, 3, and 4.
+      - on o-hat, clear the unchoked 1& starter hit and place a single lift on 4&.
+    props:
+      prompt: add downbeat hats and move the single o-hat lift to 4&.
+      bpm: 112
+      swing: 0
+      kit: "808"
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: hat
+      allowPlayTarget: true
+      starterTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "....|....|....|...."
+        open_hat: "..x.|....|....|...."
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x...|x...|x...|x..."
+        open_hat: "....|....|....|..x."
+      explanation: downbeat hats anchor beats 1 to 4, while the single 4& o-hat swells into the loop restart and chokes cleanly on beat 1.
+
+  - id: u1-open-hat-choke-s6-ab
+    blockType: audio_ab_compare
+    tags:
+      - open_hat_choke
+    hints:
+      - listen closely to beat 4 right before the bar loops back to beat 1.
+      - one clip stays tight on 4&, while the other opens up and snaps shut on beat 1.
+    props:
+      prompt: which clip lifts into the loop restart with a 4& open hat?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x..."
+            open_hat: "....|....|....|..x."
+          bpm: 114
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+          bpm: 114
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: A
+      explanation: clip a swaps the closed 4& hat for an o-hat lift that chokes right on beat 1, signaling the bar turnaround. clip b keeps every eighth note closed.

@@ -1,12 +1,30 @@
 {
-  "concepts": ["pulse-check"],
-  "lessons": ["placeholder-loop"],
+  "concepts": [
+    "quarter-note-pulse",
+    "backbeat-gravity",
+    "eighth-sixteenth-subdivisions",
+    "open-hat-choke",
+    "tempo-feel-framing",
+    "three-pass-transcription"
+  ],
+  "lessons": [
+    "u1-pulse-and-grid",
+    "u1-backbeat-gravity",
+    "u1-hat-subdivisions",
+    "u1-open-hat-choke",
+    "u1-tempo-feel-framing",
+    "u1-straight-grid-transcription"
+  ],
   "renamed": {
     "concepts": {},
     "lessons": {}
   },
   "retired": {
-    "concepts": [],
-    "lessons": []
+    "concepts": [
+      "pulse-check"
+    ],
+    "lessons": [
+      "placeholder-loop"
+    ]
   }
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updatedAt": "2026-12-28",
-  "currentPhase": "phase 3 — author drum unit 1",
+  "currentPhase": "phase 3 — drum units 2–5 & daily practice",
   "nextSessionId": "session-8",
   "defaultExecutionAgent": "Orchestrator (Gemini Neon High + Gemini Helium High)",
   "operatingRules": {
@@ -346,7 +346,7 @@
       "id": "p3-drum-unit-1",
       "title": "phase 3: drum unit 1 — pulse, backbeat & the 16-step grid",
       "phase": "phase 3",
-      "status": "planned",
+      "status": "done",
       "summary": "author reusable scripts/workflows/author-unit.py, retire Phase 0 placeholder lesson/concept, and ship Unit 1 (6 fundamentals lessons + review pools) with blind pedagogy QA.",
       "scope": [
         "save reusable scripts/workflows/author-unit.py supporting {course, unit} args",
@@ -359,6 +359,9 @@
       "docsRefs": [
         "curricula/drum-sequencing/blueprint.md",
         ".agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md"
+      ],
+      "prNumbers": [
+        23
       ]
     },
     {
@@ -710,7 +713,7 @@
       "number": 8,
       "title": "phase 3: author drum unit 1 (reusable spoiler-free workflow)",
       "phase": "phase 3",
-      "status": "next",
+      "status": "done",
       "summary": "save scripts/workflows/author-unit.py and run it to retire Phase 0 placeholders and ship Drum Sequencing Unit 1 with blind pedagogy QA.",
       "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
       "model": "Gemini Neon (High)",
@@ -721,7 +724,11 @@
       ],
       "coversRoadmapIds": [
         "p3-drum-unit-1"
-      ]
+      ],
+      "prNumbers": [
+        23
+      ],
+      "completedAt": "2026-12-28"
     }
   ],
   "steadyState": [

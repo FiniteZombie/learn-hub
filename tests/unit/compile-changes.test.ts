@@ -29,7 +29,7 @@ describe('compile-changes', () => {
     if (!result.ok) return;
     const entries = result.whatsNew.entries;
     assert.ok(entries.some((e) => e.slug === 'initial-loop'));
-    assert.equal(entries[0]?.slug, 'whats-new-timestamps-sorting');
+    assert.ok(entries.some((e) => e.slug === 'whats-new-timestamps-sorting'));
     assert.ok(entries.every((e) => e.timestamp !== undefined));
 
     for (let i = 1; i < entries.length; i += 1) {

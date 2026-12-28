@@ -1,0 +1,144 @@
+conceptId: backbeat-gravity
+items:
+  - id: backbeat-gravity-p1-ab
+    blockType: audio_ab_compare
+    variation:
+      bpm: [88, 124]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which clip keeps both backbeats on 2 & 4?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          bpm: 114
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "....|....|....|X..."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 114
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "....|X...|....|X..."
+      correctChoice: B
+      explanation: clip b snaps the snare on both beats 2 and 4; clip a drops beat 2, leaving a gap before beat 4.
+
+  - id: backbeat-gravity-p2-mc
+    blockType: multiple_choice
+    variation:
+      bpm: [88, 124]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: what breaks the backbeat contrast in this loop?
+      audio:
+        bpm: 94
+        swing: 0
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|X...|X...|X..."
+          clap: "X...|X...|X...|X..."
+      options:
+        - id: clap-every-beat
+          label: clap hits every beat instead of 2 & 4
+        - id: kick-four-on-floor
+          label: kick hits every beat instead of 1 & 3
+          diagnosticTag: blames_four_on_floor_kick
+        - id: clap-on-1-and-3
+          label: clap lands on beats 1 & 3 only
+          diagnosticTag: backbeat_on_1_and_3
+        - id: swap-kick-and-clap
+          label: kick and clap need to swap roles
+          diagnosticTag: confuses_kick_and_snare_roles
+      correctOptionId: clap-every-beat
+      shuffleOptions: true
+      explanation: a 4-on-the-floor kick still grooves when the clap stays on beats 2 and 4; hitting the clap on all four beats erases backbeat contrast.
+
+  - id: backbeat-gravity-p3-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - listen to play target—kick grounds the downbeats and snare answers after.
+      - both tracks are flipped; clear beats 2 and 4 on kick and beats 1 and 3 on snare.
+      - put kick on beats 1 and 3 (rows 1 and 3, column 1) and snare on beats 2 and 4.
+    variation:
+      bpm: [88, 124]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: fix this inverted groove to match play target
+      bpm: 112
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+      starterTracks:
+        kick: "....|X...|....|X..."
+        snare: "X...|....|X...|...."
+      lockedTracks: []
+      allowPlayTarget: true
+      explanation: moving kick back to downbeats 1 and 3 and snare to beats 2 and 4 restores the standard head-nod pull.
+
+  - id: backbeat-gravity-p4-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - focus on the bright clap layer against the locked kick and snare.
+      - check both beat 2 and beat 4—listen for whether the clap hits once or twice per bar.
+      - place clap hits on row 2, column 1 (beat 2) and row 4, column 1 (beat 4).
+    variation:
+      bpm: [88, 124]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: add the clap layer to match play target
+      bpm: 104
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        clap: "....|X...|....|X..."
+      starterTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: clap
+      allowPlayTarget: true
+      explanation: stacking clap with snare on both beats 2 and 4 thickens every backbeat over the 4-on-the-floor kick.
+
+  - id: backbeat-gravity-p5-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - listen in two passes—lock the snare backbeat first, then map each kick beat.
+      - kick hits three downbeats in this bar, and one stacks right under a snare.
+      - put snare on beats 2 and 4, and kick on beats 1, 3, and 4 (column 1).
+    variation:
+      bpm: [88, 124]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: transcribe both kick and snare from play target
+      bpm: 92
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X...|X..."
+        snare: "....|X...|....|X..."
+      lockedTracks: []
+      allowPlayTarget: true
+      explanation: snare holds the 2 and 4 backbeat while kick lands on beats 1, 3, and 4—stacking under the beat-4 snare to push into beat 1.

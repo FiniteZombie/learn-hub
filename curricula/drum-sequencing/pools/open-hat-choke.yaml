@@ -1,0 +1,186 @@
+conceptId: open-hat-choke
+items:
+  - id: open-hat-choke-p1-ab
+    blockType: audio_ab_compare
+    tags:
+      - open_hat_choke
+    variation:
+      bpm: [104, 130]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which clip chokes the 2& and 4& open hi-hats cleanly?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "....|X...|....|X..."
+            hat: "....|....|....|...."
+            open_hat: "....|..x.|....|..x."
+          bpm: 122
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x...|x.x.|x..."
+            open_hat: "....|..x.|....|..x."
+          bpm: 122
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: B
+      explanation: clip b places closed hats on beats 3 and 1 right after each open hat, cutting the ring cleanly instead of letting it wash across the beat.
+
+  - id: open-hat-choke-p2-mc
+    blockType: multiple_choice
+    tags:
+      - open_hat_choke
+    variation:
+      bpm: [104, 130]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which beats choke the ringing o-hat hits on 2& and 4&?
+      patternPreview:
+        hat: "x.x.|x...|x.x.|x..."
+        open_hat: "....|..x.|....|..x."
+      audio:
+        tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x...|x.x.|x..."
+          open_hat: "....|..x.|....|..x."
+        bpm: 110
+        swing: 0
+        bars: 2
+        kit: "808"
+      shuffleOptions: true
+      options:
+        - id: beats-3-and-1
+          label: beats 3 and 1
+        - id: none-ring-out
+          label: none, both ring unchoked
+          diagnosticTag: open_hat_unchoked_bleed
+        - id: beats-2-and-4
+          label: beats 2 and 4
+          diagnosticTag: confuses_choke_with_preceding_beat
+        - id: two-a-and-four-a
+          label: 2a and 4a
+          diagnosticTag: shift_off_by_one_16th
+      correctOptionId: beats-3-and-1
+      explanation: the closed hat on beat 3 cuts off the 2& open hat, and beat 1 wraps around the bar to cut off the 4& open hat.
+
+  - id: open-hat-choke-p3-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - listen for the two bright open hi-hat lifts on offbeats.
+      - they land on the & column of beats 2 and 4.
+      - leave beats 1 and 3 closed; place o-hat on 2& and 4&.
+    variation:
+      bpm: [104, 130]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: place o-hat lifts on 2& and 4& so the hats choke them
+      bpm: 124
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x...|x.x.|x..."
+        open_hat: "....|..x.|....|..x."
+      starterTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x...|x.x.|x..."
+        open_hat: "....|....|....|...."
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: open_hat
+      allowPlayTarget: true
+      explanation: placing o-hat on 2& and 4& lifts into beats 3 and 1, where the closed hat cuts each ring off cleanly.
+
+  - id: open-hat-choke-p4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - compare play target and play mine on beats 1 and 3.
+      - both o-hat hits bleed because beats 1 and 3 lack closed hats.
+      - add closed hat on 1, 1&, 3, and 3& to match the target.
+    variation:
+      bpm: [104, 130]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: repair the hat track so both open hi-hats choke cleanly
+      bpm: 108
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x...|x.x.|x..."
+        open_hat: "....|..x.|....|..x."
+      starterTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "....|x...|....|x..."
+        open_hat: "....|..x.|....|..x."
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: hat
+      allowPlayTarget: true
+      explanation: adding closed hats on beats 1 and 3 chokes the 4& and 2& open hats on the next downbeat while restoring the steady 8th-note pulse.
+
+  - id: open-hat-choke-p5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - listen for which offbeats open up right before the snare.
+      - o-hat hits land on 1& and 3&, choked on beats 2 and 4.
+      - put closed hat on 1, 2, 2&, 3, 4, and 4&, with o-hat on 1& and 3&.
+    variation:
+      bpm: [104, 130]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: transcribe the hat and o-hat lifts into beats 2 and 4
+      bpm: 120
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x...|x.x.|x...|x.x."
+        open_hat: "..x.|....|..x.|...."
+      starterTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "....|....|....|...."
+        open_hat: "....|....|....|...."
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: hat
+      allowPlayTarget: true
+      explanation: open hi-hats on 1& and 3& lift into the snare backbeats, where closed hats on beats 2 and 4 choke them shut.

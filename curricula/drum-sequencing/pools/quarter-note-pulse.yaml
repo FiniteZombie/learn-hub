@@ -1,0 +1,148 @@
+conceptId: quarter-note-pulse
+items:
+  - id: quarter-note-pulse-p1-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: which clip keeps the kick steady on all four beats?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|....|X...|X..."
+            hat: "x...|x...|x...|x..."
+          bpm: 116
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..."
+            hat: "x...|x...|x...|x..."
+          bpm: 116
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: B
+      explanation: clip b hits kick with the hat on beats 1, 2, 3, and 4. clip a drops the kick on beat 2, leaving only the hat.
+    hints:
+      - count 1, 2, 3, 4 with the quiet hat clicks.
+      - listen for which clip drops the low kick thump right on beat 2.
+    variation:
+      bpm: [90, 128]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: quarter-note-pulse-p2-mc
+    blockType: multiple_choice
+    props:
+      prompt: which beat is silent in this 4x4 kick pattern?
+      audio:
+        tracks:
+          kick: "X...|....|X...|X..."
+        bpm: 112
+        swing: 0
+        bars: 2
+        kit: "808"
+      patternPreview:
+        kick: "X...|....|X...|X..."
+      options:
+        - id: beat-2
+          label: beat 2 (row 2, col 1)
+        - id: beat-5
+          label: beat 5 (step 5)
+          diagnosticTag: confuses_beat_with_step_index
+        - id: row-1-col-2
+          label: beat 2 (row 1, col 2)
+          diagnosticTag: reads_grid_transposed
+        - id: beat-3
+          label: beat 3 (row 3, col 1)
+          diagnosticTag: off_by_one_beat
+      correctOptionId: beat-2
+      shuffleOptions: true
+      explanation: each row of the 4x4 grid is one beat, and col 1 is its downbeat. row 2 (beat 2, step 5) has no kick.
+    hints:
+      - each row on the 4x4 grid holds one beat (1 through 4).
+      - scan column 1 from top to bottom to spot the empty row.
+    variation:
+      bpm: [90, 128]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: quarter-note-pulse-p3-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    props:
+      prompt: fill the missing beat to match the steady four-beat kick.
+      bpm: 100
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+      starterTracks:
+        kick: "X...|....|X...|X..."
+      lockedTracks: []
+      allowPlayTarget: true
+      explanation: placing a kick on row 2, col 1 (beat 2) closes the gap and restores a steady four-on-the-floor pulse.
+    hints:
+      - compare play target and play mine to hear which beat drops out.
+      - beats 1, 3, and 4 already have a kick in column 1.
+      - tap row 2, column 1 (beat 2) to complete the four-beat pulse.
+    variation:
+      bpm: [90, 128]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: quarter-note-pulse-p4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    props:
+      prompt: listen to the target kick and build the same pulse from scratch.
+      bpm: 122
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|...."
+      lockedTracks: []
+      allowPlayTarget: true
+      explanation: the target hits beats 1, 2, and 3 (rows 1–3, col 1) and leaves beat 4 silent so the bar breathes before beat 1.
+    hints:
+      - count 1, 2, 3, 4 along with play target and notice which beat stays quiet.
+      - every hit sits in column 1 (on the beat), with one empty beat at the end.
+      - place kicks on col 1 of rows 1, 2, and 3, leaving row 4 empty.
+    variation:
+      bpm: [90, 128]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: quarter-note-pulse-p5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    props:
+      prompt: the quarter-note hat is locked. transcribe the kick hits by ear.
+      bpm: 96
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X...|X..."
+        hat: "x...|x...|x...|x..."
+      starterTracks:
+        hat: "x...|x...|x...|x..."
+      lockedTracks:
+        - hat
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: the locked hat marks all four beats so your ear can spot the kick landing on beats 1, 3, and 4 while skipping beat 2.
+    hints:
+      - use the steady hat clicks to count 1, 2, 3, 4 while listening to play target.
+      - three of the four beats pair the hat with a low kick; one beat plays hat alone.
+      - place kicks on col 1 of rows 1, 3, and 4, leaving row 2 empty.
+    variation:
+      bpm: [90, 128]
+      swing: [0, 0]
+      kits: ["808"]

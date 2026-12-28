@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
@@ -107,8 +107,12 @@ describe('compile-curriculum', () => {
     if (!first.ok || !second.ok) return;
 
     assert.deepEqual(first.bundle, second.bundle);
-    assert.equal(first.bundle.courses[0]?.id, 'drum-sequencing');
-    const lesson = first.bundle.courses[0]?.lessons['placeholder-loop'];
+    const course = first.bundle.courses[0];
+    assert.ok(course);
+    assert.equal(course.id, 'drum-sequencing');
+    const firstLessonId = course.units[0]?.lessonIds[0];
+    assert.ok(firstLessonId);
+    const lesson = course.lessons[firstLessonId];
     assert.ok(lesson);
     for (const step of lesson.steps) {
       assert.match(step.contentHash, /^[a-f0-9]{64}$/);
@@ -586,20 +590,19 @@ describe('compile-curriculum', () => {
 
   it('validates individual lesson and pool files with checkCurriculumFile and --check-file CLI', () => {
     const scriptPath = path.join(process.cwd(), 'scripts', 'compile-curriculum.ts');
-    const realLesson = path.join(
-      process.cwd(),
-      'curricula',
-      'drum-sequencing',
-      'lessons',
-      'placeholder-loop.yaml',
-    );
-    const realPool = path.join(
-      process.cwd(),
-      'curricula',
-      'drum-sequencing',
-      'pools',
-      'pulse-check.yaml',
-    );
+    const lessonsDirReal = path.join(process.cwd(), 'curricula', 'drum-sequencing', 'lessons');
+    const poolsDirReal = path.join(process.cwd(), 'curricula', 'drum-sequencing', 'pools');
+    const firstLessonFile = readdirSync(lessonsDirReal)
+      .filter((name) => name.endsWith('.yaml') || name.endsWith('.yml'))
+      .sort()[0];
+    const firstPoolFile = readdirSync(poolsDirReal)
+      .filter((name) => name.endsWith('.yaml') || name.endsWith('.yml'))
+      .sort()[0];
+    assert.ok(firstLessonFile, 'expected at least one lesson YAML in curricula/drum-sequencing/lessons');
+    assert.ok(firstPoolFile, 'expected at least one pool YAML in curricula/drum-sequencing/pools');
+
+    const realLesson = path.join(lessonsDirReal, firstLessonFile);
+    const realPool = path.join(poolsDirReal, firstPoolFile);
 
     const lessonOk = checkCurriculumFile(realLesson);
     assert.equal(lessonOk.ok, true);
