@@ -1,5 +1,5 @@
 import type { FeedbackOutboxEntry } from '../contract/index.ts';
-import { buildFeedbackFolder, utf8ToBase64 } from './helpers.ts';
+import { buildFeedbackFolder, notifyOutboxUpdated, utf8ToBase64 } from './helpers.ts';
 import type { FeedbackStoreAdapter } from './types.ts';
 
 async function putGitHubFile(
@@ -81,6 +81,7 @@ export async function flushFeedbackOutbox(
       };
       delete sentEntry.lastError;
       await store.putOutbox(sentEntry);
+      notifyOutboxUpdated();
     } catch (error) {
       const errorMessage =
         error instanceof Error && error.message.trim().length > 0
@@ -93,6 +94,7 @@ export async function flushFeedbackOutbox(
         lastError: errorMessage,
       };
       await store.putOutbox(failedEntry);
+      notifyOutboxUpdated();
     }
   }
 
