@@ -1,7 +1,11 @@
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import type { FeedbackOutboxEntry } from '../contract/index.ts';
-import { FEEDBACK_TAG_LABELS, resolveDisplayFeedbackStatus } from './helpers.ts';
+import {
+  FEEDBACK_TAG_LABELS,
+  OUTBOX_UPDATED_EVENT,
+  resolveDisplayFeedbackStatus,
+} from './helpers.ts';
 import { COLORS, preventContextMenu, touchButtonBase } from './styles.ts';
 import type { DisplayFeedbackStatus, FeedbackOutboxPanelProps } from './types.ts';
 import { flushFeedbackOutbox } from './upload.ts';
@@ -79,20 +83,30 @@ export function FeedbackOutboxPanel({
 
   useEffect(() => {
     let cancelled = false;
-    void store
-      .listOutbox()
-      .then((loaded) => {
-        if (!cancelled) {
-          setEntries(sortNewestFirst(loaded));
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setEntries([]);
-        }
-      });
+    const loadEntries = (): void => {
+      void store
+        .listOutbox()
+        .then((loaded) => {
+          if (!cancelled) {
+            setEntries(sortNewestFirst(loaded));
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setEntries([]);
+          }
+        });
+    };
+
+    loadEntries();
+    if (typeof window !== 'undefined') {
+      window.addEventListener(OUTBOX_UPDATED_EVENT, loadEntries);
+    }
     return () => {
       cancelled = true;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener(OUTBOX_UPDATED_EVENT, loadEntries);
+      }
     };
   }, [store]);
 
@@ -140,6 +154,7 @@ export function FeedbackOutboxPanel({
         >
           feedback outbox ({entries.length})
         </h3>
+        {' '}
         <button
           type="button"
           data-testid="feedback-sync-button"
@@ -237,8 +252,10 @@ export function FeedbackOutboxPanel({
                     }}
                   >
                     <span aria-hidden="true">{badge.icon}</span>
+                    {' '}
                     <span>{badge.label}</span>
                   </span>
+                  {' '}
                   <span
                     style={{
                       fontSize: '11px',
@@ -248,7 +265,7 @@ export function FeedbackOutboxPanel({
                     {entry.queuedAt.slice(0, 10)}
                   </span>
                 </div>
-
+                {' '}
                 {tagSummary.length > 0 ? (
                   <div
                     style={{
@@ -261,7 +278,7 @@ export function FeedbackOutboxPanel({
                     {tagSummary}
                   </div>
                 ) : null}
-
+                {' '}
                 {noteText.length > 0 ? (
                   <div
                     style={{
@@ -272,7 +289,7 @@ export function FeedbackOutboxPanel({
                     {noteText}
                   </div>
                 ) : null}
-
+                {' '}
                 {entry.attachments.length > 0 ? (
                   <div
                     style={{
@@ -285,7 +302,7 @@ export function FeedbackOutboxPanel({
                     {entry.attachments.length === 1 ? 'screenshot' : 'screenshots'}
                   </div>
                 ) : null}
-
+                {' '}
                 {displayStatus.state === 'failed' && entry.lastError ? (
                   <div
                     style={{

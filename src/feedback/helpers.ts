@@ -7,6 +7,17 @@ import type { DisplayFeedbackStatus } from './types.ts';
 
 export const SHARE_TARGET_CACHE_NAME = 'learn-hub-share-target-v1';
 export const SHARE_TARGET_META_PATH = '/__learn_hub_share__/meta.json';
+export const OUTBOX_UPDATED_EVENT = 'learn-hub:outbox-updated';
+
+export function notifyOutboxUpdated(): void {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.dispatchEvent === 'function' &&
+    typeof CustomEvent === 'function'
+  ) {
+    window.dispatchEvent(new CustomEvent(OUTBOX_UPDATED_EVENT));
+  }
+}
 
 export const FEEDBACK_TAG_ORDER: readonly FeedbackTag[] = [
   'confusing',

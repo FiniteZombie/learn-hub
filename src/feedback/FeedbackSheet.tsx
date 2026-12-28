@@ -11,6 +11,7 @@ import {
   FEEDBACK_TAG_LABELS,
   FEEDBACK_TAG_ORDER,
   generateFeedbackId,
+  notifyOutboxUpdated,
 } from './helpers.ts';
 import { COLORS, preventContextMenu, touchButtonBase } from './styles.ts';
 import type { FeedbackSheetProps } from './types.ts';
@@ -161,6 +162,7 @@ export function FeedbackSheet({
       });
 
       await store.putOutbox(entry);
+      notifyOutboxUpdated();
 
       if (tags.includes('answer_seems_wrong') && store.onAnswerSeemsWrong) {
         await store.onAnswerSeemsWrong({
