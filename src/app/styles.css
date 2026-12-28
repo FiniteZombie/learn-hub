@@ -238,6 +238,9 @@ button {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
+  min-height: 48px;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .card-action-link-warn {
@@ -304,9 +307,9 @@ button {
 
 .bottom-nav {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px 16px 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 12px 12px;
   border-top: 1px solid var(--border);
   background-color: var(--bg);
 }
@@ -323,9 +326,10 @@ button {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  padding: 4px;
+  padding: 4px 2px;
+  white-space: nowrap;
 }
 
 .nav-btn-active {

@@ -1,0 +1,5 @@
+date: "2026-12-28"
+summary: add structured roadmap viewer, roadmap-aware bug vs feature feedback split, 7-voice drum practice sandbox, and dev tools hub.
+feedbackIds: []
+placeholders:
+  - "neutral starter preset selection and dark colorblind-safe styling in sandbox and roadmap.html"

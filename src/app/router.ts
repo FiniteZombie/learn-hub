@@ -2,8 +2,10 @@ export type AppRoute =
   | { name: 'home' }
   | { name: 'lesson'; lessonId: string }
   | { name: 'review' }
+  | { name: 'sandbox' }
   | { name: 'settings' }
   | { name: 'whats-new' }
+  | { name: 'dev' }
   | { name: 'playground' }
   | { name: 'feedback-share' };
 
@@ -17,11 +19,17 @@ export function parseHashRoute(hash: string): AppRoute {
   if (cleanPath === '/review') {
     return { name: 'review' };
   }
+  if (cleanPath === '/sandbox') {
+    return { name: 'sandbox' };
+  }
   if (cleanPath === '/settings') {
     return { name: 'settings' };
   }
   if (cleanPath === '/whats-new') {
     return { name: 'whats-new' };
+  }
+  if (cleanPath === '/dev') {
+    return { name: 'dev' };
   }
   if (cleanPath === '/dev/playground') {
     return { name: 'playground' };
@@ -46,10 +54,14 @@ export function routeToHash(route: AppRoute): string {
       return `#/lesson/${route.lessonId}`;
     case 'review':
       return '#/review';
+    case 'sandbox':
+      return '#/sandbox';
     case 'settings':
       return '#/settings';
     case 'whats-new':
       return '#/whats-new';
+    case 'dev':
+      return '#/dev';
     case 'playground':
       return '#/dev/playground';
     case 'feedback-share':

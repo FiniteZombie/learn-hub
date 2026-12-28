@@ -19,7 +19,7 @@ export function notifyOutboxUpdated(): void {
   }
 }
 
-export const FEEDBACK_TAG_ORDER: readonly FeedbackTag[] = [
+export const BUG_FEEDBACK_TAG_ORDER: readonly FeedbackTag[] = [
   'confusing',
   'boring',
   'too_easy',
@@ -28,6 +28,15 @@ export const FEEDBACK_TAG_ORDER: readonly FeedbackTag[] = [
   'sounds_bad',
 ];
 
+export const FEATURE_FEEDBACK_TAG_ORDER: readonly FeedbackTag[] = [
+  'new_feature',
+  'ux_improvement',
+  'course_idea',
+  'sandbox_tool',
+];
+
+export const FEEDBACK_TAG_ORDER: readonly FeedbackTag[] = BUG_FEEDBACK_TAG_ORDER;
+
 export const FEEDBACK_TAG_LABELS: Record<FeedbackTag, string> = {
   confusing: 'confusing',
   boring: 'boring',
@@ -35,6 +44,10 @@ export const FEEDBACK_TAG_LABELS: Record<FeedbackTag, string> = {
   too_hard: 'too hard',
   answer_seems_wrong: 'answer seems wrong',
   sounds_bad: 'sounds bad',
+  new_feature: 'new feature',
+  ux_improvement: 'ux improvement',
+  course_idea: 'course idea',
+  sandbox_tool: 'sandbox tool',
 };
 
 export function generateFeedbackId(

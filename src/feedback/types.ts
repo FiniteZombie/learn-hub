@@ -1,7 +1,9 @@
 import type {
   CompiledWhatsNew,
+  FeedbackKind,
   FeedbackOutboxEntry,
   FeedbackOutboxStatus,
+  FeedbackSource,
   Settings,
 } from '../contract/index.ts';
 
@@ -33,7 +35,8 @@ export interface FeedbackFlagButtonProps {
 
 export interface FeedbackSheetProps {
   open: boolean;
-  initialSource?: 'flag_button' | 'share_target';
+  initialKind?: FeedbackKind;
+  initialSource?: FeedbackSource;
   initialFiles?: File[];
   onClose: () => void;
   diagnosticsContext: FeedbackDiagnosticsContext;
