@@ -195,7 +195,7 @@ async function ensureServiceWorkerControlsPage(page: Page): Promise<void> {
   }
 }
 
-async function expectToggleChecked(locator: Locator): Promise<void> {
+async function expectToggleUnchecked(locator: Locator): Promise<void> {
   await expect(locator).toBeVisible();
   const checked = await locator.evaluate((el) => {
     if (el instanceof HTMLInputElement) {
@@ -207,7 +207,7 @@ async function expectToggleChecked(locator: Locator): Promise<void> {
     }
     return el.getAttribute('data-checked') === 'true' || el.getAttribute('data-state') === 'checked';
   });
-  expect(checked, 'toggle should be active by default').toBe(true);
+  expect(checked, 'toggle should be off by default').toBe(false);
 }
 
 test('boots offline from the service worker', async ({ page, context }) => {
@@ -304,7 +304,7 @@ test('submits feedback flag payload to mocked github api and marks sent', async 
   await expect(page.getByTestId('lesson-screen')).toBeVisible();
   await page.getByTestId('feedback-flag-button').click();
 
-  await expectToggleChecked(page.getByTestId('crop-status-bar-toggle'));
+  await expectToggleUnchecked(page.getByTestId('crop-status-bar-toggle'));
   await assertMobileErgonomics(page);
 
   await page.getByTestId('feedback-tag-confusing').click();
@@ -387,7 +387,7 @@ test('handles share-target service worker post and opens feedback sheet', async 
   expect(cachedCount, 'share-target SW should cache uploaded image').toBeGreaterThan(0);
 
   await page.goto('/?shared=1#/feedback-share', { waitUntil: 'domcontentloaded' });
-  await expectToggleChecked(page.getByTestId('crop-status-bar-toggle'));
+  await expectToggleUnchecked(page.getByTestId('crop-status-bar-toggle'));
   await expect(page.getByTestId('feedback-submit-button')).toBeVisible();
   await assertMobileErgonomics(page);
 });

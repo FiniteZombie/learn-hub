@@ -474,7 +474,7 @@ describe('storage, backup envelope, feedback, and changes schemas', () => {
     assert.equal(progress.xp, 0);
 
     const settings = SettingsSchema.parse({ version: 1 });
-    assert.equal(settings.cropStatusBarDefault, true);
+    assert.equal(settings.cropStatusBarDefault, false);
     assert.equal(settings.githubRepo, 'learn-hub');
     assert.equal(settings.backupNudgeDismissedAt, undefined);
 

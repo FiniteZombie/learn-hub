@@ -38,7 +38,7 @@ export function FeedbackSheet({
   const [tags, setTags] = useState<FeedbackTag[]>([]);
   const [note, setNote] = useState('');
   const [files, setFiles] = useState<File[]>([]);
-  const [cropStatusBar, setCropStatusBar] = useState(true);
+  const [cropStatusBar, setCropStatusBar] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const wasOpenRef = useRef(false);
@@ -53,7 +53,7 @@ export function FeedbackSheet({
     setTags([]);
     setNote('');
     setFiles(initialFiles ? [...initialFiles] : []);
-    setCropStatusBar(true);
+    setCropStatusBar(false);
     setSubmitting(false);
     setError(null);
     cropTouchedRef.current = false;
@@ -63,11 +63,11 @@ export function FeedbackSheet({
       .getSettings()
       .then((settings) => {
         if (!cancelled && !cropTouchedRef.current) {
-          setCropStatusBar(settings.cropStatusBarDefault ?? true);
+          setCropStatusBar(settings.cropStatusBarDefault ?? false);
         }
       })
       .catch(() => {
-        // Keep privacy-preserving default-on crop if settings read fails.
+        // Keep default-off crop preference if settings read fails.
       });
 
     return () => {

@@ -107,7 +107,7 @@ export function App() {
   const [draftPat, setDraftPat] = useState<string>('');
   const [draftOwner, setDraftOwner] = useState<string>('FiniteZombie');
   const [draftRepo, setDraftRepo] = useState<string>('learn-hub');
-  const [draftCropDefault, setDraftCropDefault] = useState<boolean>(true);
+  const [draftCropDefault, setDraftCropDefault] = useState<boolean>(false);
   const [settingsStatus, setSettingsStatus] = useState<string>('');
   const [settingsError, setSettingsError] = useState<string>('');
   const [backupStatus, setBackupStatus] = useState<string>('');
