@@ -54,19 +54,29 @@ learn-hub/
 │       ├── course.yaml            # units, concepts
 │       ├── lessons/<lessonId>.yaml
 │       └── pools/<conceptId>.yaml # review items per concept
+├── roadmap/
+│   └── plan.yaml                  # agent-maintained live roadmap & session runbooks
 ├── changes/<slug>.yaml            # one per PR: summary + feedbackIds (feeds "what's new")
 ├── rfcs/                          # TEMPLATE.md, RFC-NNN-<block>.md
-├── scripts/compile-curriculum.ts  # YAML -> course.json, all content checks
+├── scripts/
+│   ├── compile-curriculum.ts      # YAML -> course.json, all content checks
+│   ├── compile-changes.ts         # changes/*.yaml -> whats-new.json
+│   └── compile-roadmap.ts         # roadmap/plan.yaml -> public/roadmap.json + src/generated/roadmap.json
 ├── src/
-│   ├── contract/                  # Zod schemas: envelope, blocks, progress, feedback
-│   ├── app/                       # routes, home, settings, what's new, #/dev/playground
+│   ├── contract/                  # Zod schemas: envelope, blocks, progress, feedback, roadmap
+│   ├── app/                       # routes, home, settings, what's new, #/dev hub
 │   ├── engine/                    # lesson runner, grading, Leitner, unlocks, hearts/XP
-│   ├── blocks/                    # one folder per blockType
+│   ├── blocks/                    # one folder per blockType + playground fixtures
+│   ├── sandbox/                   # general 7-voice drum practice sandbox
 │   ├── audio/                     # lookahead clock, synth voices
 │   ├── db/                        # IndexedDB: progress, outbox, settings
-│   └── feedback/                  # form, share target handler, outbox uploader
+│   ├── feedback/                  # form, share target handler, outbox uploader
+│   └── generated/                 # compiled course.json, whats-new.json, roadmap.json
 ├── tests/smoke/                   # protected (CODEOWNERS), see section 9
-├── public/manifest.webmanifest    # includes share_target
+├── public/
+│   ├── manifest.webmanifest       # includes share_target
+│   ├── roadmap.html               # zero-dependency live roadmap viewer
+│   └── roadmap.json               # compiled roadmap fetched by roadmap.html
 └── .github/
     ├── CODEOWNERS
     └── workflows/  ci.yml, deploy-pages.yml, rollback.yml
@@ -170,11 +180,16 @@ Feedback items do not live on `main`. They go to a separate unprotected `feedbac
   - Settings shows the last-export date, and the home screen nudges once a week.
 
 ### Feedback capture
-Two entry points open one form:
+Three entry points open one form:
 1. **Share target:** take a normal Android screenshot, then Share → learn-hub. The manifest declares `share_target` (POST, image files), and the form opens with the image attached.
-2. **Flag button on every step:** quick tags (confusing / boring / too easy / too hard / answer seems wrong / sounds bad), a note and an optional image picker.
+2. **Flag button on every step:** opens on the current lesson/step with context attached.
+3. **Settings:** opens general feedback and feature requests outside a lesson (`source: "settings"`).
 
-Each item auto-attaches the app version, route, last lesson/step ID, per-item attempt counts, viewport size, DPR and safe-area insets. A **"crop status bar" toggle, on by default,** keeps notification previews out of the public repo.
+The form splits submissions into two kinds (`kind: "bug" | "feature"`, defaulting to `"bug"` for older payloads) with kind-specific tags:
+- **Bug / issue:** `confusing`, `boring`, `too_easy`, `too_hard`, `answer_seems_wrong`, `sounds_bad`.
+- **Feature / idea:** `new_feature`, `ux_improvement`, `course_idea`, `sandbox_tool`.
+
+Each item auto-attaches `kind`, `source` (`flag_button` | `share_target` | `settings`), app version, route, last lesson/step ID, per-item attempt counts, viewport size, DPR and safe-area insets. A **"crop status bar" toggle, on by default,** keeps notification previews out of the public repo.
 
 ### Feedback transport
 - **Offline outbox:** items queue in IndexedDB and upload when online.
@@ -200,10 +215,15 @@ Each item auto-attaches the app version, route, last lesson/step ID, per-item at
   - checks its own work with Playwright mobile-viewport screenshots.
 - **Agents approve RFCs.** An implemented RFC unblocks the curriculum work that waits on it.
 - **feedback-triage** (skill, Remote Agent, on demand or daily):
-  - reads the `feedback` branch inbox and opens one GitHub Issue per problem (duplicates merged), labeled `content`, `widget-ux`, `bug` or `idea`, with screenshots linked;
-  - moves processed items to `processed/`;
-  - routes content issues to curriculum-architect and the rest to app-engineer;
-  - labels anything ambiguous `needs-you` with a single question, which the owner answers from the GitHub app.
+  - reads `roadmap/plan.yaml` from `main` before classifying any item;
+  - reads the `feedback` branch inbox, splits `kind: "bug" | "feature"` (with `source: "flag_button" | "share_target" | "settings"`), archives handled items to `processed/`, and deduplicates against open and closed GitHub Issues;
+  - applies a 3-way roadmap comparison:
+    1. **already covered by planned future work** — files the issue labeled with its kind/domain + `covered-by-roadmap`, cites the exact roadmap item ID, phase, and session ID, and closes it immediately as not planned to avoid premature or duplicate work;
+    2. **changes or extends planned work** — opens a `plan-update` issue scoped to updating `roadmap/plan.yaml`, this doc, `curricula/*/blueprint.md`, RFCs, or skills (not app code);
+    3. **net-new actionable work** — opens an actionable issue labeled `bug`, `widget-ux`, `content`, or `feature` (keeping legacy `idea` compatible), or `needs-you` with one question, a worked example, and a recommended answer;
+  - links screenshots from `processed/`, writes crisp Orchestrator-ready handoffs, and maintains `blocked` issues whose `dep-request` PRs merged or closed.
+- **Structured roadmap maintenance:** `roadmap/plan.yaml` is the agent-maintained source of truth for phases, planned scope, session runbooks, and next steps. Whenever a session finishes or work changes the roadmap or owner workflow, agents update `roadmap/plan.yaml`, run `npm run compile-roadmap` (emitting `public/roadmap.json` and `src/generated/roadmap.json`), and include the owner's next step in their handoff.
+- **Execution agent assumption:** individual actionable GitHub Issues are assumed to run on **Orchestrator (`Gemini Neon (High)` planner + `Gemini Helium (High)` executor)**.
 - **PEDAGOGY_PLAYBOOK.md:** agents add rules distilled from feedback ("boring" and "confusing" patterns) so every future course benefits.
 
 ### Owner conventions for agents
@@ -251,7 +271,7 @@ The owner's global prefs don't reach Remote Agents, so `AGENTS.md` and `.agents/
 
 ## 10. Roadmap
 
-Build the feedback loop first, then grow the app through it.
+Build the feedback loop first, then grow the app through it. Live phase/item status, planned scope, session runbooks, and copyable prompts live in `roadmap/plan.yaml` and render at `roadmap.html` on GitHub Pages (`docs/human-dev-plan.md` points there).
 
 1. **Phase 0: the loop.**
    - **Repo and content:** single package, the contract with `markdown_callout`, `multiple_choice` and `audio_ab_compare`, the compiler with the ledger and sanity checks.
