@@ -1,6 +1,7 @@
 import { BLOCK_CATALOG, ProgressStateSchema, SettingsSchema } from '../contract/index.ts';
 import type {
   BlockResult,
+  CompiledCourse,
   CompiledLesson,
   CompiledStep,
   ConceptProgress,
@@ -14,9 +15,12 @@ import type {
 import {
   DEFAULT_DAILY_GOAL_XP,
   EXPORT_NUDGE_DAYS,
+  INITIAL_TEACH_CLEAN_BOX,
+  INITIAL_TEACH_FAIL_BOX,
   LEITNER_BOX_DAYS,
   LESSON_COMPLETION_XP,
   MAX_HEARTS,
+  UNLOCK_MIN_BOX,
 } from './config.ts';
 
 export interface LessonSession {
@@ -27,6 +31,21 @@ export interface LessonSession {
   completed: boolean;
   results: Record<string, BlockResult>;
   skippedStepIds: string[];
+}
+
+export interface HomeLessonSelection {
+  lesson: CompiledLesson;
+  unlocked: boolean;
+  completed: boolean;
+  missingPrereqIds: string[];
+  blockedByZeroHearts: boolean;
+}
+
+export interface DailyGoalProgress {
+  earnedXp: number;
+  goalXp: number;
+  reached: boolean;
+  ratio: number;
 }
 
 export function toLocalDateString(date: Date = new Date()): string {
@@ -118,11 +137,18 @@ export function migrateProgressWithLedger(
   ledger: IdsLedger,
 ): { progress: ProgressState; changed: boolean } {
   let changed = false;
+  const retiredConcepts = new Set(ledger.retired.concepts);
+  const retiredLessons = new Set(ledger.retired.lessons);
+
   const nextConcepts: Record<string, ConceptProgress> = {};
   for (const [rawId, entry] of Object.entries(progress.concepts)) {
     const targetId = resolveRenamedId(rawId, ledger.renamed.concepts);
     if (targetId !== rawId) {
       changed = true;
+    }
+    if (retiredConcepts.has(targetId) || retiredConcepts.has(rawId)) {
+      changed = true;
+      continue;
     }
     const existing = nextConcepts[targetId];
     nextConcepts[targetId] = existing ? mergeConceptProgress(existing, entry) : entry;
@@ -133,6 +159,10 @@ export function migrateProgressWithLedger(
     const targetId = resolveRenamedId(rawId, ledger.renamed.lessons);
     if (targetId !== rawId) {
       changed = true;
+    }
+    if (retiredLessons.has(targetId) || retiredLessons.has(rawId)) {
+      changed = true;
+      continue;
     }
     const existing = nextLessons[targetId];
     nextLessons[targetId] = existing ? mergeLessonProgress(existing, entry) : entry;
@@ -235,6 +265,20 @@ export function createLessonSession(
   };
 }
 
+export function skipCurrentLessonStep(session: LessonSession): LessonSession {
+  const currentStep = session.steps[session.stepIndex];
+  if (!currentStep || session.completed) {
+    return session;
+  }
+  const nextIndex = session.stepIndex + 1;
+  return {
+    ...session,
+    stepIndex: nextIndex,
+    completed: nextIndex >= session.steps.length,
+    skippedStepIds: [...session.skippedStepIds, currentStep.id],
+  };
+}
+
 export function applyStepResult(
   progress: ProgressState,
   step: CompiledStep,
@@ -289,12 +333,14 @@ export function completeLesson(
     },
   };
 
-  const targetBox = hadFailures ? 1 : 2;
-  const intervalDays = LEITNER_BOX_DAYS[targetBox - 1] ?? 1;
   const nextConcepts: Record<string, ConceptProgress> = { ...progress.concepts };
 
   for (const conceptId of lesson.teaches) {
     const prevConcept = nextConcepts[conceptId];
+    const targetBox = hadFailures
+      ? INITIAL_TEACH_FAIL_BOX
+      : Math.max(prevConcept?.box ?? 0, INITIAL_TEACH_CLEAN_BOX);
+    const intervalDays = LEITNER_BOX_DAYS[targetBox - 1] ?? 1;
     nextConcepts[conceptId] = {
       box: targetBox,
       dueAt: addDaysIso(nowIso, intervalDays),
@@ -398,15 +444,84 @@ export function refundWrongAnswerHeart(
 }
 
 export function isLessonUnlocked(lesson: CompiledLesson, progress: ProgressState): boolean {
-  return lesson.uses.every((conceptId) => (progress.concepts[conceptId]?.box ?? 0) >= 2);
+  return lesson.uses.every((conceptId) => (progress.concepts[conceptId]?.box ?? 0) >= UNLOCK_MIN_BOX);
+}
+
+export function getOrderedCourseLessons(course: CompiledCourse): CompiledLesson[] {
+  const seen = new Set<string>();
+  const ordered: CompiledLesson[] = [];
+  for (const unit of course.units) {
+    for (const lessonId of unit.lessonIds) {
+      if (seen.has(lessonId)) {
+        continue;
+      }
+      const lesson = course.lessons[lessonId];
+      if (lesson) {
+        seen.add(lessonId);
+        ordered.push(lesson);
+      }
+    }
+  }
+  return ordered;
+}
+
+export function selectHomeLesson(
+  course: CompiledCourse,
+  progress: ProgressState,
+): HomeLessonSelection | undefined {
+  const ordered = getOrderedCourseLessons(course);
+  if (ordered.length === 0) {
+    return undefined;
+  }
+
+  const getMissingPrereqs = (lesson: CompiledLesson): string[] =>
+    lesson.uses.filter((conceptId) => (progress.concepts[conceptId]?.box ?? 0) < UNLOCK_MIN_BOX);
+
+  const firstUncompletedUnlocked = ordered.find(
+    (lesson) => progress.lessons[lesson.id] === undefined && isLessonUnlocked(lesson, progress),
+  );
+  if (firstUncompletedUnlocked) {
+    return {
+      lesson: firstUncompletedUnlocked,
+      unlocked: true,
+      completed: false,
+      missingPrereqIds: [],
+      blockedByZeroHearts: progress.hearts === 0,
+    };
+  }
+
+  const firstUncompleted = ordered.find((lesson) => progress.lessons[lesson.id] === undefined);
+  if (firstUncompleted) {
+    return {
+      lesson: firstUncompleted,
+      unlocked: false,
+      completed: false,
+      missingPrereqIds: getMissingPrereqs(firstUncompleted),
+      blockedByZeroHearts: progress.hearts === 0,
+    };
+  }
+
+  const practiceLesson = ordered.find((lesson) => isLessonUnlocked(lesson, progress)) ?? ordered[0]!;
+  const missingPrereqIds = getMissingPrereqs(practiceLesson);
+  return {
+    lesson: practiceLesson,
+    unlocked: missingPrereqIds.length === 0,
+    completed: true,
+    missingPrereqIds,
+    blockedByZeroHearts: false,
+  };
 }
 
 export function countDueReviews(
   progress: ProgressState,
   nowIso: string = new Date().toISOString(),
+  course?: CompiledCourse,
 ): number {
   let count = 0;
-  for (const concept of Object.values(progress.concepts)) {
+  for (const [conceptId, concept] of Object.entries(progress.concepts)) {
+    if (course && course.pools[conceptId] === undefined) {
+      continue;
+    }
     if (concept.dueAt <= nowIso) {
       count += 1;
     }
@@ -414,15 +529,60 @@ export function countDueReviews(
   return count;
 }
 
-export function shouldNudgeExport(settings: Settings, now: Date = new Date()): boolean {
-  if (!settings.lastExportedAt) {
+export function getDailyGoalProgress(
+  progress: ProgressState,
+  settings: Settings,
+  today: string = toLocalDateString(),
+): DailyGoalProgress {
+  const earnedXp = progress.dailyXpDate === today ? progress.dailyXp : 0;
+  const goalXp = settings.dailyGoalXp;
+  const ratio = goalXp > 0 ? Math.min(1, earnedXp / goalXp) : 1;
+  return {
+    earnedXp,
+    goalXp,
+    reached: earnedXp >= goalXp,
+    ratio,
+  };
+}
+
+export function shouldNudgeExport(
+  settings: Settings,
+  now: Date = new Date(),
+  progress?: ProgressState,
+): boolean {
+  const thresholdMs = EXPORT_NUDGE_DAYS * 86_400_000;
+  const nowMs = now.getTime();
+
+  if (settings.backupNudgeDismissedAt) {
+    const dismissedMs = Date.parse(settings.backupNudgeDismissedAt);
+    if (Number.isFinite(dismissedMs) && nowMs - dismissedMs < thresholdMs) {
+      return false;
+    }
+  }
+
+  if (settings.lastExportedAt) {
+    const lastMs = Date.parse(settings.lastExportedAt);
+    if (!Number.isFinite(lastMs)) {
+      return false;
+    }
+    return nowMs - lastMs >= thresholdMs;
+  }
+
+  if (!progress) {
     return false;
   }
-  const lastMs = Date.parse(settings.lastExportedAt);
-  if (!Number.isFinite(lastMs)) {
+
+  let earliestMs = Number.POSITIVE_INFINITY;
+  for (const lesson of Object.values(progress.lessons)) {
+    const completedMs = Date.parse(lesson.completedAt);
+    if (Number.isFinite(completedMs) && completedMs < earliestMs) {
+      earliestMs = completedMs;
+    }
+  }
+  if (!Number.isFinite(earliestMs)) {
     return false;
   }
-  return now.getTime() - lastMs >= EXPORT_NUDGE_DAYS * 86_400_000;
+  return nowMs - earliestMs >= thresholdMs;
 }
 
 export function buildItemAttemptsMap(progress: ProgressState): Record<string, number> {

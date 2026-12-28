@@ -1,6 +1,7 @@
 export type AppRoute =
   | { name: 'home' }
   | { name: 'lesson'; lessonId: string }
+  | { name: 'review' }
   | { name: 'settings' }
   | { name: 'whats-new' }
   | { name: 'playground' }
@@ -12,6 +13,9 @@ export function parseHashRoute(hash: string): AppRoute {
 
   if (cleanPath === '' || cleanPath === '/') {
     return { name: 'home' };
+  }
+  if (cleanPath === '/review') {
+    return { name: 'review' };
   }
   if (cleanPath === '/settings') {
     return { name: 'settings' };
@@ -40,6 +44,8 @@ export function routeToHash(route: AppRoute): string {
       return '#/';
     case 'lesson':
       return `#/lesson/${route.lessonId}`;
+    case 'review':
+      return '#/review';
     case 'settings':
       return '#/settings';
     case 'whats-new':

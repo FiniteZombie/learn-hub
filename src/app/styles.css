@@ -515,3 +515,57 @@ button {
   box-shadow: 0 0 0 2px var(--text);
   border-color: var(--text) !important;
 }
+
+.backup-nudge {
+  border-style: dashed;
+  border-color: var(--warn);
+  background-color: var(--warn-bg);
+  gap: 10px;
+}
+
+.backup-nudge-text {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.backup-nudge-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.reviews-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.goal-pill-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.goal-pill {
+  min-height: 48px;
+  min-width: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.goal-pill-active {
+  border: 2px solid var(--good);
+  background-color: var(--good-bg);
+  color: var(--good);
+}

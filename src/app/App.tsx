@@ -18,7 +18,6 @@ import type {
 } from '../contract/index.ts';
 import {
   createFeedbackStoreAdapter,
-  exportProgressJson,
   importProgressJson,
   listOutbox,
   loadProgress,
@@ -26,20 +25,28 @@ import {
   requestPersistentStorage,
   saveProgress,
   saveSettings,
+  shareOrDownloadProgressBackup,
 } from '../db/index.ts';
 import {
+  DAILY_GOAL_OPTIONS,
   LESSON_COMPLETION_XP,
   MAX_HEARTS,
   advanceLessonSession,
+  advanceReviewSession,
   buildItemAttemptsMap,
   countDueReviews,
   createDefaultSettings,
   createInitialProgress,
   createLessonSession,
+  createReviewSession,
+  getDailyGoalProgress,
   isLessonUnlocked,
+  selectHomeLesson,
   shouldNudgeExport,
+  skipCurrentLessonStep,
+  skipCurrentReviewItem,
 } from '../engine/index.ts';
-import type { LessonSession } from '../engine/index.ts';
+import type { LessonSession, ReviewSession } from '../engine/index.ts';
 import {
   CURRICULUM_BUNDLE,
   ITEM_CONTENT_HASHES,
@@ -47,6 +54,7 @@ import {
   findLesson,
   getPrimaryCourse,
 } from './curriculumData.ts';
+import { ReviewScreen } from './ReviewScreen.tsx';
 import { parseHashRoute, routeToHash } from './router.ts';
 import type { AppRoute } from './router.ts';
 
@@ -81,6 +89,10 @@ export function App() {
   const updateSwRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null);
 
   const [lessonSession, setLessonSession] = useState<LessonSession | null>(null);
+  const [reviewSession, setReviewSession] = useState<ReviewSession | null>(null);
+
+  const routeRef = useRef<AppRoute>(route);
+  routeRef.current = route;
 
   const [feedbackOpen, setFeedbackOpen] = useState<boolean>(false);
   const [feedbackSource, setFeedbackSource] = useState<'flag_button' | 'share_target'>(
@@ -94,6 +106,8 @@ export function App() {
   const [draftCropDefault, setDraftCropDefault] = useState<boolean>(true);
   const [settingsStatus, setSettingsStatus] = useState<string>('');
   const [settingsError, setSettingsError] = useState<string>('');
+  const [backupStatus, setBackupStatus] = useState<string>('');
+  const [backupError, setBackupError] = useState<string>('');
   const importFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const store = useMemo(
@@ -101,7 +115,15 @@ export function App() {
       createFeedbackStoreAdapter({
         ledger: CURRICULUM_BUNDLE.ledger,
         itemHashes: ITEM_CONTENT_HASHES,
-        onProgressUpdated: (updated) => setProgress(updated),
+        onProgressUpdated: (updated) => {
+          stopPatternAudio();
+          setProgress(updated);
+          if (routeRef.current.name === 'review') {
+            setReviewSession((prev) => (prev && !prev.completed ? skipCurrentReviewItem(prev) : prev));
+          } else if (routeRef.current.name === 'lesson') {
+            setLessonSession((prev) => (prev && !prev.completed ? skipCurrentLessonStep(prev) : prev));
+          }
+        },
       }),
     [],
   );
@@ -243,6 +265,22 @@ export function App() {
   }, [route, progress]);
 
   useEffect(() => {
+    if (route.name !== 'review') {
+      setReviewSession(null);
+      return;
+    }
+    if (!hydrated) {
+      return;
+    }
+    const course = getPrimaryCourse();
+    if (!course) {
+      setReviewSession(null);
+      return;
+    }
+    setReviewSession((prev) => prev ?? createReviewSession(course, progress));
+  }, [hydrated, route, progress]);
+
+  useEffect(() => {
     if (!hydrated || route.name !== 'whats-new') {
       return;
     }
@@ -279,6 +317,26 @@ export function App() {
     [lessonSession, progress],
   );
 
+  const handleReviewStepComplete = useCallback(
+    (result: BlockResult) => {
+      stopPatternAudio();
+      if (!reviewSession) {
+        return;
+      }
+      const { session: nextSession, progress: nextProgress } = advanceReviewSession(
+        reviewSession,
+        progress,
+        result,
+      );
+      setReviewSession(nextSession);
+      setProgress(nextProgress);
+      void saveProgress(nextProgress).catch(() => {
+        // Keep in-memory progress visible if storage write fails.
+      });
+    },
+    [reviewSession, progress],
+  );
+
   const handleSaveSettings = useCallback(async () => {
     setSettingsError('');
     setSettingsStatus('');
@@ -308,43 +366,58 @@ export function App() {
   }, [draftCropDefault, draftOwner, draftPat, draftRepo, settings, triggerOutboxFlush]);
 
   const handleExportProgress = useCallback(async () => {
-    setSettingsError('');
-    setSettingsStatus('');
+    setBackupError('');
+    setBackupStatus('');
     try {
-      const json = await exportProgressJson(CURRICULUM_BUNDLE.ledger, ITEM_CONTENT_HASHES);
-      const blob = new Blob([json], { type: 'application/json' });
-      const file = new File([blob], 'learn-hub-progress.json', { type: 'application/json' });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-        await navigator.share({ title: 'learn-hub progress', files: [file] });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = 'learn-hub-progress.json';
-        anchor.click();
-        URL.revokeObjectURL(url);
-      }
-
-      const nextSettings: Settings = {
-        ...settings,
-        lastExportedAt: new Date().toISOString(),
-      };
-      await saveSettings(nextSettings);
-      setSettings(nextSettings);
-      setSettingsStatus('progress exported');
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
+      const result = await shareOrDownloadProgressBackup({
+        ledger: CURRICULUM_BUNDLE.ledger,
+        itemHashes: ITEM_CONTENT_HASHES,
+      });
+      if (result.status === 'cancelled') {
         return;
       }
-      setSettingsError('export failed');
+      setSettings(result.settings);
+      setBackupStatus('progress exported');
+    } catch {
+      setBackupError('export failed');
+    }
+  }, []);
+
+  const handleDismissBackupNudge = useCallback(async () => {
+    const nextSettings: Settings = {
+      ...settings,
+      backupNudgeDismissedAt: new Date().toISOString(),
+    };
+    setSettings(nextSettings);
+    try {
+      await saveSettings(nextSettings);
+    } catch {
+      // Keep dismissal active for the current session even if storage write fails.
     }
   }, [settings]);
 
+  const handleChangeDailyGoalXp = useCallback(
+    async (dailyGoalXp: number) => {
+      setSettingsError('');
+      const nextSettings: Settings = {
+        ...settings,
+        dailyGoalXp,
+      };
+      setSettings(nextSettings);
+      try {
+        await saveSettings(nextSettings);
+        setSettingsStatus(`daily goal set to ${dailyGoalXp} xp`);
+      } catch {
+        setSettingsError('failed to save daily goal');
+      }
+    },
+    [settings],
+  );
+
   const handleImportProgress = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
-      setSettingsError('');
-      setSettingsStatus('');
+      setBackupError('');
+      setBackupStatus('');
       const file = event.target.files?.[0];
       event.target.value = '';
       if (!file) {
@@ -358,9 +431,9 @@ export function App() {
           ITEM_CONTENT_HASHES,
         );
         setProgress(imported);
-        setSettingsStatus('progress imported');
+        setBackupStatus('progress imported');
       } catch {
-        setSettingsError('invalid progress file');
+        setBackupError('invalid progress file');
       }
     },
     [],
@@ -372,30 +445,42 @@ export function App() {
   );
 
   const primaryCourse = getPrimaryCourse();
-  const primaryLesson = primaryCourse?.lessons['placeholder-loop'] ??
-    (primaryCourse ? Object.values(primaryCourse.lessons)[0] : undefined);
-  const dueReviewCount = countDueReviews(progress);
+  const homeSelection = useMemo(
+    () => (primaryCourse ? selectHomeLesson(primaryCourse, progress) : undefined),
+    [primaryCourse, progress],
+  );
+  const primaryLesson = homeSelection?.lesson;
+  const dueReviewCount = countDueReviews(progress, undefined, primaryCourse);
+  const dailyGoal = getDailyGoalProgress(progress, settings);
   const hasUnreadWhatsNew = settings.lastSeenWhatsNewVersion !== WHATS_NEW.appVersion;
-  const exportNudge = shouldNudgeExport(settings);
+  const exportNudge = shouldNudgeExport(settings, new Date(), progress);
 
   const activeLessonInfo = route.name === 'lesson' ? findLesson(route.lessonId) : undefined;
   const activeStep =
     lessonSession && !lessonSession.completed
       ? lessonSession.steps[lessonSession.stepIndex]
       : undefined;
+  const activeReviewItem =
+    reviewSession && !reviewSession.completed
+      ? reviewSession.items[reviewSession.index]
+      : undefined;
 
   const diagnosticsContext = useMemo(() => {
     const hash = typeof window !== 'undefined' ? window.location.hash || '#/' : '#/';
+    const courseId =
+      activeLessonInfo?.course.id ?? (route.name === 'review' ? primaryCourse?.id : undefined);
+    const stepId = activeStep?.id ?? activeReviewItem?.originalItemId;
+    const itemContentHash = activeStep?.contentHash ?? activeReviewItem?.item.contentHash;
     return {
       appVersion: WHATS_NEW.appVersion,
       route: hash,
-      ...(activeLessonInfo ? { courseId: activeLessonInfo.course.id } : {}),
+      ...(courseId ? { courseId } : {}),
       ...(activeLessonInfo ? { lessonId: activeLessonInfo.lesson.id } : {}),
-      ...(activeStep ? { stepId: activeStep.id } : {}),
-      ...(activeStep ? { itemContentHash: activeStep.contentHash } : {}),
+      ...(stepId ? { stepId } : {}),
+      ...(itemContentHash ? { itemContentHash } : {}),
       itemAttempts: buildItemAttemptsMap(progress),
     };
-  }, [activeLessonInfo, activeStep, progress]);
+  }, [activeLessonInfo, activeReviewItem, activeStep, primaryCourse, progress, route.name]);
 
   const openFlagFeedback = useCallback(() => {
     setSharedFiles([]);
@@ -457,7 +542,11 @@ export function App() {
             </div>
             <div className="stat-card">
               <span className="stat-value stat-value-good">{progress.xp}</span>
-              <span className="stat-label">xp</span>
+              <span className="stat-label" data-testid="home-daily-goal">
+                {dailyGoal.reached
+                  ? `✓ ${dailyGoal.earnedXp}/${dailyGoal.goalXp} xp`
+                  : `xp (${dailyGoal.earnedXp}/${dailyGoal.goalXp})`}
+              </span>
             </div>
             <div className="stat-card">
               <span className="stat-value">{progress.streakDays}</span>
@@ -477,32 +566,66 @@ export function App() {
           )}
 
           {exportNudge && (
-            <button
-              type="button"
-              className="card-action-link"
-              onClick={() => navigate({ name: 'settings' })}
-            >
-              <span>! back up your progress json</span>
-              <span aria-hidden="true">›</span>
-            </button>
+            <section className="card backup-nudge" data-testid="home-backup-nudge" aria-label="progress backup reminder">
+              <p className="backup-nudge-text">! weekly backup due — save your progress json</p>
+              <div className="backup-nudge-actions">
+                <button
+                  type="button"
+                  className="btn btn-warn"
+                  data-testid="home-backup-export-btn"
+                  onClick={() => void handleExportProgress()}
+                >
+                  export json
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  data-testid="home-backup-dismiss-btn"
+                  onClick={() => void handleDismissBackupNudge()}
+                >
+                  later
+                </button>
+              </div>
+              {backupError && (
+                <p className="status-message status-message-bad">{`× ${backupError}`}</p>
+              )}
+            </section>
           )}
 
-          <section className="card" aria-label="reviews">
-            <h2 className="card-title">{`reviews due (${dueReviewCount})`}</h2>
+          <section className="card" data-testid="home-reviews-card" aria-label="reviews">
+            <div className="reviews-card-header">
+              <h2 className="card-title">{`reviews due (${dueReviewCount})`}</h2>
+              {dueReviewCount > 0 && <span className="badge badge-good">● ready</span>}
+            </div>
             <p className="card-subtitle">
               {dueReviewCount > 0
-                ? 'review items are scheduled in leitner boxes.'
+                ? progress.hearts === 0
+                  ? 'pass a review to earn ♥ back.'
+                  : 'short leitner review before your next lesson.'
                 : 'all caught up — no reviews due right now.'}
             </p>
+            {dueReviewCount > 0 && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-block"
+                data-testid="start-review-cta"
+                onClick={() => navigate({ name: 'review' })}
+              >
+                {`start reviews (${dueReviewCount})`}
+              </button>
+            )}
           </section>
 
-          {primaryCourse && primaryLesson && (
+          {primaryCourse && homeSelection && primaryLesson && (
             <section className="card card-highlight" aria-label="current lesson">
               <div className="change-meta">
                 <span className="badge badge-good">{primaryCourse.title.toLowerCase()}</span>
                 <span className="badge">{`${primaryLesson.estimatedMinutes} min`}</span>
-                {progress.lessons[primaryLesson.id] && (
+                {homeSelection.completed && (
                   <span className="badge badge-good">✓ completed</span>
+                )}
+                {!homeSelection.unlocked && (
+                  <span className="badge badge-warn">! locked</span>
                 )}
               </div>
               <h2 className="card-title">{primaryLesson.title.toLowerCase()}</h2>
@@ -511,9 +634,16 @@ export function App() {
           )}
 
           <div className="bottom-cta-wrap">
-            {primaryLesson && progress.hearts === 0 && !progress.lessons[primaryLesson.id] && (
+            {homeSelection && !homeSelection.unlocked && (
+              <p className="status-message status-message-warn">
+                ! locked — reach box 2 in prerequisites first
+              </p>
+            )}
+            {homeSelection && homeSelection.unlocked && homeSelection.blockedByZeroHearts && (
               <p className="status-message status-message-bad">
-                × 0 hearts left — hearts refill daily
+                {dueReviewCount > 0
+                  ? '× 0 hearts left — pass a review to earn ♥ back'
+                  : '× 0 hearts left — hearts refill daily'}
               </p>
             )}
             <button
@@ -521,7 +651,7 @@ export function App() {
               className="btn btn-primary btn-block"
               data-testid="start-lesson-cta"
               disabled={Boolean(
-                primaryLesson && progress.hearts === 0 && !progress.lessons[primaryLesson.id],
+                homeSelection && (!homeSelection.unlocked || homeSelection.blockedByZeroHearts),
               )}
               onClick={() =>
                 navigate({
@@ -681,6 +811,51 @@ export function App() {
         </main>
       ) : null}
 
+      {route.name === 'review' ? (
+        !hydrated ? (
+          <main className="screen" data-testid="review-screen">
+            <p className="card-subtitle">loading reviews...</p>
+          </main>
+        ) : reviewSession && reviewSession.items.length > 0 ? (
+          <ReviewScreen
+            session={reviewSession}
+            progress={progress}
+            pendingFeedbackCount={pendingFeedbackCount}
+            onStepComplete={handleReviewStepComplete}
+            onExit={() => navigate({ name: 'home' })}
+            onOpenFeedback={openFlagFeedback}
+            playAudio={playPatternAudio}
+            stopAudio={stopPatternAudio}
+          />
+        ) : (
+          <main className="screen" data-testid="review-screen">
+            <header className="lesson-topbar">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                data-testid="review-exit-button"
+                onClick={() => navigate({ name: 'home' })}
+              >
+                × back
+              </button>
+            </header>
+            <section className="card">
+              <h1 className="card-title">reviews due (0)</h1>
+              <p className="card-subtitle">all caught up — no reviews due right now.</p>
+            </section>
+            <div className="bottom-cta-wrap">
+              <button
+                type="button"
+                className="btn btn-primary btn-block"
+                onClick={() => navigate({ name: 'home' })}
+              >
+                back to home
+              </button>
+            </div>
+          </main>
+        )
+      ) : null}
+
       {route.name === 'settings' ? (
         <main className="screen screen-with-nav" data-testid="settings-screen">
           <header className="app-header">
@@ -765,9 +940,31 @@ export function App() {
             <FeedbackOutboxPanel store={store} whatsNew={WHATS_NEW} />
           </section>
 
+          <section className="card" aria-label="daily practice goal">
+            <h2 className="card-title">daily goal</h2>
+            <p className="card-subtitle">{`${settings.dailyGoalXp} xp per day`}</p>
+            <div className="goal-pill-row" role="group" aria-label="daily xp goal options">
+              {DAILY_GOAL_OPTIONS.map((goalXp) => {
+                const active = settings.dailyGoalXp === goalXp;
+                return (
+                  <button
+                    key={goalXp}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`settings-goal-${goalXp}`}
+                    className={`goal-pill ${active ? 'goal-pill-active' : ''}`}
+                    onClick={() => void handleChangeDailyGoalXp(goalXp)}
+                  >
+                    {active ? `✓ ${goalXp} xp` : `${goalXp} xp`}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           <section className="card" aria-label="progress backup">
             <h2 className="card-title">backup & tools</h2>
-            <p className="card-subtitle">
+            <p className="card-subtitle" data-testid="settings-last-exported">
               {settings.lastExportedAt
                 ? `last exported: ${settings.lastExportedAt.slice(0, 10)}`
                 : 'no export recorded yet'}
@@ -776,6 +973,7 @@ export function App() {
               <button
                 type="button"
                 className="btn btn-secondary"
+                data-testid="settings-export-json"
                 onClick={() => void handleExportProgress()}
               >
                 export json
@@ -783,6 +981,7 @@ export function App() {
               <button
                 type="button"
                 className="btn btn-secondary"
+                data-testid="settings-import-json"
                 onClick={() => importFileInputRef.current?.click()}
               >
                 import json
@@ -792,9 +991,23 @@ export function App() {
                 type="file"
                 accept="application/json,.json"
                 className="hidden-file-input"
+                data-testid="settings-import-input"
                 onChange={(e) => void handleImportProgress(e)}
               />
             </div>
+            {backupStatus && (
+              <p className="status-message" data-testid="settings-backup-status">
+                {`✓ ${backupStatus}`}
+              </p>
+            )}
+            {backupError && (
+              <p
+                className="status-message status-message-bad"
+                data-testid="settings-backup-status"
+              >
+                {`× ${backupError}`}
+              </p>
+            )}
             <button
               type="button"
               className="card-action-link"
