@@ -1,10 +1,10 @@
 # schema governance rules
 
-Applies to `src/contract/`, `scripts/compile-*.ts`, `curricula/`, `changes/`, and `rfcs/`.
+Applies to `src/contract/`, `scripts/compile-*.ts`, `curricula/`, `roadmap/`, `changes/`, and `rfcs/`.
 
 ## single source of truth
 
-- `src/contract/` defines every Zod schema for the course envelope, step patterns, interactive blocks, compiled outputs, progress/outbox/settings storage, feedback payloads, and `changes/` entries.
+- `src/contract/` defines every Zod schema for the course envelope, step patterns, interactive blocks, compiled outputs, progress/outbox/settings storage, feedback payloads, `changes/` entries, and `roadmap/plan.yaml` (`src/contract/roadmap.ts`).
 - Export plain TypeScript types via `z.infer<>` and keep relative imports using explicit `.ts` extensions so Node 24 runs scripts natively without a build step.
 - Include concise plain-English `.describe()` notes on every schema and block, stating what each block teaches well and when not to use it. Curriculum agents read these files directly.
 
@@ -36,6 +36,11 @@ Every change to `src/contract/` or `curricula/` must keep `npm run compile-curri
 4. Review pool presence for every declared concept.
 5. `ids.ledger.json` rename/retire enforcement.
 6. Per-block sanity checks (non-silent audio, valid `correctOptionId`, distinct A/B clips, ghost-note presence, swing/tempo/velocity focus checks).
+
+Every change to `src/contract/roadmap.ts` or `roadmap/plan.yaml` must keep `npm run compile-roadmap` (`scripts/compile-roadmap.ts`) green:
+1. Schema conformance against `RoadmapPlanSchema` in `src/contract/roadmap.ts`.
+2. Referential integrity: unique item and session IDs, valid `nextSessionId`, every `sessionId` and `coversRoadmapIds` reference resolves, and at most one session with `status: 'next'` matching `nextSessionId`.
+3. Deterministic formatted output to both `public/roadmap.json` and `src/generated/roadmap.json`.
 
 ## rfcs and changes entries
 

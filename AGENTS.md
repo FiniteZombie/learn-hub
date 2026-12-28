@@ -14,6 +14,7 @@ Personal, offline-first, Duolingo-style learning PWA for one user on an Android 
 npm run check:allowlist     # verify package.json matches .github/dependency-allowlist.json
 npm run compile-curriculum  # YAML curricula -> src/generated/course.json
 npm run compile-changes     # changes/*.yaml -> src/generated/whats-new.json
+npm run compile-roadmap     # roadmap/plan.yaml -> public/roadmap.json + src/generated/roadmap.json
 npm run typecheck           # tsc --noEmit (strict, erasableSyntaxOnly)
 npm run test                # node --test tests/unit
 npm run build               # compile + vite build
@@ -27,6 +28,8 @@ npm run check               # allowlist + compile + typecheck + test
 - **Contract-first, no block versioning:** `src/contract/` Zod schemas are the source of truth. Changing block props requires migrating every curriculum YAML file in the same commit until `compile-curriculum` passes.
 - **ID ledger:** every shipped `conceptId` and `lessonId` lives in `curricula/ids.ledger.json`. Removals or renames must be recorded under `retired` or `renamed` so stored user progress migrates on load.
 - **Changes feed:** every PR adds `changes/<slug>.yaml` with `date`, lowercase `summary`, `feedbackIds`, and any temporary `placeholders`.
+- **Structured roadmap:** `roadmap/plan.yaml` is the agent-maintained source of truth (rendered at `roadmap.html` on GitHub Pages). When a session completes or work changes the roadmap or owner workflow, update `roadmap/plan.yaml`, run `npm run compile-roadmap`, and state the owner's next step in your handoff.
+- **Issues & feedback triage:** individual actionable issues are assumed to run on **Orchestrator (`Gemini Neon (High)` planner + `Gemini Helium (High)` executor)**. Phone feedback splits into `bug` and `feature` (`source`: `flag_button`, `share_target`, `settings`) and is triaged against `roadmap/plan.yaml` (`covered-by-roadmap` closed immediately, `plan-update` for changing planned work, or net-new actionable issue).
 - **Protected paths:** `tests/smoke/**`, `.github/**`, and `.github/CODEOWNERS` are owned by `@FiniteZombie` and require owner review. Do not modify them unless the task explicitly asks for a `dep-request` or protected-path change.
 - **Feedback branch:** submitted feedback lives on the unprotected `feedback` branch (`inbox/`, `processed/`), never on `main`.
 

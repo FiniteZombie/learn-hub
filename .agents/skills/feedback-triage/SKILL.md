@@ -1,27 +1,55 @@
 ---
 name: feedback-triage
-description: Process items from the feedback branch inbox into deduplicated GitHub Issues, move handled items to processed/, and unblock issues whose dep-request PRs merged or closed.
+description: Process items from the feedback branch inbox into roadmap-aware, deduplicated GitHub Issues, move handled items to processed/, and unblock issues whose dep-request PRs merged or closed.
 ---
 
 # feedback-triage
 
-Runs on demand or on a daily schedule as a Remote Agent. Converts raw phone feedback on the unprotected `feedback` branch into actionable, deduplicated GitHub Issues.
+Runs on demand or on a daily schedule as a Remote Agent. Converts raw phone feedback on the unprotected `feedback` branch into roadmap-aware, deduplicated GitHub Issues.
+
+## execution agent assumption
+
+Any individual actionable issue produced by triage will be picked up by an **Orchestrator agent (`Gemini Neon (High)` planner + `Gemini Helium (High)` executor)**. Write crisp, high-signal issue bodies that give the planner everything it needs—problem or request, diagnostics and screenshots, affected files/roadmap IDs, acceptance criteria, and whether the issue is code work vs `plan-update`—without micromanaging low-level tool steps.
 
 ## workflow
 
-1. **Fetch `origin/feedback` safely (never check out `feedback` in the `main` working tree):**
+1. **Read roadmap context from `main` before classifying any item:**
+   - Read `roadmap/plan.yaml` on `main` (for example `git show main:roadmap/plan.yaml` or reading the working tree file when on `main`).
+   - Note current phase, `nextSessionId`, every item's `id`, `status`, `phase`, `sessionId`, and `scope`, and each session's `coversRoadmapIds`.
+2. **Fetch `origin/feedback` safely (never check out `feedback` in the `main` working tree):**
    - `feedback` is an orphan branch with no `.gitignore`; checking it out in-place wipes `main` files and leaves `node_modules/` untracked.
    - Fetch explicitly (`git fetch origin feedback:refs/remotes/origin/feedback`), list pending folders under `inbox/<date>-<id>/` (`git ls-tree --name-only origin/feedback inbox/`), and read `feedback.json` via `git show origin/feedback:inbox/<date>-<id>/feedback.json`.
-2. **Deduplicate and classify:**
-   - Ensure labels `content`, `widget-ux`, `bug`, `idea`, `needs-you`, `blocked`, and `dep-request` exist (`gh label list -R FiniteZombie/learn-hub`; create any missing label via `gh label create`).
-   - Search both open and closed GitHub Issues for `feedback.id` (`fb-...`) so retries never re-file already-triaged items. Check open issues for matching problems and merge duplicate reports onto the existing issue with a comment linking the new feedback ID, diagnostics, and screenshot.
-   - Classify each distinct new problem under one primary label:
-     - `content` — lesson/pool errors, confusing wording, wrong answers, pacing issues (route to `curriculum-architect`).
-     - `widget-ux` — layout, overflow, touch target, or interaction ergonomics (route to `app-engineer`).
-     - `bug` — crashes, offline/SW issues, audio glitches, upload errors (route to `app-engineer`).
-     - `idea` — feature or course requests.
-     - `needs-you` — anything ambiguous or requiring an owner preference/decision. Include **one question**, a **worked example**, and a **recommended answer**.
-3. **Archive to `processed/` on `feedback` first (so screenshot URLs are live before GitHub fetches them):**
+   - Incoming payloads carry `kind: "bug" | "feature"` (default to `"bug"` for older payloads omitting `kind`) and `source: "flag_button" | "share_target" | "settings"`.
+3. **Ensure labels exist and deduplicate:**
+   - Verify labels exist via `gh label list -R FiniteZombie/learn-hub` and create any missing label with `gh label create`:
+     - `bug` — crashes, offline/SW issues, audio glitches, upload errors, broken behavior.
+     - `feature` — new feature, capability, course, or sandbox-tool requests (preferred over legacy `idea`).
+     - `content` — lesson/pool errors, confusing wording, wrong answers, pacing issues.
+     - `widget-ux` — layout, overflow, touch target, or interaction ergonomics.
+     - `plan-update` — updates to roadmap, architecture docs, blueprints, RFCs, or skills rather than premature app code.
+     - `covered-by-roadmap` — already handled by a planned future item in `roadmap/plan.yaml`; filed for traceability and closed immediately.
+     - `needs-you` — ambiguous item requiring an owner preference or decision.
+     - `blocked` — waiting on an open `dep-request` PR.
+     - `dep-request` — dependency allowlist request PR.
+   - Keep `idea` legacy-compatible when encountered on older issues, but label new feature requests with `feature`.
+   - Search both open and closed GitHub Issues for `feedback.id` (`fb-...`) so retries never re-file already-triaged items. Check existing open issues for matching problems and merge duplicates onto the existing issue with a comment linking the new feedback ID, kind, source, diagnostics, and screenshot.
+4. **Compare each distinct new item against `roadmap/plan.yaml` (3-way classification):**
+   - Classify the item's kind/domain (`bug`, `feature`, `widget-ux`, or `content`) first, then route it into exactly one bucket:
+     1. **Already covered by planned future work in `roadmap/plan.yaml`:**
+        - Still create the GitHub Issue (with feedback ID, kind, source, diagnostics, and screenshots) labeled with its kind/domain label (`bug`, `feature`, `widget-ux`, or `content`) **plus `covered-by-roadmap`**.
+        - Cite the exact `roadmap/plan.yaml` item ID, phase, and `sessionId` that handles it.
+        - **Immediately close the issue:**
+          ```bash
+          gh issue close <N> -R FiniteZombie/learn-hub --reason "not planned" --comment "Covered by planned roadmap item <id> (<sessionId>). Closing to avoid premature or duplicate implementation."
+          ```
+     2. **Close to future work or changes/extends planned work:**
+        - Do **not** open an implementation ticket.
+        - Transform the feedback into a **`plan-update`** GitHub Issue (labeled `plan-update` plus `feature`, `bug`, or `content` as appropriate) explicitly scoped to updating `roadmap/plan.yaml`, `docs/personal_learning_engine_architecture_workflow_plan.md`, `curricula/*/blueprint.md`, or relevant RFCs/skills (and running `npm run compile-roadmap` if `roadmap/plan.yaml` changes)—**not** implementing app code prematurely.
+        - State clearly which roadmap items and docs need updating and what should change.
+     3. **Net-new actionable work (bug, UX fix, content fix, or standalone feature independent of future roadmap work):**
+        - Open an actionable GitHub Issue labeled with its primary domain/kind label (`bug`, `widget-ux`, `content`, or `feature`), or `needs-you` if ambiguous/requiring an owner preference.
+        - For `needs-you` issues, include **one question**, a **worked example**, and a **recommended answer**.
+5. **Archive to `processed/` on `feedback` first (so screenshot URLs are live before GitHub fetches them):**
    - Use an isolated temporary worktree so `main` stays untouched:
      ```bash
      git worktree add /tmp/feedback-wt -B feedback origin/feedback
@@ -32,12 +60,15 @@ Runs on demand or on a daily schedule as a Remote Agent. Converts raw phone feed
      git worktree remove /tmp/feedback-wt
      ```
    - Never commit feedback payloads to `main`.
-4. **Open or comment on the GitHub Issue with full context:**
+6. **Open, comment on, or close the GitHub Issue with full handoff context:**
    - Include feedback ID(s) so the fixing PR lists them in `changes/<slug>.yaml` `feedbackIds`.
+   - Include `kind` (`bug` | `feature`), `source` (`flag_button` | `share_target` | `settings`), tags, and user note.
    - Include diagnostics from `feedback.json` (app version, route, lesson/step ID, `itemContentHash`, attempts, viewport, DPR, safe-area insets).
    - Link attached screenshots from `processed/` using `https://github.com/FiniteZombie/learn-hub/blob/feedback/processed/<date>-<id>/<filename>?raw=true`.
-5. **Maintain `blocked` issues (`dep-request` follow-up):**
+   - State the issue type (**code fix / feature** vs **`plan-update`** vs **`covered-by-roadmap`**), likely affected files and/or roadmap IDs, and concrete acceptance criteria tailored for an **Orchestrator (`Gemini Neon (High)` + `Gemini Helium (High)`)** agent.
+   - For `covered-by-roadmap` items, run the immediate `gh issue close` command from step 4 right after creating the issue.
+7. **Maintain `blocked` issues (`dep-request` follow-up):**
    - Check open issues labeled `blocked` that link a `dep-request` PR (`gh pr view <PR> -R FiniteZombie/learn-hub --json state,mergedAt`).
    - If `mergedAt` is non-null, remove `blocked` (`gh issue edit <N> -R FiniteZombie/learn-hub --remove-label blocked`) and comment that the dependency merged and the issue is ready for implementation.
    - If `state` is `CLOSED` with `mergedAt == null` (denied), comment recording the denial and instructing an agent to build dependency-free if feasible (removing `blocked`), or close the issue with a short explanation.
-6. **Check for pedagogy patterns:** if multiple items repeat `"boring"`, `"confusing"`, `"too_easy"`, or `"too_hard"` causes, note the pattern for a concise update to `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`.
+8. **Check for pedagogy patterns:** if multiple items repeat `"boring"`, `"confusing"`, `"too_easy"`, or `"too_hard"` causes, note the pattern for a concise update to `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`.
