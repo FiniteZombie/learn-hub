@@ -32,6 +32,11 @@ export type CompileCurriculumResult =
   | { ok: true; bundle: CompiledCurriculumBundle }
   | { ok: false; errors: string[] };
 
+export type CheckCurriculumFileResult =
+  | { ok: true; kind: 'lesson'; lesson: CompiledLesson }
+  | { ok: true; kind: 'pool'; pool: CompiledReviewPool }
+  | { ok: false; errors: string[] };
+
 const TRACK_KEYS = ['kick', 'snare', 'hat', 'clap'] as const;
 
 function canonicalize(value: unknown): unknown {
@@ -445,6 +450,12 @@ export function compileCurriculum(options: {
     const courseDir = path.join(curriculaDir, dirName);
     const courseYamlPath = path.join(courseDir, 'course.yaml');
     if (!existsSync(courseYamlPath)) {
+      const hasLessonsDir = existsSync(path.join(courseDir, 'lessons'));
+      const hasPoolsDir = existsSync(path.join(courseDir, 'pools'));
+      // Skip draft research/blueprint-only course folders until course scaffolding starts.
+      if (!hasLessonsDir && !hasPoolsDir) {
+        continue;
+      }
       errors.push(`${dirName}: missing course.yaml.`);
       continue;
     }
@@ -684,6 +695,10 @@ export function compileCurriculum(options: {
     });
   }
 
+  if (courses.length === 0 && errors.length === 0) {
+    errors.push('No valid courses found under curricula/.');
+  }
+
   checkLedger(ledger, seenConceptIds, seenLessonIds, errors);
 
   if (errors.length > 0) {
@@ -711,7 +726,182 @@ export function compileCurriculum(options: {
   return { ok: true, bundle: parsedBundle.data };
 }
 
+export function checkCurriculumFile(filePath: string): CheckCurriculumFileResult {
+  const resolvedPath = path.resolve(filePath);
+  if (!existsSync(resolvedPath)) {
+    return { ok: false, errors: [`File not found: ${resolvedPath}`] };
+  }
+  if (!resolvedPath.endsWith('.yaml')) {
+    return { ok: false, errors: [`${resolvedPath}: expected a .yaml file.`] };
+  }
+
+  const errors: string[] = [];
+  const raw = readYamlFile(resolvedPath, errors);
+  if (raw === undefined) {
+    return { ok: false, errors };
+  }
+
+  const label = path.relative(process.cwd(), resolvedPath) || resolvedPath;
+  const stem = path.basename(resolvedPath, '.yaml');
+  const parentDir = path.basename(path.dirname(resolvedPath));
+
+  let kind: 'lesson' | 'pool' | undefined;
+  if (parentDir === 'lessons') {
+    kind = 'lesson';
+  } else if (parentDir === 'pools') {
+    kind = 'pool';
+  } else if (raw !== null && typeof raw === 'object' && !Array.isArray(raw)) {
+    const record = raw as Record<string, unknown>;
+    if ('conceptId' in record || ('items' in record && !('steps' in record))) {
+      kind = 'pool';
+    } else if ('steps' in record || 'teaches' in record) {
+      kind = 'lesson';
+    }
+  }
+
+  if (kind === undefined) {
+    const lessonAttempt = LessonYamlSchema.safeParse(raw);
+    if (lessonAttempt.success) {
+      kind = 'lesson';
+    } else {
+      const poolAttempt = ReviewPoolYamlSchema.safeParse(raw);
+      if (poolAttempt.success) {
+        kind = 'pool';
+      } else {
+        return {
+          ok: false,
+          errors: [
+            `${label}: could not match either lesson or review pool schema.`,
+            ...formatZodIssues(`${label} (lesson)`, lessonAttempt.error),
+            ...formatZodIssues(`${label} (pool)`, poolAttempt.error),
+          ],
+        };
+      }
+    }
+  }
+
+  if (kind === 'lesson') {
+    const parsedLesson = LessonYamlSchema.safeParse(raw);
+    if (!parsedLesson.success) {
+      return { ok: false, errors: formatZodIssues(label, parsedLesson.error) };
+    }
+
+    const lesson = parsedLesson.data;
+    if (lesson.id !== stem) {
+      errors.push(`${label}: lesson.id "${lesson.id}" must match filename stem "${stem}".`);
+    }
+
+    const teachesSet = new Set(lesson.teaches);
+    for (const conceptId of lesson.uses) {
+      if (teachesSet.has(conceptId)) {
+        errors.push(`${label}: lesson cannot both use and teach concept "${conceptId}".`);
+      }
+    }
+
+    const seenStepIds = new Set<string>();
+    const compiledSteps = lesson.steps.map((step) => {
+      if (seenStepIds.has(step.id)) {
+        errors.push(`${label}: duplicate item id "${step.id}".`);
+      }
+      seenStepIds.add(step.id);
+      checkStepSanity(step, `${label}#${step.id}`, errors);
+      return {
+        ...step,
+        contentHash: computeContentHash(step),
+      };
+    });
+
+    if (errors.length > 0) {
+      return { ok: false, errors };
+    }
+
+    return {
+      ok: true,
+      kind: 'lesson',
+      lesson: {
+        id: lesson.id,
+        title: lesson.title,
+        summary: lesson.summary,
+        estimatedMinutes: lesson.estimatedMinutes,
+        teaches: lesson.teaches,
+        uses: lesson.uses,
+        steps: compiledSteps,
+      },
+    };
+  }
+
+  const parsedPool = ReviewPoolYamlSchema.safeParse(raw);
+  if (!parsedPool.success) {
+    return { ok: false, errors: formatZodIssues(label, parsedPool.error) };
+  }
+
+  const pool = parsedPool.data;
+  if (pool.conceptId !== stem) {
+    errors.push(`${label}: pool.conceptId "${pool.conceptId}" must match filename stem "${stem}".`);
+  }
+
+  const seenItemIds = new Set<string>();
+  const compiledItems = pool.items.map((item) => {
+    if (seenItemIds.has(item.id)) {
+      errors.push(`${label}: duplicate item id "${item.id}".`);
+    }
+    seenItemIds.add(item.id);
+    checkStepSanity(item, `${label}#${item.id}`, errors);
+    return {
+      ...item,
+      contentHash: computeContentHash(item),
+    };
+  });
+
+  if (errors.length > 0) {
+    return { ok: false, errors };
+  }
+
+  return {
+    ok: true,
+    kind: 'pool',
+    pool: {
+      conceptId: pool.conceptId,
+      items: compiledItems,
+    },
+  };
+}
+
 function main(): void {
+  const args = process.argv.slice(2);
+  if (args.length > 0) {
+    let targetPath: string | undefined;
+    const first = args[0]!;
+    if (first === '--check-file' && args.length === 2 && args[1]) {
+      targetPath = args[1];
+    } else if (first.startsWith('--check-file=') && args.length === 1 && first.length > '--check-file='.length) {
+      targetPath = first.slice('--check-file='.length);
+    } else {
+      console.error('Usage: node scripts/compile-curriculum.ts [--check-file <path-to-yaml>]');
+      process.exit(1);
+    }
+
+    const checkResult = checkCurriculumFile(targetPath);
+    if (!checkResult.ok) {
+      console.error(`Curriculum file check failed (${checkResult.errors.length} error(s)):`);
+      for (const error of checkResult.errors) {
+        console.error(`  - ${error}`);
+      }
+      process.exit(1);
+    }
+
+    if (checkResult.kind === 'lesson') {
+      console.log(
+        `OK lesson "${checkResult.lesson.id}" (${checkResult.lesson.steps.length} step(s)).`,
+      );
+    } else {
+      console.log(
+        `OK pool "${checkResult.pool.conceptId}" (${checkResult.pool.items.length} item(s)).`,
+      );
+    }
+    return;
+  }
+
   const rootDir = process.cwd();
   const curriculaDir = path.join(rootDir, 'curricula');
   const outputPath = path.join(rootDir, 'src', 'generated', 'course.json');

@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './tests/smoke',
+  testDir: './tests',
+  testMatch: ['**/smoke/**/*.spec.ts', '**/e2e/**/*.spec.ts'],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
@@ -23,8 +24,8 @@ export default defineConfig({
       name: 'pixel-11-pro',
       use: {
         browserName: 'chromium',
-        viewport: { width: 410, height: 914 },
-        deviceScaleFactor: 3.125,
+        viewport: { width: 411, height: 816 },
+        deviceScaleFactor: 2.625,
         isMobile: true,
         hasTouch: true,
       },
