@@ -132,9 +132,9 @@ export function AudioEngineFixture() {
 
   useEffect(() => {
     const detachPlayhead = attachPlayhead({
-      rootElement: phraseRootRef.current,
-      bar1Element: bar1PillRef.current,
-      bar2Element: bar2PillRef.current,
+      rootElement: () => phraseRootRef.current,
+      bar1Element: () => bar1PillRef.current,
+      bar2Element: () => bar2PillRef.current,
       getStepElements: (stepInBar) => [
         stripCellRefs.current[stepInBar],
         gridCellRefs.current[stepInBar],
@@ -150,7 +150,7 @@ export function AudioEngineFixture() {
     return () => {
       detachPlayhead();
     };
-  }, [phraseBars]);
+  }, []);
 
   const handleTogglePlay = async () => {
     if (isPlaying) {
@@ -499,7 +499,7 @@ export function AudioEngineFixture() {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <span style={{ fontSize: '0.75rem', color: COLORS.textDim, textTransform: 'lowercase' }}>
+        <span style={{ fontSize: '0.75rem', color: COLORS.textDim }}>
           bar 2 live edit track (tap cell cycles . / x / X / g)
         </span>
         <div
@@ -588,7 +588,7 @@ export function AudioEngineFixture() {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <span style={{ fontSize: '0.75rem', color: COLORS.textDim, textTransform: 'lowercase' }}>
+        <span style={{ fontSize: '0.75rem', color: COLORS.textDim }}>
           7-voice pure-synth audition (tap vel to compare X / x / g timbre)
         </span>
         <div
@@ -625,6 +625,7 @@ export function AudioEngineFixture() {
               fontSize: '0.75rem',
               padding: '8px 4px',
               whiteSpace: 'nowrap',
+              textTransform: 'none',
             }}
           >
             {`vel: ${auditionVel}`}

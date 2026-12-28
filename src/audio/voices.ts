@@ -97,6 +97,7 @@ export class VoiceBank {
   private noiseBuffer: AudioBufferLike | null = null;
   private noiseSampleRate = 0;
   private activeOpenHat: ActiveOpenHat | null = null;
+  private ringingOpenHats: ActiveOpenHat[] = [];
 
   getNoiseBuffer(ctx: AudioContextLike): AudioBufferLike {
     if (
@@ -133,50 +134,50 @@ export class VoiceBank {
     if (!active || time < active.startTime || time >= active.endTime) {
       return false;
     }
-    // Use cancelScheduledValues + setTargetAtTime (never reading .gain.value 100ms early).
-    active.vca.gain.cancelScheduledValues(time);
-    active.vca.gain.setTargetAtTime(0.0001, time, 0.003);
-    const stopAt = time + 0.025;
-    for (const osc of active.oscs) {
-      try {
-        osc.stop(stopAt);
-      } catch {
-        // Ignore already-stopped oscillator nodes.
-      }
-    }
-    try {
-      active.noise.stop(stopAt);
-    } catch {
-      // Ignore already-stopped noise source.
-    }
     this.activeOpenHat = null;
+
+    if (time <= active.startTime) {
+      // Simultaneous open_hat + hat on the same step: cancel attack and mute completely.
+      active.vca.gain.cancelScheduledValues(active.startTime);
+      active.vca.gain.setValueAtTime(0.0001, active.startTime);
+      this.stopOpenHatSources(active, active.startTime);
+      active.endTime = active.startTime;
+      this.pruneRingingOpenHats(time);
+      return true;
+    }
+
+    // Use cancelScheduledValues + setTargetAtTime (never reading .gain.value 100ms early).
+    // Open-hat decay uses setTargetAtTime at startTime + 0.002 so prior decay survives cancelScheduledValues(time).
+    active.vca.gain.cancelScheduledValues(time);
+    if (time <= active.startTime + 0.002) {
+      active.vca.gain.setValueAtTime(0.0001, time);
+    } else {
+      active.vca.gain.setTargetAtTime(0.0001, time, 0.003);
+    }
+    const stopAt = time + 0.025;
+    this.stopOpenHatSources(active, stopAt);
+    active.endTime = stopAt;
+    this.pruneRingingOpenHats(time);
     return true;
   }
 
   silenceActiveVoices(now: number): void {
-    const active = this.activeOpenHat;
+    const toSilence = this.ringingOpenHats;
+    this.ringingOpenHats = [];
     this.activeOpenHat = null;
-    if (!active) {
-      return;
-    }
-    active.vca.gain.cancelScheduledValues(now);
-    if (now < active.startTime) {
-      active.vca.gain.setValueAtTime(0.0001, now);
-    } else {
-      active.vca.gain.setTargetAtTime(0.0001, now, 0.003);
-    }
-    const stopAt = Math.max(now + 0.02, active.startTime);
-    for (const osc of active.oscs) {
-      try {
-        osc.stop(stopAt);
-      } catch {
-        // Ignore already-stopped oscillator nodes.
+
+    for (const active of toSilence) {
+      if (now >= active.endTime) {
+        continue;
       }
-    }
-    try {
-      active.noise.stop(stopAt);
-    } catch {
-      // Ignore already-stopped noise source.
+      active.vca.gain.cancelScheduledValues(now);
+      if (now <= active.startTime + 0.002) {
+        active.vca.gain.setValueAtTime(0.0001, Math.min(now, active.startTime));
+        this.stopOpenHatSources(active, active.startTime);
+      } else {
+        active.vca.gain.setTargetAtTime(0.0001, now, 0.003);
+        this.stopOpenHatSources(active, now + 0.02);
+      }
     }
   }
 
@@ -185,6 +186,29 @@ export class VoiceBank {
     this.noiseBuffer = null;
     this.noiseSampleRate = 0;
     this.activeOpenHat = null;
+    this.ringingOpenHats = [];
+  }
+
+  private pruneRingingOpenHats(now: number): void {
+    if (this.ringingOpenHats.length === 0) {
+      return;
+    }
+    this.ringingOpenHats = this.ringingOpenHats.filter((entry) => entry.endTime > now);
+  }
+
+  private stopOpenHatSources(active: ActiveOpenHat, stopAt: number): void {
+    for (const osc of active.oscs) {
+      try {
+        osc.stop(stopAt);
+      } catch {
+        // Ignore already-stopped oscillator nodes.
+      }
+    }
+    try {
+      active.noise.stop(stopAt);
+    } catch {
+      // Ignore already-stopped noise source.
+    }
   }
 
   triggerVoice(
@@ -381,9 +405,12 @@ export class VoiceBank {
     highpass.frequency.setValueAtTime(Math.max(3200, 6500 * vel.filterScale), time);
 
     const vca = ctx.createGain();
+    // Initialize intrinsic gain near zero so cancelling automation at startTime never reverts to 1.0.
+    vca.gain.value = 0.0001;
     vca.gain.setValueAtTime(0.0001, time);
     vca.gain.linearRampToValueAtTime(0.38 * vel.gain, time + 0.002);
-    vca.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+    // Use setTargetAtTime for decay so lookahead cancelScheduledValues(chokeTime) preserves prior decay.
+    vca.gain.setTargetAtTime(0.0001, time + 0.002, decay / 6);
 
     const oscs: OscillatorNodeLike[] = [];
     for (const ratio of OPEN_HAT_RATIOS) {
@@ -410,13 +437,16 @@ export class VoiceBank {
     highpass.connect(vca);
     vca.connect(destination);
 
-    this.activeOpenHat = {
+    const entry: ActiveOpenHat = {
       vca,
       startTime: time,
       endTime: stopAt,
       oscs,
       noise,
     };
+    this.pruneRingingOpenHats(time);
+    this.activeOpenHat = entry;
+    this.ringingOpenHats.push(entry);
   }
 
   private triggerRim(

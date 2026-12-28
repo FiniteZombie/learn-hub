@@ -2,8 +2,16 @@ import { PLAYHEAD_RING_CAPACITY } from './types.ts';
 import type {
   PlayheadDomTargets,
   PlayheadElementLike,
+  PlayheadElementRef,
   ScheduledStepEvent,
 } from './types.ts';
+
+function resolveElement(ref: PlayheadElementRef): PlayheadElementLike | null {
+  if (!ref) {
+    return null;
+  }
+  return typeof ref === 'function' ? (ref() ?? null) : ref;
+}
 
 export class StepRingBuffer {
   private readonly buffer: Array<ScheduledStepEvent | undefined>;
@@ -64,8 +72,12 @@ export class PlayheadTracker {
   private readonly getCurrentTime: () => number | null;
   private readonly hooks: PlayheadSchedulerHooks;
   private readonly targets = new Set<PlayheadDomTargets>();
-  private readonly activeStepElements = new Set<PlayheadElementLike>();
+  private readonly activeStepElementsByTarget = new Map<
+    PlayheadDomTargets,
+    Set<PlayheadElementLike>
+  >();
   private rafId: number | null = null;
+  private running = false;
   private lastGlobalStep = -1;
   private lastBarIndex: 0 | 1 | null = null;
 
@@ -94,18 +106,25 @@ export class PlayheadTracker {
     this.targets.add(target);
     return () => {
       this.clearTargetClasses(target);
+      this.activeStepElementsByTarget.delete(target);
       this.targets.delete(target);
     };
   }
 
   start(): void {
-    if (this.rafId !== null) {
+    if (this.running) {
       return;
     }
+    this.running = true;
     const tick = (): void => {
       this.rafId = null;
+      if (!this.running) {
+        return;
+      }
       this.flushFrame();
-      this.rafId = this.hooks.requestAnimationFrame(tick);
+      if (this.running) {
+        this.rafId = this.hooks.requestAnimationFrame(tick);
+      }
     };
     this.rafId = this.hooks.requestAnimationFrame(tick);
   }
@@ -125,6 +144,7 @@ export class PlayheadTracker {
   }
 
   stop(): void {
+    this.running = false;
     if (this.rafId !== null) {
       this.hooks.cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -134,68 +154,87 @@ export class PlayheadTracker {
     this.lastGlobalStep = -1;
     this.lastBarIndex = null;
 
-    for (const el of this.activeStepElements) {
-      el.classList.remove('is-playhead');
-    }
-    this.activeStepElements.clear();
-
     for (const target of this.targets) {
       this.clearTargetClasses(target);
       if (wasActive) {
         target.onStepChange?.(null);
       }
     }
+    this.activeStepElementsByTarget.clear();
   }
 
   private applyStep(event: ScheduledStepEvent): void {
     this.lastGlobalStep = event.globalStep;
     this.lastBarIndex = event.barIndex;
 
-    for (const el of this.activeStepElements) {
-      el.classList.remove('is-playhead');
-    }
-    this.activeStepElements.clear();
-
     for (const target of this.targets) {
+      const prevEls = this.activeStepElementsByTarget.get(target);
+      if (prevEls) {
+        for (const el of prevEls) {
+          el.classList.remove('is-playhead');
+        }
+        prevEls.clear();
+      }
+
       if (target.getStepElements) {
+        const nextEls = prevEls ?? new Set<PlayheadElementLike>();
         for (const el of target.getStepElements(event.stepInBar, event.barIndex)) {
           if (el) {
             el.classList.add('is-playhead');
-            this.activeStepElements.add(el);
+            nextEls.add(el);
           }
         }
+        this.activeStepElementsByTarget.set(target, nextEls);
       }
-      if (target.rootElement) {
-        target.rootElement.classList.remove('is-bar1', 'is-bar2');
-        target.rootElement.classList.add(event.barIndex === 1 ? 'is-bar2' : 'is-bar1');
+
+      const rootElement = resolveElement(target.rootElement);
+      if (rootElement) {
+        rootElement.classList.remove('is-bar1', 'is-bar2');
+        rootElement.classList.add(event.barIndex === 1 ? 'is-bar2' : 'is-bar1');
       }
-      if (target.bar1Element) {
+
+      const bar1Element = resolveElement(target.bar1Element);
+      if (bar1Element) {
         if (event.barIndex === 0) {
-          target.bar1Element.classList.add('is-playhead');
+          bar1Element.classList.add('is-playhead');
         } else {
-          target.bar1Element.classList.remove('is-playhead');
+          bar1Element.classList.remove('is-playhead');
         }
       }
-      if (target.bar2Element) {
+
+      const bar2Element = resolveElement(target.bar2Element);
+      if (bar2Element) {
         if (event.barIndex === 1) {
-          target.bar2Element.classList.add('is-playhead');
+          bar2Element.classList.add('is-playhead');
         } else {
-          target.bar2Element.classList.remove('is-playhead');
+          bar2Element.classList.remove('is-playhead');
         }
       }
+
       target.onStepChange?.(event);
     }
   }
 
   private clearTargetClasses(target: PlayheadDomTargets): void {
-    if (target.rootElement) {
-      target.rootElement.classList.remove('is-bar1', 'is-bar2');
+    const activeEls = this.activeStepElementsByTarget.get(target);
+    if (activeEls) {
+      for (const el of activeEls) {
+        el.classList.remove('is-playhead');
+      }
+      activeEls.clear();
     }
-    if (target.bar1Element) {
-      target.bar1Element.classList.remove('is-playhead');
+
+    const rootElement = resolveElement(target.rootElement);
+    if (rootElement) {
+      rootElement.classList.remove('is-bar1', 'is-bar2');
     }
-    if (target.bar2Element) {
-      target.bar2Element.classList.remove('is-playhead');
+    const bar1Element = resolveElement(target.bar1Element);
+    if (bar1Element) {
+      bar1Element.classList.remove('is-playhead');
+    }
+    const bar2Element = resolveElement(target.bar2Element);
+    if (bar2Element) {
+      bar2Element.classList.remove('is-playhead');
     }
   }
 }

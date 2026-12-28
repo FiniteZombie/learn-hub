@@ -252,7 +252,12 @@ function checkAudioAbSanity(
 
   if (
     props.focusTag === 'velocity' &&
-    !hasVelocityDifference(props.clipA.audio.tracks, props.clipB.audio.tracks)
+    !hasVelocityDifference(props.clipA.audio.tracks, props.clipB.audio.tracks) &&
+    !(
+      props.clipA.audio.bar2Tracks &&
+      props.clipB.audio.bar2Tracks &&
+      hasVelocityDifference(props.clipA.audio.bar2Tracks, props.clipB.audio.bar2Tracks)
+    )
   ) {
     errors.push(
       `${context}: velocity comparison must differ in velocity tokens (X/x/g) on at least one shared hit step.`,

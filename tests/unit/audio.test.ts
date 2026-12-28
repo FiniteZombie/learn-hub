@@ -81,6 +81,10 @@ class FakeAudioParam implements AudioParamLike {
 class FakeGainNode implements GainNodeLike {
   readonly gain = new FakeAudioParam();
   disconnected = false;
+  constructor() {
+    // Match Web Audio API GainNode default intrinsic value (1.0).
+    this.gain.value = 1;
+  }
   connect(_dest: AudioNodeLike): void {}
   disconnect(): void {
     this.disconnected = true;
@@ -407,6 +411,10 @@ describe('7-voice pure synth bank and velocity-to-timbre mapping', () => {
     );
     assert.ok(chokedGain, 'open_hat VCA should cancel scheduled values at choke time');
     assert.ok(
+      chokedGain.gain.calls.some((c) => c.op === 'target' && Math.abs(c.time - 1.002) < 1e-9),
+      'open_hat VCA decay uses setTargetAtTime at startTime + 0.002 so cancelScheduledValues preserves prior decay',
+    );
+    assert.ok(
       chokedGain.gain.calls.some(
         (c) => c.op === 'target' && c.time === 1.125 && c.value === 0.0001 && c.tc === 0.003,
       ),
@@ -416,17 +424,43 @@ describe('7-voice pure synth bank and velocity-to-timbre mapping', () => {
       assert.ok(osc.stoppedAt.includes(1.15), 'open_hat oscillators stop at chokeTime + 0.025');
     }
 
-    // Simultaneous open_hat + hat on the same timestamp chokes immediately.
+    // Simultaneous open_hat + hat on the same timestamp cancels cleanly at startTime with zero gain pop.
+    const gainsBeforeSimultaneous = ctx.gains.length;
+    const oscsBeforeSimultaneous = ctx.oscs.length;
     bank.triggerVoice(ctx, dest, 'open_hat', 'x', 2.0);
     assert.ok(bank.getActiveOpenHat() !== null);
     bank.triggerVoice(ctx, dest, 'hat', 'x', 2.0);
     assert.equal(bank.getActiveOpenHat(), null);
+    const simultaneousVca = ctx.gains
+      .slice(gainsBeforeSimultaneous)
+      .find((g) => g.gain.calls.some((c) => c.op === 'cancel' && c.time === 2.0));
+    assert.ok(simultaneousVca, 'simultaneous open_hat VCA should cancel scheduled attack');
+    assert.equal(
+      simultaneousVca.gain.value,
+      0.0001,
+      'open_hat VCA intrinsic gain must be initialized near zero rather than Web Audio default 1.0',
+    );
+    assert.ok(
+      simultaneousVca.gain.calls.some((c) => c.op === 'set' && c.time === 2.0 && c.value === 0.0001),
+      'simultaneous choke clamps gain to 0.0001 instead of decaying from default 1.0',
+    );
+    for (const osc of ctx.oscs.slice(oscsBeforeSimultaneous)) {
+      assert.ok(osc.stoppedAt.includes(2.0), 'simultaneous choke stops oscillators at startTime');
+    }
 
-    // Silence active voices cleans up future-scheduled open_hat cleanly.
-    bank.triggerVoice(ctx, dest, 'open_hat', 'x', 3.0);
-    assert.ok(bank.getActiveOpenHat() !== null);
-    bank.silenceActiveVoices(2.9);
+    // Two open_hats scheduled inside the same lookahead window: stop() before the second still silences the first.
+    const oscsBeforeDouble = ctx.oscs.length;
+    bank.triggerVoice(ctx, dest, 'open_hat', 'X', 3.0);
+    bank.triggerVoice(ctx, dest, 'open_hat', 'X', 3.08);
+    bank.silenceActiveVoices(3.02);
     assert.equal(bank.getActiveOpenHat(), null);
+    const firstBatch = ctx.oscs.slice(oscsBeforeDouble, oscsBeforeDouble + 6);
+    for (const osc of firstBatch) {
+      assert.ok(
+        osc.stoppedAt.some((t) => Math.abs(t - 3.04) < 1e-6),
+        'earlier lookahead-choked open_hat must also stop immediately on silenceActiveVoices(now)',
+      );
+    }
   });
 });
 
@@ -506,6 +540,52 @@ describe('outside-React ring buffer and rAF PlayheadTracker', () => {
     assert.equal(root.classes.has('is-bar2'), false);
     assert.equal(bar2.classes.has('is-playhead'), false);
     assert.equal(observed[observed.length - 1], null);
+  });
+
+  it('prevents zombie rAF loops when stop() is called inside onStepChange and cleans up step classes on detach', () => {
+    const timers = createFakeTimers();
+    const ring = new StepRingBuffer(PLAYHEAD_RING_CAPACITY);
+    let now = 0.2;
+    const tracker = new PlayheadTracker(ring, () => now, {
+      requestAnimationFrame: timers.requestAnimationFrame,
+      cancelAnimationFrame: timers.cancelAnimationFrame,
+    });
+
+    const cell = new FakeElement();
+    let dynamicBar2: FakeElement | null = null;
+    const detach = tracker.attach({
+      bar2Element: () => dynamicBar2,
+      getStepElements: () => [cell],
+      onStepChange: (ev) => {
+        if (ev?.globalStep === 1) {
+          tracker.stop();
+        }
+      },
+    });
+
+    ring.push({ globalStep: 0, stepInPhrase: 0, stepInBar: 0, barIndex: 1, time: 0.1 });
+    dynamicBar2 = new FakeElement();
+    tracker.start();
+    timers.runRaf();
+    assert.equal(cell.classes.has('is-playhead'), true);
+    assert.equal(dynamicBar2.classes.has('is-playhead'), true);
+
+    // Detaching while active must clear step .is-playhead as well as bar classes.
+    detach();
+    assert.equal(cell.classes.has('is-playhead'), false);
+    assert.equal(dynamicBar2.classes.has('is-playhead'), false);
+
+    // Re-attach and verify synchronous stop() inside onStepChange leaves zero pending rAFs.
+    tracker.attach({
+      onStepChange: (ev) => {
+        if (ev?.globalStep === 1) {
+          tracker.stop();
+        }
+      },
+    });
+    ring.push({ globalStep: 1, stepInPhrase: 1, stepInBar: 1, barIndex: 0, time: 0.15 });
+    timers.runRaf();
+    assert.equal(timers.rafs.size, 0, 'stop() inside onStepChange must not reschedule rAF');
   });
 });
 
@@ -886,6 +966,167 @@ describe('AudioEngine transport, 2-bar phrases, live BPM/swing, and Android life
     assert.equal(engine.getDiagnostics().catchUpBurstsPrevented, 1);
     engine.dispose();
   });
+
+  it('never false-triggers the stall guard at 40 BPM + 100% swing and never schedules notes in the past', async () => {
+    const timers = createFakeTimers();
+    const fakeCtx = new FakeAudioContext(48000);
+    const events: ScheduledStepEvent[] = [];
+
+    const engine = new AudioEngine({
+      createAudioContext: () => fakeCtx,
+      setInterval: timers.setInterval,
+      clearInterval: timers.clearInterval,
+      setTimeout: timers.setTimeout,
+      clearTimeout: timers.clearTimeout,
+      requestAnimationFrame: timers.requestAnimationFrame,
+      cancelAnimationFrame: timers.cancelAnimationFrame,
+      hasWakeLockSupport: () => false,
+    });
+
+    await engine.start({
+      tracks: { hat: 'xxxx|xxxx|xxxx|xxxx' },
+      bpm: 40,
+      swing: 1.0,
+      loop: true,
+      onStepScheduled: (ev) => events.push(ev),
+    });
+
+    // Step 0 scheduled at 0.030; nextBaseStepTime = 0.405; Step 1 actual swung time = 0.405 + 0.125 = 0.530.
+    // Even with a 35ms late tick at t = 0.460, Step 1 is still 70ms in the future and must NOT false-trigger stall guard!
+    fakeCtx.currentTime = 0.46;
+    timers.runIntervals();
+
+    assert.equal(events.length, 2);
+    assert.ok(Math.abs((events[1]?.time ?? 0) - 0.53) < 1e-6);
+    assert.equal(engine.getDiagnostics().catchUpBurstsPrevented, 0);
+
+    // Every scheduled step must be >= ctx.currentTime even after a 40ms overrun.
+    fakeCtx.currentTime = 0.95; // Step 2 base time is 0.780 (< 0.95) -> must re-anchor >= 0.95.
+    timers.runIntervals();
+    assert.ok((events[2]?.time ?? 0) >= 0.95);
+    assert.equal(engine.getDiagnostics().catchUpBurstsPrevented, 1);
+    engine.dispose();
+  });
+
+  it('aborts in-flight start() if page hides and returns while resume() is pending, and disconnects one-shot/loop gains on hide', async () => {
+    const timers = createFakeTimers();
+    const resumeHolder: { resolve: (() => void) | null } = { resolve: null };
+    const fakeCtx = new FakeAudioContext(48000);
+    fakeCtx.resume = () => {
+      fakeCtx.resumeCalls += 1;
+      return new Promise<void>((resolve) => {
+        resumeHolder.resolve = () => {
+          fakeCtx.state = 'running';
+          resolve();
+        };
+      });
+    };
+
+    let visibility: DocumentVisibilityState = 'visible';
+    const visHolder: { cb: (() => void) | null } = { cb: null };
+
+    const engine = new AudioEngine({
+      createAudioContext: () => fakeCtx,
+      setInterval: timers.setInterval,
+      clearInterval: timers.clearInterval,
+      setTimeout: timers.setTimeout,
+      clearTimeout: timers.clearTimeout,
+      requestAnimationFrame: timers.requestAnimationFrame,
+      cancelAnimationFrame: timers.cancelAnimationFrame,
+      getVisibilityState: () => visibility,
+      addVisibilityListener: (cb) => {
+        visHolder.cb = cb;
+        return () => {
+          visHolder.cb = null;
+        };
+      },
+      hasWakeLockSupport: () => false,
+    });
+
+    // User taps play; resume() is still pending.
+    const startPromise = engine.start({
+      tracks: { kick: 'X...|X...|X...|X...' },
+      bpm: 120,
+      loop: true,
+    });
+
+    // Page hides and returns visible BEFORE resume() resolves!
+    visibility = 'hidden';
+    visHolder.cb?.();
+    visibility = 'visible';
+    visHolder.cb?.();
+
+    resumeHolder.resolve?.();
+    const started = await startPromise;
+    assert.equal(started, false, 'pending start must abort after visibility hide even if page returned visible');
+    assert.equal(engine.getDiagnostics().isPlaying, false);
+
+    // One-shot audition uses a managed gain node that disconnects immediately on visibility hide.
+    fakeCtx.resume = async () => {
+      fakeCtx.state = 'running';
+    };
+    const auditionOk = await engine.triggerOneShotVoice('open_hat', 'X');
+    assert.equal(auditionOk, true);
+    const gainsBeforeHide = fakeCtx.gains.length;
+    assert.ok(gainsBeforeHide > 0);
+    visibility = 'hidden';
+    visHolder.cb?.();
+    assert.equal(engine.getVoiceBank().getActiveOpenHat(), null);
+    assert.ok(
+      fakeCtx.gains.some((g) => g.disconnected),
+      'one-shot audition gain disconnects immediately on visibility hide',
+    );
+    assert.equal(fakeCtx.suspendCalls, 1);
+
+    // Loop runGain disconnects synchronously on visibility_hidden without waiting for background setTimeout.
+    visibility = 'visible';
+    const gainsBeforeLoop = fakeCtx.gains.length;
+    await engine.start({
+      tracks: { kick: 'X...|X...|X...|X...' },
+      bpm: 120,
+      loop: true,
+    });
+    const runGain = fakeCtx.gains[gainsBeforeLoop];
+    visibility = 'hidden';
+    visHolder.cb?.();
+    assert.equal(runGain?.disconnected, true, 'loop runGain disconnects immediately on visibility_hidden');
+
+    // Explicit phraseBars: 1 ignores bar2Tracks for one-shot step count and resolveDownbeat.
+    visibility = 'visible';
+    const oneBarEvents: ScheduledStepEvent[] = [];
+    await engine.start({
+      tracks: { kick: 'X...|....|X...|....' },
+      bar2Tracks: { tom: '....|....|....|..xX' },
+      phraseBars: 1,
+      bpm: 120,
+      loop: false,
+      bars: 1,
+      onStepScheduled: (ev) => oneBarEvents.push(ev),
+    });
+    for (let ms = 25; ms <= 2500; ms += 25) {
+      fakeCtx.currentTime = ms / 1000;
+      timers.runIntervals();
+    }
+    assert.equal(oneBarEvents.length, 16);
+    assert.equal(oneBarEvents.every((e) => e.barIndex === 0 && !e.isResolveDownbeat), true);
+    engine.dispose();
+  });
+
+  it('handles AudioContext constructor errors safely without throwing', async () => {
+    const engine = new AudioEngine({
+      createAudioContext: () => {
+        throw new Error('blocked');
+      },
+      hasWakeLockSupport: () => false,
+    });
+    const ok = await engine.start({
+      tracks: { kick: 'X...|....|X...|....' },
+      bpm: 100,
+    });
+    assert.equal(ok, false);
+    assert.equal(engine.getDiagnostics().audioState, 'uninitialized');
+    engine.dispose();
+  });
 });
 
 describe('7-voice contract schema updates', () => {
@@ -965,10 +1206,10 @@ describe('7-voice contract schema updates', () => {
               props: {
                 prompt: 'pick a',
                 options: [
-                  { id: 'a', label: 'a' },
-                  { id: 'b', label: 'b' },
+                  { id: 'opt-a', label: 'a' },
+                  { id: 'opt-b', label: 'b' },
                 ],
-                correctOptionId: 'a',
+                correctOptionId: 'opt-a',
                 explanation: 'a.',
               },
             },
@@ -1012,6 +1253,51 @@ describe('7-voice contract schema updates', () => {
       if (!res.ok) {
         assert.ok(res.errors.some((e) => e.includes('exceeds 4 active tracks')));
       }
+
+      // 2-bar audio_ab_compare with focusTag: velocity differing only in bar2Tracks must pass.
+      writeFileSync(
+        path.join(courseDir, 'lessons', 'l-audio.yaml'),
+        stringifyYaml({
+          id: 'l-audio',
+          title: 'bar2 velocity compare',
+          summary: 's',
+          estimatedMinutes: 3,
+          teaches: ['c-audio'],
+          uses: [],
+          steps: [
+            {
+              id: 'step-bar2-vel',
+              blockType: 'audio_ab_compare',
+              props: {
+                prompt: 'which bar 2 fill accents the snare?',
+                focusTag: 'velocity',
+                clipA: {
+                  label: 'clip a',
+                  audio: {
+                    tracks: { kick: 'X...|....|X...|....' },
+                    bar2Tracks: { snare: '....|x...|....|x...' },
+                  },
+                },
+                clipB: {
+                  label: 'clip b',
+                  audio: {
+                    tracks: { kick: 'X...|....|X...|....' },
+                    bar2Tracks: { snare: '....|X...|....|X...' },
+                  },
+                },
+                correctChoice: 'B',
+                explanation: 'clip b accents bar 2 snare.',
+              },
+            },
+          ],
+        }),
+      );
+      const bar2VelRes = compileCurriculum({ curriculaDir: dir });
+      assert.equal(
+        bar2VelRes.ok,
+        true,
+        bar2VelRes.ok ? undefined : bar2VelRes.errors.join('; '),
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

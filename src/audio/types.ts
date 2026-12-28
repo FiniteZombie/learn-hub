@@ -185,13 +185,19 @@ export interface PlayheadElementLike {
   readonly classList: ClassListLike;
 }
 
+export type PlayheadElementRef =
+  | PlayheadElementLike
+  | null
+  | undefined
+  | (() => PlayheadElementLike | null | undefined);
+
 export interface PlayheadDomTargets {
-  rootElement?: PlayheadElementLike | null;
+  rootElement?: PlayheadElementRef;
   getStepElements?: (
     stepInBar: number,
     barIndex: 0 | 1,
   ) => Iterable<PlayheadElementLike | null | undefined>;
-  bar1Element?: PlayheadElementLike | null;
-  bar2Element?: PlayheadElementLike | null;
+  bar1Element?: PlayheadElementRef;
+  bar2Element?: PlayheadElementRef;
   onStepChange?: (event: ScheduledStepEvent | null) => void;
 }

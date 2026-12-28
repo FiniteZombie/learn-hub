@@ -39,13 +39,18 @@ test.describe('audio engine playground fixture and lifecycle', () => {
     await expect(page.getByTestId('audio-diag-audio-state')).toHaveText('uninitialized');
     await expect(page.getByTestId('audio-diag-scheduled-steps')).toHaveText('0');
 
-    // Audition all 7 pure-synth voices across velocity tiers (x -> g -> X).
+    // Audition all 7 pure-synth voices across velocity tiers (x -> g -> X) and verify X stays uppercase visually.
     for (const voice of ['kick', 'snare', 'hat', 'clap', 'open_hat', 'rim', 'tom']) {
       await page.getByTestId(`audio-voice-${voice}`).click();
     }
-    await page.getByTestId('audio-voice-velocity-toggle').click();
-    await expect(page.getByTestId('audio-voice-velocity-toggle')).toHaveText('vel: g');
+    const velBtn = page.getByTestId('audio-voice-velocity-toggle');
+    await velBtn.click();
+    await expect(velBtn).toHaveText('vel: g');
     await page.getByTestId('audio-voice-snare').click();
+    await velBtn.click();
+    await expect(velBtn).toHaveText('vel: X');
+    const velTransform = await velBtn.evaluate((el) => getComputedStyle(el).textTransform);
+    expect(velTransform).toBe('none');
     await page.getByTestId('audio-voice-open_hat').click();
     await page.getByTestId('audio-voice-hat').click();
 
@@ -299,5 +304,82 @@ test.describe('audio engine playground fixture and lifecycle', () => {
       (window as unknown as { __getAudioContextCount: () => number }).__getAudioContextCount(),
     );
     expect(created).toBe(1);
+  });
+
+  test('renders real OfflineAudioContext open_hat choke without simultaneous pop or flat-peak decay freeze', async ({
+    page,
+  }) => {
+    await page.goto('/#/dev/playground', { waitUntil: 'domcontentloaded' });
+
+    const dsp = await page.evaluate(async () => {
+      // Mirrors VoiceBank.triggerOpenHat + VoiceBank.chokeOpenHat automation on Chromium's real AudioParam engine.
+      async function renderSimultaneousChoke(): Promise<number> {
+        const ctx = new OfflineAudioContext(1, 24000, 48000);
+        const osc = ctx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(1000, 0.1);
+        const vca = ctx.createGain();
+        vca.gain.value = 0.0001;
+        vca.gain.setValueAtTime(0.0001, 0.1);
+        vca.gain.linearRampToValueAtTime(0.38, 0.102);
+        vca.gain.setTargetAtTime(0.0001, 0.102, 0.32 / 6);
+        osc.connect(vca);
+        vca.connect(ctx.destination);
+        osc.start(0.1);
+        osc.stop(0.45);
+
+        vca.gain.cancelScheduledValues(0.1);
+        vca.gain.setValueAtTime(0.0001, 0.1);
+        osc.stop(0.1);
+
+        const buf = await ctx.startRendering();
+        const data = buf.getChannelData(0);
+        let peak = 0;
+        for (let i = 0; i < data.length; i += 1) {
+          peak = Math.max(peak, Math.abs(data[i] ?? 0));
+        }
+        return peak;
+      }
+
+      async function renderDelayedChokeEnvelope(): Promise<{
+        peak: number;
+        beforeChoke: number;
+        afterChoke: number;
+      }> {
+        const ctx = new OfflineAudioContext(1, 24000, 48000);
+        const src = ctx.createConstantSource();
+        src.offset.value = 1.0;
+        const vca = ctx.createGain();
+        vca.gain.value = 0.0001;
+        vca.gain.setValueAtTime(0.0001, 0.05);
+        vca.gain.linearRampToValueAtTime(0.38, 0.052);
+        vca.gain.setTargetAtTime(0.0001, 0.052, 0.32 / 6);
+        src.connect(vca);
+        vca.connect(ctx.destination);
+        src.start(0.05);
+        src.stop(0.45);
+
+        vca.gain.cancelScheduledValues(0.175);
+        vca.gain.setTargetAtTime(0.0001, 0.175, 0.003);
+
+        const buf = await ctx.startRendering();
+        const data = buf.getChannelData(0);
+        return {
+          peak: data[Math.floor(0.052 * 48000)] ?? 0,
+          beforeChoke: data[Math.floor(0.174 * 48000)] ?? 0,
+          afterChoke: data[Math.floor(0.19 * 48000)] ?? 0,
+        };
+      }
+
+      return {
+        simultaneousPeak: await renderSimultaneousChoke(),
+        delayed: await renderDelayedChokeEnvelope(),
+      };
+    });
+
+    expect(dsp.simultaneousPeak).toBeLessThan(0.001);
+    expect(dsp.delayed.peak).toBeGreaterThan(0.35);
+    expect(dsp.delayed.beforeChoke).toBeLessThan(0.12);
+    expect(dsp.delayed.afterChoke).toBeLessThan(0.002);
   });
 });
