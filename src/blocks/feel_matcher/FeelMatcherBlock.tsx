@@ -42,16 +42,19 @@ export function FeelMatcherBlock({ step, onComplete }: FeelMatcherBlockProps) {
 
   const transportModeRef = useRef<TransportMode>('stopped');
   transportModeRef.current = transportMode;
+  const transportReqRef = useRef(0);
 
   const terminal = state.phase === 'passed' || state.phase === 'revealed';
 
   useEffect(() => {
     return () => {
+      transportReqRef.current += 1;
       stopPatternAudio();
     };
   }, []);
 
   const handleToggleTransport = async (mode: 'target' | 'mine'): Promise<void> => {
+    const reqId = (transportReqRef.current += 1);
     if (transportModeRef.current === mode) {
       stopPatternAudio();
       setTransportMode('stopped');
@@ -72,13 +75,13 @@ export function FeelMatcherBlock({ step, onComplete }: FeelMatcherBlockProps) {
       kit: props.kit,
       loop: true,
       onStop: (reason) => {
-        if (reason !== 'replaced') {
+        if (reason !== 'replaced' && transportReqRef.current === reqId) {
           setTransportMode('stopped');
         }
       },
     });
 
-    if (!started) {
+    if (!started && transportReqRef.current === reqId) {
       setTransportMode('stopped');
     }
   };
@@ -109,6 +112,7 @@ export function FeelMatcherBlock({ step, onComplete }: FeelMatcherBlockProps) {
 
   const handlePrimaryCta = (): void => {
     if (terminal) {
+      transportReqRef.current += 1;
       stopPatternAudio();
       setTransportMode('stopped');
       onComplete(feelToBlockResult(state));
