@@ -1,0 +1,542 @@
+import type { DrumTrackName, DrumVelocityChar } from '../contract/index.ts';
+import { VELOCITY_PARAMS } from './timing.ts';
+import type {
+  ActiveVelocityChar,
+  AudioBufferLike,
+  AudioBufferSourceNodeLike,
+  AudioContextLike,
+  AudioNodeLike,
+  GainNodeLike,
+  OscillatorNodeLike,
+  VelocityParams,
+} from './types.ts';
+
+const OPEN_HAT_RATIOS = [2.0, 3.0, 4.16, 5.43, 6.79, 8.21] as const;
+const OPEN_HAT_BASE_HZ = 260;
+const NOISE_DURATION_SEC = 0.6;
+
+export interface VoiceTimbreProfile {
+  filterHz: number;
+  decaySec: number;
+  gain: number;
+}
+
+export function computeVoiceTimbre(
+  track: DrumTrackName,
+  token: ActiveVelocityChar,
+): VoiceTimbreProfile {
+  const vel = VELOCITY_PARAMS[token];
+  switch (track) {
+    case 'kick':
+      return {
+        filterHz: Math.max(160, 420 * vel.filterScale),
+        decaySec: 0.24 * vel.decayScale,
+        gain: 0.9 * vel.gain,
+      };
+    case 'snare':
+      return {
+        filterHz: Math.max(850, 1850 * vel.filterScale),
+        decaySec: 0.16 * vel.decayScale,
+        gain: 0.55 * vel.gain,
+      };
+    case 'hat':
+      return {
+        filterHz: Math.max(2200, 6200 * vel.filterScale),
+        decaySec: 0.065 * vel.decayScale,
+        gain: 0.36 * vel.gain,
+      };
+    case 'open_hat':
+      return {
+        filterHz: Math.max(3200, 6500 * vel.filterScale),
+        decaySec: 0.32 * vel.decayScale,
+        gain: 0.38 * vel.gain,
+      };
+    case 'clap':
+      return {
+        filterHz: Math.max(800, 1450 * vel.filterScale),
+        decaySec: 0.14 * vel.decayScale,
+        gain: 0.48 * vel.gain,
+      };
+    case 'rim':
+      return {
+        filterHz: Math.max(900, 1250 * vel.filterScale),
+        decaySec: 0.028 * vel.decayScale,
+        gain: 0.62 * vel.gain,
+      };
+    case 'tom':
+      return {
+        filterHz: Math.max(380, 950 * vel.filterScale),
+        decaySec: 0.26 * vel.decayScale,
+        gain: 0.78 * vel.gain,
+      };
+  }
+}
+
+function createTanhCurve(drive: number, samples = 256): Float32Array<ArrayBuffer> {
+  const curve = new Float32Array(new ArrayBuffer(samples * Float32Array.BYTES_PER_ELEMENT));
+  for (let i = 0; i < samples; i += 1) {
+    const x = (i * 2) / (samples - 1) - 1;
+    curve[i] = Math.tanh(drive * x);
+  }
+  return curve;
+}
+
+const KICK_SHAPER_CURVE = createTanhCurve(1.3);
+const TOM_SHAPER_CURVE = createTanhCurve(1.6);
+
+interface ActiveOpenHat {
+  vca: GainNodeLike;
+  startTime: number;
+  endTime: number;
+  oscs: OscillatorNodeLike[];
+  noise: AudioBufferSourceNodeLike;
+}
+
+export class VoiceBank {
+  private noiseCtx: AudioContextLike | null = null;
+  private noiseBuffer: AudioBufferLike | null = null;
+  private noiseSampleRate = 0;
+  private activeOpenHat: ActiveOpenHat | null = null;
+
+  getNoiseBuffer(ctx: AudioContextLike): AudioBufferLike {
+    if (
+      this.noiseBuffer &&
+      this.noiseCtx === ctx &&
+      this.noiseSampleRate === ctx.sampleRate
+    ) {
+      return this.noiseBuffer;
+    }
+    const length = Math.max(1, Math.floor(ctx.sampleRate * NOISE_DURATION_SEC));
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const channel = buffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) {
+      channel[i] = Math.random() * 2 - 1;
+    }
+    this.noiseCtx = ctx;
+    this.noiseBuffer = buffer;
+    this.noiseSampleRate = ctx.sampleRate;
+    return buffer;
+  }
+
+  getActiveOpenHat(): Readonly<{ startTime: number; endTime: number }> | null {
+    if (!this.activeOpenHat) {
+      return null;
+    }
+    return {
+      startTime: this.activeOpenHat.startTime,
+      endTime: this.activeOpenHat.endTime,
+    };
+  }
+
+  chokeOpenHat(time: number): boolean {
+    const active = this.activeOpenHat;
+    if (!active || time < active.startTime || time >= active.endTime) {
+      return false;
+    }
+    // Use cancelScheduledValues + setTargetAtTime (never reading .gain.value 100ms early).
+    active.vca.gain.cancelScheduledValues(time);
+    active.vca.gain.setTargetAtTime(0.0001, time, 0.003);
+    const stopAt = time + 0.025;
+    for (const osc of active.oscs) {
+      try {
+        osc.stop(stopAt);
+      } catch {
+        // Ignore already-stopped oscillator nodes.
+      }
+    }
+    try {
+      active.noise.stop(stopAt);
+    } catch {
+      // Ignore already-stopped noise source.
+    }
+    this.activeOpenHat = null;
+    return true;
+  }
+
+  silenceActiveVoices(now: number): void {
+    const active = this.activeOpenHat;
+    this.activeOpenHat = null;
+    if (!active) {
+      return;
+    }
+    active.vca.gain.cancelScheduledValues(now);
+    if (now < active.startTime) {
+      active.vca.gain.setValueAtTime(0.0001, now);
+    } else {
+      active.vca.gain.setTargetAtTime(0.0001, now, 0.003);
+    }
+    const stopAt = Math.max(now + 0.02, active.startTime);
+    for (const osc of active.oscs) {
+      try {
+        osc.stop(stopAt);
+      } catch {
+        // Ignore already-stopped oscillator nodes.
+      }
+    }
+    try {
+      active.noise.stop(stopAt);
+    } catch {
+      // Ignore already-stopped noise source.
+    }
+  }
+
+  resetContextCache(): void {
+    this.noiseCtx = null;
+    this.noiseBuffer = null;
+    this.noiseSampleRate = 0;
+    this.activeOpenHat = null;
+  }
+
+  triggerVoice(
+    ctx: AudioContextLike,
+    destination: AudioNodeLike,
+    track: DrumTrackName,
+    token: DrumVelocityChar,
+    time: number,
+  ): void {
+    if (token === '.') {
+      return;
+    }
+    const vel = VELOCITY_PARAMS[token];
+    switch (track) {
+      case 'kick':
+        this.triggerKick(ctx, destination, time, vel);
+        break;
+      case 'snare':
+        this.triggerSnare(ctx, destination, time, vel);
+        break;
+      case 'hat':
+        this.chokeOpenHat(time);
+        this.triggerHat(ctx, destination, time, vel);
+        break;
+      case 'clap':
+        this.triggerClap(ctx, destination, time, vel);
+        break;
+      case 'open_hat':
+        this.chokeOpenHat(time);
+        this.triggerOpenHat(ctx, destination, time, vel);
+        break;
+      case 'rim':
+        this.triggerRim(ctx, destination, time, vel);
+        break;
+      case 'tom':
+        this.triggerTom(ctx, destination, time, vel);
+        break;
+    }
+  }
+
+  private triggerKick(
+    ctx: AudioContextLike,
+    destination: AudioNodeLike,
+    time: number,
+    vel: VelocityParams,
+  ): void {
+    const osc = ctx.createOscillator();
+    const shaper = ctx.createWaveShaper();
+    const filter = ctx.createBiquadFilter();
+    const vca = ctx.createGain();
+    const decay = 0.24 * vel.decayScale;
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(148, time);
+    osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+
+    shaper.curve = KICK_SHAPER_CURVE;
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.max(160, 420 * vel.filterScale), time);
+
+    vca.gain.setValueAtTime(0.0001, time);
+    vca.gain.linearRampToValueAtTime(0.9 * vel.gain, time + 0.004);
+    vca.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+
+    osc.connect(shaper);
+    shaper.connect(filter);
+    filter.connect(vca);
+    vca.connect(destination);
+
+    osc.start(time);
+    osc.stop(time + decay + 0.02);
+  }
+
+  private triggerSnare(
+    ctx: AudioContextLike,
+    destination: AudioNodeLike,
+    time: number,
+    vel: VelocityParams,
+  ): void {
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(Math.max(850, 1850 * vel.filterScale), time);
+    filter.Q.setValueAtTime(0.9, time);
+
+    const noiseGain = ctx.createGain();
+    const noiseDecay = 0.16 * vel.decayScale;
+    noiseGain.gain.setValueAtTime(0.0001, time);
+    noiseGain.gain.linearRampToValueAtTime(0.55 * vel.gain, time + 0.002);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, time + noiseDecay);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(destination);
+    noise.start(time);
+    noise.stop(time + noiseDecay + 0.02);
+
+    const body = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    const bodyDecay = 0.09 * vel.decayScale;
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(195, time);
+    body.frequency.exponentialRampToValueAtTime(118, time + bodyDecay);
+
+    bodyGain.gain.setValueAtTime(0.0001, time);
+    bodyGain.gain.linearRampToValueAtTime(0.32 * vel.gain, time + 0.002);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, time + bodyDecay);
+
+    body.connect(bodyGain);
+    bodyGain.connect(destination);
+    body.start(time);
+    body.stop(time + bodyDecay + 0.02);
+  }
+
+  private triggerHat(
+    ctx: AudioContextLike,
+    destination: AudioNodeLike,
+    time: number,
+    vel: VelocityParams,
+  ): void {
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(Math.max(2200, 6200 * vel.filterScale), time);
+
+    const gain = ctx.createGain();
+    const decay = 0.065 * vel.decayScale;
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(0.36 * vel.gain, time + 0.001);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(destination);
+    noise.start(time);
+    noise.stop(time + decay + 0.015);
+  }
+
+  private triggerClap(
+    ctx: AudioContextLike,
+    destination: AudioNodeLike,
+    time: number,
+    vel: VelocityParams,
+  ): void {
+    const bursts = [0, 0.012, 0.024];
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(Math.max(800, 1450 * vel.filterScale), time);
+    filter.Q.setValueAtTime(1.2, time);
+    filter.connect(destination);
+
+    for (let i = 0; i < bursts.length; i += 1) {
+      const offset = bursts[i] ?? 0;
+      const isTail = i === bursts.length - 1;
+      const decay = (isTail ? 0.14 : 0.025) * vel.decayScale;
+      const start = time + offset;
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer(ctx);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime((isTail ? 0.48 : 0.34) * vel.gain, start + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + decay);
+
+      noise.connect(gain);
+      gain.connect(filter);
+      noise.start(start);
+      noise.stop(start + decay + 0.02);
+    }
+  }
+
+  private triggerOpenHat(
+    ctx: AudioContextLike,
+    destination: AudioNodeLike,
+    time: number,
+    vel: VelocityParams,
+  ): void {
+    const decay = 0.32 * vel.decayScale;
+    const stopAt = time + decay + 0.03;
+
+    const oscBus = ctx.createGain();
+    oscBus.gain.setValueAtTime(1 / OPEN_HAT_RATIOS.length, time);
+
+    const bandpass = ctx.createBiquadFilter();
+    bandpass.type = 'bandpass';
+    bandpass.frequency.setValueAtTime(8500, time);
+    bandpass.Q.setValueAtTime(1.1, time);
+
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.setValueAtTime(Math.max(3200, 6500 * vel.filterScale), time);
+
+    const vca = ctx.createGain();
+    vca.gain.setValueAtTime(0.0001, time);
+    vca.gain.linearRampToValueAtTime(0.38 * vel.gain, time + 0.002);
+    vca.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+
+    const oscs: OscillatorNodeLike[] = [];
+    for (const ratio of OPEN_HAT_RATIOS) {
+      const osc = ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(OPEN_HAT_BASE_HZ * ratio, time);
+      osc.connect(oscBus);
+      osc.start(time);
+      osc.stop(stopAt);
+      oscs.push(osc);
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.getNoiseBuffer(ctx);
+    const noiseMix = ctx.createGain();
+    noiseMix.gain.setValueAtTime(0.2, time);
+    noise.connect(noiseMix);
+    noiseMix.connect(bandpass);
+    noise.start(time);
+    noise.stop(stopAt);
+
+    oscBus.connect(bandpass);
+    bandpass.connect(highpass);
+    highpass.connect(vca);
+    vca.connect(destination);
+
+    this.activeOpenHat = {
+      vca,
+      startTime: time,
+      endTime: stopAt,
+      oscs,
+      noise,
+    };
+  }
+
+  private triggerRim(
+    ctx: AudioContextLike,
+    destination: AudioNodeLike,
+    time: number,
+    vel: VelocityParams,
+  ): void {
+    const shellDecay = 0.028 * vel.decayScale;
+    const shellFilter = ctx.createBiquadFilter();
+    shellFilter.type = 'bandpass';
+    shellFilter.frequency.setValueAtTime(Math.max(900, 1250 * vel.filterScale), time);
+    shellFilter.Q.setValueAtTime(2.8, time);
+
+    const shellVca = ctx.createGain();
+    shellVca.gain.setValueAtTime(0.0001, time);
+    shellVca.gain.linearRampToValueAtTime(0.62 * vel.gain, time + 0.0015);
+    shellVca.gain.exponentialRampToValueAtTime(0.0001, time + shellDecay);
+
+    const bodyOsc = ctx.createOscillator();
+    bodyOsc.type = 'triangle';
+    bodyOsc.frequency.setValueAtTime(480, time);
+    bodyOsc.connect(shellFilter);
+    bodyOsc.start(time);
+    bodyOsc.stop(time + shellDecay + 0.015);
+
+    const overtoneOsc = ctx.createOscillator();
+    overtoneOsc.type = 'sine';
+    overtoneOsc.frequency.setValueAtTime(1680, time);
+    const overtoneGain = ctx.createGain();
+    overtoneGain.gain.setValueAtTime(0.45, time);
+    overtoneOsc.connect(overtoneGain);
+    overtoneGain.connect(shellFilter);
+    overtoneOsc.start(time);
+    overtoneOsc.stop(time + shellDecay + 0.015);
+
+    shellFilter.connect(shellVca);
+    shellVca.connect(destination);
+
+    const stickDecay = 0.016 * vel.decayScale;
+    const stickNoise = ctx.createBufferSource();
+    stickNoise.buffer = this.getNoiseBuffer(ctx);
+    const stickFilter = ctx.createBiquadFilter();
+    stickFilter.type = 'bandpass';
+    stickFilter.frequency.setValueAtTime(Math.max(1400, 2800 * vel.filterScale), time);
+    stickFilter.Q.setValueAtTime(2.0, time);
+
+    const stickVca = ctx.createGain();
+    stickVca.gain.setValueAtTime(0.0001, time);
+    stickVca.gain.linearRampToValueAtTime(0.36 * vel.gain, time + 0.001);
+    stickVca.gain.exponentialRampToValueAtTime(0.0001, time + stickDecay);
+
+    stickNoise.connect(stickFilter);
+    stickFilter.connect(stickVca);
+    stickVca.connect(destination);
+    stickNoise.start(time);
+    stickNoise.stop(time + stickDecay + 0.015);
+  }
+
+  private triggerTom(
+    ctx: AudioContextLike,
+    destination: AudioNodeLike,
+    time: number,
+    vel: VelocityParams,
+  ): void {
+    const decay = 0.26 * vel.decayScale;
+    const mix = ctx.createGain();
+    mix.gain.setValueAtTime(1, time);
+
+    const primary = ctx.createOscillator();
+    primary.type = 'sine';
+    primary.frequency.setValueAtTime(210, time);
+    primary.frequency.exponentialRampToValueAtTime(115, time + 0.055);
+    primary.connect(mix);
+    primary.start(time);
+    primary.stop(time + decay + 0.02);
+
+    const harmonic = ctx.createOscillator();
+    harmonic.type = 'triangle';
+    harmonic.frequency.setValueAtTime(420, time);
+    harmonic.frequency.exponentialRampToValueAtTime(230, time + 0.055);
+    const harmonicGain = ctx.createGain();
+    // -12 dB secondary harmonic keeps tom pitch legible on small phone speakers.
+    harmonicGain.gain.setValueAtTime(0.251, time);
+    harmonic.connect(harmonicGain);
+    harmonicGain.connect(mix);
+    harmonic.start(time);
+    harmonic.stop(time + decay + 0.02);
+
+    const attackNoise = ctx.createBufferSource();
+    attackNoise.buffer = this.getNoiseBuffer(ctx);
+    const attackFilter = ctx.createBiquadFilter();
+    attackFilter.type = 'bandpass';
+    attackFilter.frequency.setValueAtTime(750, time);
+    attackFilter.Q.setValueAtTime(1.5, time);
+    const attackGain = ctx.createGain();
+    attackGain.gain.setValueAtTime(0.0001, time);
+    attackGain.gain.linearRampToValueAtTime(0.2 * vel.gain, time + 0.001);
+    attackGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.012);
+    attackNoise.connect(attackFilter);
+    attackFilter.connect(attackGain);
+    attackGain.connect(mix);
+    attackNoise.start(time);
+    attackNoise.stop(time + 0.025);
+
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = TOM_SHAPER_CURVE;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.max(380, 950 * vel.filterScale), time);
+
+    const vca = ctx.createGain();
+    vca.gain.setValueAtTime(0.0001, time);
+    vca.gain.linearRampToValueAtTime(0.78 * vel.gain, time + 0.003);
+    vca.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+
+    mix.connect(shaper);
+    shaper.connect(filter);
+    filter.connect(vca);
+    vca.connect(destination);
+  }
+}

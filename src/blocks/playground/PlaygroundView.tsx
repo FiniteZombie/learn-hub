@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { playPatternAudio, stopPatternAudio } from '../../audio/index.ts';
 import type { BlockResult, PatternAudioSpec } from '../../contract/index.ts';
-import { playPatternFallback, stopPatternFallback } from '../audioFallback.ts';
 import { BlockRenderer } from '../BlockRenderer.tsx';
 import { COLORS, secondaryButtonStyle } from '../theme.ts';
+import { AudioEngineFixture } from './AudioEngineFixture.tsx';
 import { PLAYGROUND_FIXTURES } from './fixtures.ts';
 
 export interface PlaygroundViewProps {
@@ -15,11 +16,13 @@ export function PlaygroundView({ playAudio, stopAudio }: PlaygroundViewProps) {
   const [resetCount, setResetCount] = useState(0);
   const [lastResult, setLastResult] = useState<BlockResult | null>(null);
 
-  const effectivePlay = playAudio ?? playPatternFallback;
-  const effectiveStop = stopAudio ?? stopPatternFallback;
+  const effectivePlay = playAudio ?? playPatternAudio;
+  const effectiveStop = stopAudio ?? stopPatternAudio;
 
-  const activeFixture =
-    PLAYGROUND_FIXTURES.find((fixture) => fixture.id === activeId) ?? PLAYGROUND_FIXTURES[0];
+  const isAudioFixture = activeId === 'audio-engine';
+  const activeFixture = isAudioFixture
+    ? null
+    : (PLAYGROUND_FIXTURES.find((fixture) => fixture.id === activeId) ?? PLAYGROUND_FIXTURES[0]);
 
   const handleSelectFixture = (id: string) => {
     effectiveStop();
@@ -94,7 +97,7 @@ export function PlaygroundView({ playAudio, stopAudio }: PlaygroundViewProps) {
         }}
       >
         {PLAYGROUND_FIXTURES.map((fixture) => {
-          const isActive = fixture.id === activeFixture?.id;
+          const isActive = !isAudioFixture && fixture.id === activeFixture?.id;
           return (
             <button
               key={fixture.id}
@@ -113,6 +116,20 @@ export function PlaygroundView({ playAudio, stopAudio }: PlaygroundViewProps) {
             </button>
           );
         })}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={isAudioFixture}
+          data-testid="playground-tab-audio-engine"
+          onClick={() => handleSelectFixture('audio-engine')}
+          style={{
+            ...secondaryButtonStyle(isAudioFixture),
+            fontSize: '0.8125rem',
+            padding: '8px 10px',
+          }}
+        >
+          audio engine
+        </button>
       </div>
 
       <div
@@ -151,7 +168,22 @@ export function PlaygroundView({ playAudio, stopAudio }: PlaygroundViewProps) {
         </pre>
       </div>
 
-      {activeFixture ? (
+      {isAudioFixture ? (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 1,
+            padding: '12px',
+            borderRadius: '14px',
+            backgroundColor: COLORS.bg,
+            border: `1px solid ${COLORS.borderSubtle}`,
+            boxSizing: 'border-box',
+          }}
+        >
+          <AudioEngineFixture key={`audio-engine-${resetCount}`} />
+        </div>
+      ) : activeFixture ? (
         <div
           style={{
             display: 'flex',

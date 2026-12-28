@@ -1,5 +1,5 @@
 import type { DrumPattern } from '../contract/index.ts';
-import { getVelocityVisualMeta, parsePatternTracks } from './patternModel.ts';
+import { TRACK_SHORT_LABELS, getVelocityVisualMeta, parsePatternTracks } from './patternModel.ts';
 import { COLORS } from './theme.ts';
 
 export interface PatternPreviewProps {
@@ -86,7 +86,7 @@ export function PatternPreview({ pattern }: PatternPreviewProps) {
               whiteSpace: 'nowrap',
             }}
           >
-            {row.track}
+            {TRACK_SHORT_LABELS[row.track]}
           </span>
           <div
             style={{

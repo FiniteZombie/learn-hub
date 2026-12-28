@@ -1,6 +1,16 @@
 import { z } from 'zod';
 
 export const STEP_COUNT = 16;
+export const MAX_ACTIVE_TRACKS = 4;
+export const DRUM_TRACK_NAMES = [
+  'kick',
+  'snare',
+  'hat',
+  'clap',
+  'open_hat',
+  'rim',
+  'tom',
+] as const;
 
 export const DrumVelocityCharSchema = z
   .enum(['X', 'x', 'g', '.'])
@@ -40,8 +50,10 @@ export const StepPatternSchema = z
   );
 
 export const DrumTrackNameSchema = z
-  .enum(['kick', 'snare', 'hat', 'clap'])
-  .describe('Synthesized 808 drum voice track name.');
+  .enum(DRUM_TRACK_NAMES)
+  .describe(
+    'Pure-synth drum voice name (v1 ceiling: 7 voices total). Individual patterns cap active tracks at <= 4.',
+  );
 
 export type DrumTrackName = z.infer<typeof DrumTrackNameSchema>;
 
@@ -50,23 +62,41 @@ export const DrumKitSchema = z
   .describe('Synthesized drum kit preset. v1 supports 808 only.');
 
 export const DrumPatternSchema = z
-  .object({
+  .strictObject({
     kick: StepPatternSchema.optional().describe('Kick drum 16-step pattern.'),
     snare: StepPatternSchema.optional().describe('Snare drum 16-step pattern.'),
-    hat: StepPatternSchema.optional().describe('Hi-hat 16-step pattern.'),
-    clap: StepPatternSchema.optional().describe('Clap 16-step pattern.'),
+    hat: StepPatternSchema.optional().describe('Closed hi-hat 16-step pattern (chokes open_hat).'),
+    clap: StepPatternSchema.optional().describe('Stacked noise clap 16-step pattern.'),
+    open_hat: StepPatternSchema.optional().describe('Open hi-hat 16-step pattern (choked by hat).'),
+    rim: StepPatternSchema.optional().describe('Woody rim/clave click 16-step pattern.'),
+    tom: StepPatternSchema.optional().describe('Mid-low turnaround tom 16-step pattern.'),
   })
   .refine(
     (p) => Object.values(p).some((track) => track !== undefined),
     'Drum pattern must define at least one track.',
   )
-  .describe('One-bar 16-step drum pattern keyed by track name.');
+  .refine(
+    (p) => Object.values(p).filter((track) => track !== undefined).length <= MAX_ACTIVE_TRACKS,
+    'Drum pattern may define at most 4 active tracks per step.',
+  )
+  .describe(
+    'One-bar 16-step drum pattern keyed by track name (1 to 4 active tracks; unknown voice keys rejected).',
+  );
 
 export type DrumPattern = z.infer<typeof DrumPatternSchema>;
 
 export const PatternAudioSpecSchema = z
   .object({
     tracks: DrumPatternSchema,
+    bar2Tracks: DrumPatternSchema.optional().describe(
+      'Optional second 16-step bar for 2-bar call-and-response listening clips (audio_ab_compare, multiple_choice, markdown_callout).',
+    ),
+    resolveDownbeat: z
+      .boolean()
+      .default(true)
+      .describe(
+        'When playing a one-shot 2-bar clip (bar2Tracks set), sound bar 1 step 0 at step 32 so turnarounds resolve cleanly.',
+      ),
     bpm: z
       .number()
       .min(40)
@@ -88,9 +118,10 @@ export const PatternAudioSpecSchema = z
       .describe('Number of bars to loop when played (1-4).'),
     kit: DrumKitSchema.default('808'),
   })
-  .describe('Self-contained synthesized drum playback specification.');
+  .describe('Self-contained synthesized 1-bar or 2-bar drum playback specification.');
 
 export type PatternAudioSpec = z.infer<typeof PatternAudioSpecSchema>;
+export type PatternAudioSpecInput = z.input<typeof PatternAudioSpecSchema>;
 
 const NumberRangeSchema = z
   .tuple([z.number(), z.number()])

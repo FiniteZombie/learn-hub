@@ -497,3 +497,21 @@ button {
 .hidden-file-input {
   display: none;
 }
+
+.audio-phrase-root.is-bar1 .audio-bar1-pill,
+.audio-phrase-root.is-bar2 .audio-bar2-pill {
+  border-color: var(--good);
+  background-color: var(--good-bg);
+  color: var(--good);
+}
+
+.audio-step-indicator.is-playhead {
+  background-color: var(--good);
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.audio-grid-cell.is-playhead {
+  box-shadow: 0 0 0 2px var(--text);
+  border-color: var(--text) !important;
+}
