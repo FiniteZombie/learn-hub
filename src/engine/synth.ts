@@ -19,17 +19,12 @@ const START_EPSILON_SEC = 0.03;
 const TRACK_ORDER: readonly DrumTrackName[] = ['kick', 'snare', 'hat', 'clap'];
 
 interface AudioWindow extends Window {
+  AudioContext?: typeof AudioContext;
   webkitAudioContext?: typeof AudioContext;
 }
 
 interface WakeLockSentinelLike {
   release: () => Promise<void>;
-}
-
-interface NavigatorWithWakeLock extends Navigator {
-  wakeLock?: {
-    request: (type: 'screen') => Promise<WakeLockSentinelLike>;
-  };
 }
 
 let audioCtx: AudioContext | null = null;
@@ -106,15 +101,11 @@ function releaseWakeLock(): void {
 }
 
 async function acquireWakeLock(): Promise<void> {
-  if (typeof navigator === 'undefined') {
-    return;
-  }
-  const nav = navigator as NavigatorWithWakeLock;
-  if (!nav.wakeLock || wakeLock) {
+  if (typeof navigator === 'undefined' || !('wakeLock' in navigator) || wakeLock) {
     return;
   }
   try {
-    wakeLock = await nav.wakeLock.request('screen');
+    wakeLock = await navigator.wakeLock.request('screen');
   } catch {
     // Non-critical: playback works without Wake Lock in headless or battery-saver modes.
   }
