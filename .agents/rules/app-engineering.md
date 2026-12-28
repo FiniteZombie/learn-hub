@@ -36,7 +36,7 @@ Applies to `src/app/`, `src/blocks/`, `src/audio/`, `src/engine/`, `src/db/`, `s
 - Use IndexedDB via `idb` for progress, feedback outbox, and settings; call `navigator.storage.persist()` on first launch.
 - Configure `vite-plugin-pwa` with `registerType: 'prompt'` so updates never reload an active lesson.
 - Keep all gamification tuning constants in one config file under `src/engine/`.
-- Feedback uploads go to the `feedback` branch (`inbox/<date>-<id>/feedback.json` + images) via the GitHub Contents API with the owner's fine-grained PAT. Crop Android status bars by default.
+- Feedback uploads go to the `feedback` branch (`inbox/<date>-<id>/feedback.json` + images) via the GitHub Contents API with the owner's fine-grained PAT. Leave the "crop status bar" toggle off by default (configurable in settings).
 - Track sent -> shipped status by matching `feedbackIds` against compiled `whats-new.json`.
 
 ## dependencies

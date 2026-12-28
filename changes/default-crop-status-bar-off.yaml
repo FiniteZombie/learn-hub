@@ -1,0 +1,6 @@
+date: "2026-12-28"
+timestamp: "2026-12-28T21:22:12Z"
+summary: default the feedback "crop status bar" toggle to off for fresh settings (devices with previously saved settings can toggle it off once in settings).
+feedbackIds:
+  - fb-my7r1njv-k2ddzs
+placeholders: []

@@ -92,8 +92,8 @@ export const SettingsSchema = z
     dailyGoalXp: z.number().int().min(5).max(500).default(30),
     cropStatusBarDefault: z
       .boolean()
-      .default(true)
-      .describe('Default-on toggle that crops Android notification previews from shared screenshots.'),
+      .default(false)
+      .describe('Default-off toggle that crops Android notification previews from shared screenshots when enabled.'),
     lastExportedAt: IsoTimestampSchema.optional(),
     backupNudgeDismissedAt: IsoTimestampSchema.optional().describe(
       'Timestamp when the weekly home-screen progress backup nudge was last dismissed.',

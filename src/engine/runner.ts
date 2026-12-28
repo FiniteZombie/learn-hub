@@ -89,7 +89,7 @@ export function createDefaultSettings(): Settings {
     githubOwner: 'FiniteZombie',
     githubRepo: 'learn-hub',
     dailyGoalXp: DEFAULT_DAILY_GOAL_XP,
-    cropStatusBarDefault: true,
+    cropStatusBarDefault: false,
   });
 }
 

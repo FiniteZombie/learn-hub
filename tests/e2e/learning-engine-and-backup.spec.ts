@@ -257,7 +257,7 @@ test.describe('learning engine reviews, hearts, wrong-answer refund, and json ba
       githubOwner: 'FiniteZombie',
       githubRepo: 'learn-hub',
       dailyGoalXp: 30,
-      cropStatusBarDefault: true,
+      cropStatusBarDefault: false,
       lastExportedAt: nineDaysAgoIso,
     });
 
@@ -274,7 +274,7 @@ test.describe('learning engine reviews, hearts, wrong-answer refund, and json ba
       githubOwner: 'FiniteZombie',
       githubRepo: 'learn-hub',
       dailyGoalXp: 30,
-      cropStatusBarDefault: true,
+      cropStatusBarDefault: false,
       lastExportedAt: nineDaysAgoIso,
     });
 
@@ -337,5 +337,53 @@ test.describe('learning engine reviews, hearts, wrong-answer refund, and json ba
     await page.getByTestId('nav-home').click();
     await expect(page.getByTestId('home-screen')).toContainText('45');
     await expect(page.getByTestId('home-daily-goal')).toContainText('15/30');
+  });
+
+  test('defaults crop status bar toggle off in feedback sheet and honors saved settings', async ({
+    page,
+  }) => {
+    await page.goto('/#/lesson/placeholder-loop', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('lesson-screen')).toBeVisible();
+    await page.getByTestId('feedback-flag-button').click();
+    await expect(page.getByTestId('crop-status-bar-toggle')).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+    await page.getByTestId('feedback-close-button').click();
+
+    await page.goto('/#/settings', { waitUntil: 'domcontentloaded' });
+    const settingsToggle = page.getByTestId('settings-crop-toggle');
+    await expect(settingsToggle).toHaveAttribute('aria-checked', 'false');
+    await settingsToggle.click();
+    await expect(settingsToggle).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('settings-save-button').click();
+    await expect(page.getByTestId('settings-screen')).toContainText('✓ saved');
+
+    // Reload verifies saved true preference persists and is not overwritten on boot.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('settings-crop-toggle')).toHaveAttribute('aria-checked', 'true');
+
+    await page.goto('/#/lesson/placeholder-loop', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('feedback-flag-button').click();
+    await expect(page.getByTestId('crop-status-bar-toggle')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await page.getByTestId('feedback-close-button').click();
+
+    await page.goto('/#/settings', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('settings-crop-toggle').click();
+    await expect(page.getByTestId('settings-crop-toggle')).toHaveAttribute('aria-checked', 'false');
+    await page.getByTestId('settings-save-button').click();
+    await expect(page.getByTestId('settings-screen')).toContainText('✓ saved');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('settings-crop-toggle')).toHaveAttribute('aria-checked', 'false');
+    await page.goto('/#/lesson/placeholder-loop', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('feedback-flag-button').click();
+    await expect(page.getByTestId('crop-status-bar-toggle')).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
   });
 });

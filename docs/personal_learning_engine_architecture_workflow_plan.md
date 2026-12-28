@@ -189,7 +189,7 @@ The form splits submissions into two kinds (`kind: "bug" | "feature"`, defaultin
 - **Bug / issue:** `confusing`, `boring`, `too_easy`, `too_hard`, `answer_seems_wrong`, `sounds_bad`.
 - **Feature / idea:** `new_feature`, `ux_improvement`, `course_idea`, `sandbox_tool`.
 
-Each item auto-attaches `kind`, `source` (`flag_button` | `share_target` | `settings`), app version, route, last lesson/step ID, per-item attempt counts, viewport size, DPR and safe-area insets. A **"crop status bar" toggle, on by default,** keeps notification previews out of the public repo.
+Each item auto-attaches `kind`, `source` (`flag_button` | `share_target` | `settings`), app version, route, last lesson/step ID, per-item attempt counts, viewport size, DPR and safe-area insets. A **"crop status bar" toggle, off by default,** keeps notification previews out of the public repo when enabled.
 
 ### Feedback transport
 - **Offline outbox:** items queue in IndexedDB and upload when online.

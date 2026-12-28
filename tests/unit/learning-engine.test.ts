@@ -902,6 +902,7 @@ describe('runner helpers, ledger retirement, daily goal, and export nudge', () =
     );
 
     const settings = createDefaultSettings();
+    assert.equal(settings.cropStatusBarDefault, false);
     let progress = createInitialProgress('2026-12-01');
     const now = new Date('2026-12-15T12:00:00.000Z');
 
