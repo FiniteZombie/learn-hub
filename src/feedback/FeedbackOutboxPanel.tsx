@@ -1,6 +1,7 @@
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FeedbackOutboxEntry } from '../contract/index.ts';
+import { AntigravityJobSheet } from './AntigravityJobSheet.tsx';
 import {
   FEEDBACK_TAG_LABELS,
   OUTBOX_UPDATED_EVENT,
@@ -8,7 +9,7 @@ import {
 } from './helpers.ts';
 import { COLORS, preventContextMenu, touchButtonBase } from './styles.ts';
 import type { DisplayFeedbackStatus, FeedbackOutboxPanelProps } from './types.ts';
-import { flushFeedbackOutbox } from './upload.ts';
+import { flushFeedbackOutbox, syncFeedbackTriageStatus } from './upload.ts';
 
 function statusBadgeVisual(status: DisplayFeedbackStatus): {
   icon: string;
@@ -28,6 +29,26 @@ function statusBadgeVisual(status: DisplayFeedbackStatus): {
       background: COLORS.goodStrongBg,
       border: COLORS.good,
       borderStyle: 'solid',
+    };
+  }
+  if (status.state === 'triaged') {
+    return {
+      icon: '◆',
+      label: 'triaged',
+      color: COLORS.good,
+      background: COLORS.goodBg,
+      border: COLORS.good,
+      borderStyle: 'solid',
+    };
+  }
+  if (status.state === 'awaiting_triage') {
+    return {
+      icon: '○',
+      label: 'sent · awaiting triage',
+      color: COLORS.warn,
+      background: COLORS.warnBg,
+      border: COLORS.warn,
+      borderStyle: 'dashed',
     };
   }
   if (status.state === 'sent') {
@@ -80,15 +101,26 @@ export function FeedbackOutboxPanel({
 }: FeedbackOutboxPanelProps): React.JSX.Element {
   const [entries, setEntries] = useState<FeedbackOutboxEntry[]>([]);
   const [syncing, setSyncing] = useState(false);
+  const [jobSheetOpen, setJobSheetOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    const loadEntries = (): void => {
+    const loadEntries = (checkTriage: boolean): void => {
       void store
         .listOutbox()
         .then((loaded) => {
-          if (!cancelled) {
-            setEntries(sortNewestFirst(loaded));
+          if (cancelled) return;
+          setEntries(sortNewestFirst(loaded));
+          if (checkTriage) {
+            void syncFeedbackTriageStatus(store)
+              .then((result) => {
+                if (!cancelled && result.checked) {
+                  setEntries(sortNewestFirst(result.entries));
+                }
+              })
+              .catch(() => {
+                // Keep local outbox view intact when offline or rate-limited.
+              });
           }
         })
         .catch(() => {
@@ -98,24 +130,84 @@ export function FeedbackOutboxPanel({
         });
     };
 
-    loadEntries();
+    const handleUpdated = (): void => {
+      loadEntries(false);
+    };
+
+    loadEntries(true);
     if (typeof window !== 'undefined') {
-      window.addEventListener(OUTBOX_UPDATED_EVENT, loadEntries);
+      window.addEventListener(OUTBOX_UPDATED_EVENT, handleUpdated);
     }
     return () => {
       cancelled = true;
       if (typeof window !== 'undefined') {
-        window.removeEventListener(OUTBOX_UPDATED_EVENT, loadEntries);
+        window.removeEventListener(OUTBOX_UPDATED_EVENT, handleUpdated);
       }
     };
   }, [store]);
+
+  const triageSummary = useMemo(() => {
+    if (entries.length === 0) return null;
+    let awaitingCount = 0;
+    let triagedCount = 0;
+    let shippedCount = 0;
+    let queuedCount = 0;
+    let uncheckedSentCount = 0;
+
+    for (const entry of entries) {
+      const display = resolveDisplayFeedbackStatus(entry, whatsNew);
+      if (display.state === 'awaiting_triage') {
+        awaitingCount += 1;
+      } else if (display.state === 'triaged') {
+        triagedCount += 1;
+      } else if (display.state === 'shipped') {
+        shippedCount += 1;
+      } else if (display.state === 'queued' || display.state === 'failed') {
+        queuedCount += 1;
+      } else if (display.state === 'sent') {
+        uncheckedSentCount += 1;
+      }
+    }
+
+    const parts: string[] = [];
+    if (awaitingCount > 0) parts.push(`${awaitingCount} awaiting triage`);
+    if (triagedCount > 0) parts.push(`${triagedCount} triaged`);
+    if (queuedCount > 0) parts.push(`${queuedCount} queued offline`);
+
+    if (parts.length > 0) {
+      const hasPending = awaitingCount > 0 || queuedCount > 0;
+      return {
+        text: parts.join(' · '),
+        icon: hasPending ? (awaitingCount > 0 ? '○' : '!') : '◆',
+        tone: hasPending ? 'warn' : 'good',
+      } as const;
+    }
+
+    if (uncheckedSentCount === 0 && shippedCount > 0) {
+      return {
+        text: 'all sent items triaged',
+        icon: '✓',
+        tone: 'good',
+      } as const;
+    }
+
+    return {
+      text: `${uncheckedSentCount} sent · sync to check triage`,
+      icon: '✓',
+      tone: 'neutral',
+    } as const;
+  }, [entries, whatsNew]);
 
   const handleSync = async (): Promise<void> => {
     if (syncing) return;
     setSyncing(true);
     try {
-      const updated = await flushFeedbackOutbox(store);
-      setEntries(sortNewestFirst(updated));
+      const flushed = await flushFeedbackOutbox(store);
+      setEntries(sortNewestFirst(flushed));
+      const triageResult = await syncFeedbackTriageStatus(store);
+      if (triageResult.checked) {
+        setEntries(sortNewestFirst(triageResult.entries));
+      }
     } finally {
       setSyncing(false);
     }
@@ -139,7 +231,7 @@ export function FeedbackOutboxPanel({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '12px',
+          gap: '10px',
           flexWrap: 'wrap',
         }}
       >
@@ -154,29 +246,94 @@ export function FeedbackOutboxPanel({
         >
           feedback outbox ({entries.length})
         </h3>
-        {' '}
-        <button
-          type="button"
-          data-testid="feedback-sync-button"
-          disabled={syncing}
-          onClick={() => void handleSync()}
-          onContextMenu={preventContextMenu}
+        <div
           style={{
-            ...touchButtonBase,
-            padding: '0 14px',
-            borderRadius: '10px',
-            border: `1.5px solid ${COLORS.good}`,
-            background: COLORS.goodBg,
-            color: COLORS.text,
-            fontSize: '14px',
-            fontWeight: 600,
-            textTransform: 'lowercase',
-            opacity: syncing ? 0.75 : 1,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            flexWrap: 'wrap',
           }}
         >
-          {syncing ? 'syncing…' : 'sync feedback'}
-        </button>
+          <button
+            type="button"
+            data-testid="feedback-sync-button"
+            disabled={syncing}
+            onClick={() => void handleSync()}
+            onContextMenu={preventContextMenu}
+            style={{
+              ...touchButtonBase,
+              padding: '0 14px',
+              borderRadius: '10px',
+              border: `1.5px solid ${COLORS.good}`,
+              background: COLORS.goodBg,
+              color: COLORS.text,
+              fontSize: '14px',
+              fontWeight: 600,
+              textTransform: 'lowercase',
+              opacity: syncing ? 0.75 : 1,
+            }}
+          >
+            {syncing ? 'syncing…' : 'sync feedback'}
+          </button>
+          <button
+            type="button"
+            data-testid="feedback-run-job-button"
+            onClick={() => setJobSheetOpen(true)}
+            onContextMenu={preventContextMenu}
+            style={{
+              ...touchButtonBase,
+              padding: '0 14px',
+              borderRadius: '10px',
+              border: `2px solid ${COLORS.good}`,
+              background: COLORS.goodStrongBg,
+              color: COLORS.text,
+              fontSize: '14px',
+              fontWeight: 700,
+              textTransform: 'lowercase',
+            }}
+          >
+            run antigravity job
+          </button>
+        </div>
       </div>
+
+      {triageSummary ? (
+        <div
+          data-testid="feedback-triage-summary"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '8px 12px',
+            borderRadius: '10px',
+            border:
+              triageSummary.tone === 'warn'
+                ? `1.5px dashed ${COLORS.warn}`
+                : triageSummary.tone === 'good'
+                  ? `1.5px solid ${COLORS.good}`
+                  : `1px solid ${COLORS.border}`,
+            background:
+              triageSummary.tone === 'warn'
+                ? COLORS.warnBg
+                : triageSummary.tone === 'good'
+                  ? COLORS.goodBg
+                  : COLORS.surface,
+            color:
+              triageSummary.tone === 'warn'
+                ? COLORS.warn
+                : triageSummary.tone === 'good'
+                  ? COLORS.good
+                  : COLORS.textMuted,
+            fontSize: '13px',
+            fontWeight: 600,
+            textTransform: 'lowercase',
+            wordBreak: 'break-word',
+          }}
+        >
+          <span aria-hidden="true">{triageSummary.icon}</span>
+          <span>{triageSummary.text}</span>
+        </div>
+      ) : null}
 
       {entries.length === 0 ? (
         <p
@@ -319,6 +476,15 @@ export function FeedbackOutboxPanel({
           })}
         </ul>
       )}
+
+      <AntigravityJobSheet
+        open={jobSheetOpen}
+        onClose={() => setJobSheetOpen(false)}
+        entries={entries}
+        whatsNew={whatsNew}
+        store={store}
+        onOutboxSynced={(updated) => setEntries(sortNewestFirst(updated))}
+      />
     </section>
   );
 }

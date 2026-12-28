@@ -1,0 +1,6 @@
+date: "2026-12-28"
+timestamp: "2026-12-28T23:05:00Z"
+summary: add in-app feedback triage status badges (awaiting triage vs triaged) and a run antigravity job prompt launcher sheet.
+feedbackIds: []
+placeholders:
+  - "antigravity job prompt templates and sheet copy"

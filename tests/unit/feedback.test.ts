@@ -8,10 +8,17 @@ import {
   FeedbackPayloadSchema,
   FeedbackSourceSchema,
   FeedbackTagSchema,
+  FeedbackTriageStatusSchema,
   SettingsSchema,
   type FeedbackOutboxEntry,
   type Settings,
 } from '../../src/contract/index.ts';
+import {
+  ANTIGRAVITY_JOB_MODES,
+  ANTIGRAVITY_JOB_MODE_META,
+  buildAntigravityDeepLink,
+  buildAntigravityJobPrompt,
+} from '../../src/feedback/antigravityJob.ts';
 import {
   BUG_FEEDBACK_TAG_ORDER,
   FEATURE_FEEDBACK_TAG_ORDER,
@@ -20,13 +27,17 @@ import {
   buildFeedbackFolder,
   computeStatusBarCropHeight,
   generateFeedbackId,
+  parseFeedbackBranchTriageMap,
   resolveDisplayFeedbackStatus,
   sanitizeAttachmentFilename,
   utf8ToBase64,
 } from '../../src/feedback/helpers.ts';
 import { processImageFile } from '../../src/feedback/diagnostics.ts';
 import { consumeSharedImages } from '../../src/feedback/shareTarget.ts';
-import { flushFeedbackOutbox } from '../../src/feedback/upload.ts';
+import {
+  flushFeedbackOutbox,
+  syncFeedbackTriageStatus,
+} from '../../src/feedback/upload.ts';
 import type { FeedbackStoreAdapter } from '../../src/feedback/types.ts';
 
 function decodeBase64Utf8(base64: string): string {
@@ -445,6 +456,300 @@ describe('resolveDisplayFeedbackStatus', () => {
       whatsNew,
     );
     assert.deepEqual(stillQueued, { state: 'queued' });
+  });
+
+  it('enforces precedence: shipped > triaged > awaiting_triage > sent > queued/failed', () => {
+    const whatsNew = CompiledWhatsNewSchema.parse({
+      schemaVersion: 1,
+      appVersion: '0.4.0',
+      entries: [
+        {
+          slug: 'shipped-fix',
+          date: '2026-12-28',
+          summary: 'fixed timing',
+          feedbackIds: ['fb-all'],
+          placeholders: [],
+          version: '0.4.0',
+        },
+      ],
+    });
+
+    const shippedOverridesTriaged = FeedbackOutboxEntrySchema.parse({
+      ...makeSampleEntry({ id: 'fb-all', status: 'sent', attachments: [] }),
+      triageStatus: 'triaged',
+      triageCheckedAt: '2026-12-28T10:00:00.000Z',
+    });
+    assert.deepEqual(resolveDisplayFeedbackStatus(shippedOverridesTriaged, whatsNew), {
+      state: 'shipped',
+      shippedInVersion: '0.4.0',
+    });
+
+    const triaged = FeedbackOutboxEntrySchema.parse({
+      ...makeSampleEntry({ id: 'fb-triaged', status: 'sent', attachments: [] }),
+      triageStatus: 'triaged',
+    });
+    assert.deepEqual(resolveDisplayFeedbackStatus(triaged, whatsNew), {
+      state: 'triaged',
+    });
+
+    const awaiting = FeedbackOutboxEntrySchema.parse({
+      ...makeSampleEntry({ id: 'fb-awaiting', status: 'sent', attachments: [] }),
+      triageStatus: 'awaiting_triage',
+    });
+    assert.deepEqual(resolveDisplayFeedbackStatus(awaiting, whatsNew), {
+      state: 'awaiting_triage',
+    });
+
+    const sentOnly = makeSampleEntry({ id: 'fb-sent', status: 'sent', attachments: [] });
+    assert.deepEqual(resolveDisplayFeedbackStatus(sentOnly, whatsNew), {
+      state: 'sent',
+    });
+
+    const queuedWithStaleTriage = FeedbackOutboxEntrySchema.parse({
+      ...makeSampleEntry({ id: 'fb-queued', status: 'queued', attachments: [] }),
+      triageStatus: 'awaiting_triage',
+    });
+    assert.deepEqual(resolveDisplayFeedbackStatus(queuedWithStaleTriage, whatsNew), {
+      state: 'queued',
+    });
+
+    const failedWithStaleTriage = FeedbackOutboxEntrySchema.parse({
+      ...makeSampleEntry({ id: 'fb-failed', status: 'failed', attachments: [] }),
+      triageStatus: 'triaged',
+    });
+    assert.deepEqual(resolveDisplayFeedbackStatus(failedWithStaleTriage, whatsNew), {
+      state: 'failed',
+    });
+  });
+});
+
+describe('FeedbackOutboxEntrySchema triage fields', () => {
+  it('supports optional triageStatus and triageCheckedAt while staying backwards compatible', () => {
+    assert.equal(FeedbackTriageStatusSchema.parse('awaiting_triage'), 'awaiting_triage');
+    assert.equal(FeedbackTriageStatusSchema.parse('triaged'), 'triaged');
+    assert.equal(FeedbackTriageStatusSchema.safeParse('shipped').success, false);
+
+    const legacy = makeSampleEntry({ id: 'fb-legacy', status: 'sent', attachments: [] });
+    assert.equal(legacy.triageStatus, undefined);
+    assert.equal(legacy.triageCheckedAt, undefined);
+
+    const withTriage = FeedbackOutboxEntrySchema.parse({
+      ...legacy,
+      triageStatus: 'triaged',
+      triageCheckedAt: '2026-12-28T12:34:56.000Z',
+    });
+    assert.equal(withTriage.triageStatus, 'triaged');
+    assert.equal(withTriage.triageCheckedAt, '2026-12-28T12:34:56.000Z');
+  });
+});
+
+describe('parseFeedbackBranchTriageMap', () => {
+  it('maps inbox/ to awaiting_triage and processed/ to triaged with processed winning', () => {
+    const map = parseFeedbackBranchTriageMap([
+      'README.md',
+      'inbox/',
+      'inbox/2026-12-28-fb-inbox-01/feedback.json',
+      'inbox/2026-12-28-fb-inbox-01/attachments/01-screen.png',
+      'inbox/2026-12-28-fb-both-01/feedback.json',
+      'processed/2026-12-28-fb-both-01/feedback.json',
+      'processed/2026-12-28-fb-done-01/01-shot.png',
+      'inbox/2026-12-28-fb-both-01/late-duplicate.png',
+      'processed/fb-nodate/feedback.json',
+      'other/2026-12-28-fb-ignore/feedback.json',
+    ]);
+
+    assert.equal(map.get('fb-inbox-01'), 'awaiting_triage');
+    assert.equal(map.get('2026-12-28-fb-inbox-01'), 'awaiting_triage');
+    assert.equal(map.get('fb-both-01'), 'triaged');
+    assert.equal(map.get('2026-12-28-fb-both-01'), 'triaged');
+    assert.equal(map.get('fb-done-01'), 'triaged');
+    assert.equal(map.get('2026-12-28-fb-done-01'), 'triaged');
+    assert.equal(map.get('fb-nodate'), 'triaged');
+    assert.equal(map.get('fb-ignore'), undefined);
+  });
+});
+
+describe('syncFeedbackTriageStatus', () => {
+  it('updates sent entries from the feedback branch recursive git tree', async () => {
+    const inboxEntry = makeSampleEntry({
+      id: 'fb-in-01',
+      status: 'sent',
+      attachments: [],
+    });
+    const processedEntry = makeSampleEntry({
+      id: 'fb-done-01',
+      status: 'sent',
+      attachments: [],
+    });
+    const unmatchedSent = FeedbackOutboxEntrySchema.parse({
+      ...makeSampleEntry({ id: 'fb-missing', status: 'sent', attachments: [] }),
+      triageStatus: 'awaiting_triage',
+    });
+    const queuedEntry = makeSampleEntry({
+      id: 'fb-queued-01',
+      status: 'queued',
+      attachments: [],
+    });
+
+    const { store, getOutbox } = createMemoryStore(
+      { githubPat: 'ghp_tree_ok', githubOwner: 'FiniteZombie', githubRepo: 'learn-hub' },
+      [inboxEntry, processedEntry, unmatchedSent, queuedEntry],
+    );
+
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const fakeFetch: typeof fetch = async (input, init) => {
+      calls.push({ url: String(input), init: init ?? {} });
+      return new Response(
+        JSON.stringify({
+          tree: [
+            { path: 'inbox/2026-12-28-fb-in-01/feedback.json' },
+            { path: 'processed/2026-12-28-fb-done-01/feedback.json' },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+
+    const result = await syncFeedbackTriageStatus(store, fakeFetch);
+    assert.equal(result.checked, true);
+    assert.equal(result.error, undefined);
+    assert.equal(calls.length, 1);
+    assert.equal(
+      calls[0]?.url,
+      'https://api.github.com/repos/FiniteZombie/learn-hub/git/trees/feedback?recursive=1',
+    );
+    assert.equal(calls[0]?.init.method, 'GET');
+    assert.equal(calls[0]?.init.cache, 'no-store');
+    const headers = calls[0]?.init.headers as Record<string, string>;
+    assert.equal(headers.Authorization, 'Bearer ghp_tree_ok');
+    assert.equal(headers.Accept, 'application/vnd.github+json');
+
+    const byId = new Map(getOutbox().map((item) => [item.id, item]));
+    assert.equal(byId.get('fb-in-01')?.triageStatus, 'awaiting_triage');
+    assert.ok(byId.get('fb-in-01')?.triageCheckedAt);
+    assert.equal(byId.get('fb-done-01')?.triageStatus, 'triaged');
+    assert.ok(byId.get('fb-done-01')?.triageCheckedAt);
+    assert.equal(byId.get('fb-missing')?.triageStatus, 'awaiting_triage');
+    assert.equal(byId.get('fb-queued-01')?.triageStatus, undefined);
+  });
+
+  it('preserves existing triageStatus on 401/500 responses and network errors', async () => {
+    const entry = FeedbackOutboxEntrySchema.parse({
+      ...makeSampleEntry({ id: 'fb-keep', status: 'sent', attachments: [] }),
+      triageStatus: 'awaiting_triage',
+      triageCheckedAt: '2026-12-28T05:00:00.000Z',
+    });
+
+    for (const status of [401, 500]) {
+      const { store, getOutbox } = createMemoryStore({ githubPat: 'ghp_test' }, [entry]);
+      const result = await syncFeedbackTriageStatus(
+        store,
+        async () => new Response('error', { status }),
+      );
+      assert.equal(result.checked, false);
+      assert.match(result.error ?? '', new RegExp(String(status)));
+      assert.equal(getOutbox()[0]?.triageStatus, 'awaiting_triage');
+      assert.equal(getOutbox()[0]?.triageCheckedAt, '2026-12-28T05:00:00.000Z');
+    }
+
+    const { store, getOutbox } = createMemoryStore({ githubPat: 'ghp_test' }, [entry]);
+    const result = await syncFeedbackTriageStatus(store, async () => {
+      throw new Error('network down');
+    });
+    assert.equal(result.checked, false);
+    assert.match(result.error ?? '', /network down/);
+    assert.equal(getOutbox()[0]?.triageStatus, 'awaiting_triage');
+  });
+
+  it('skips network calls when offline, PAT is missing, or no sent entries exist', async () => {
+    const sent = makeSampleEntry({ id: 'fb-sent-skip', status: 'sent', attachments: [] });
+    const queued = makeSampleEntry({ id: 'fb-q-skip', status: 'queued', attachments: [] });
+
+    let fetchCalls = 0;
+    const countingFetch: typeof fetch = async () => {
+      fetchCalls += 1;
+      return new Response('{}', { status: 200 });
+    };
+
+    const noPat = createMemoryStore({ githubPat: undefined }, [sent]);
+    const noPatResult = await syncFeedbackTriageStatus(noPat.store, countingFetch);
+    assert.equal(noPatResult.checked, false);
+    assert.equal(fetchCalls, 0);
+
+    const noSent = createMemoryStore({ githubPat: 'ghp_ok' }, [queued]);
+    const noSentResult = await syncFeedbackTriageStatus(noSent.store, countingFetch);
+    assert.equal(noSentResult.checked, false);
+    assert.equal(fetchCalls, 0);
+
+    const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { onLine: false },
+      configurable: true,
+    });
+    try {
+      const offline = createMemoryStore({ githubPat: 'ghp_ok' }, [sent]);
+      const offlineResult = await syncFeedbackTriageStatus(offline.store, countingFetch);
+      assert.equal(offlineResult.checked, false);
+      assert.equal(fetchCalls, 0);
+    } finally {
+      if (originalNavigator) {
+        Object.defineProperty(globalThis, 'navigator', originalNavigator);
+      } else {
+        delete (globalThis as { navigator?: Navigator }).navigator;
+      }
+    }
+  });
+});
+
+describe('antigravityJob prompt and deep link builders', () => {
+  it('exports lowercase mode metadata for both, triage, and dev', () => {
+    assert.deepEqual(ANTIGRAVITY_JOB_MODES, ['both', 'triage', 'dev']);
+    for (const mode of ANTIGRAVITY_JOB_MODES) {
+      const meta = ANTIGRAVITY_JOB_MODE_META[mode];
+      assert.equal(meta.label, meta.label.toLowerCase());
+      assert.equal(meta.shortDesc, meta.shortDesc.toLowerCase());
+      assert.equal(meta.recommendedSetup, meta.recommendedSetup.toLowerCase());
+    }
+  });
+
+  it('builds triage, dev, and both prompts with expected instructions and awaiting ids', () => {
+    const triage = buildAntigravityJobPrompt('triage', {
+      awaitingTriageIds: ['fb-1', 'fb-2'],
+    });
+    assert.equal(triage.startsWith('/swarm '), false);
+    assert.match(triage, /\.agents\/skills\/feedback-triage\/SKILL\.md/);
+    assert.match(triage, /roadmap\/plan\.yaml/);
+    assert.match(triage, /origin\/feedback/);
+    assert.match(triage, /processed\//);
+    assert.match(triage, /do not write app code/i);
+    assert.match(triage, /fb-1, fb-2/);
+
+    const dev = buildAntigravityJobPrompt('dev', { owner: 'alice', repo: 'beats' });
+    assert.equal(dev.startsWith('/swarm '), true);
+    assert.match(dev, /alice\/beats/);
+    assert.match(dev, /needs-you/);
+    assert.match(dev, /blocked/);
+    assert.match(dev, /plan-update/);
+    assert.match(dev, /changes\/<slug>\.yaml/);
+    assert.match(dev, /gh pr merge --auto --squash --delete-branch/);
+
+    const both = buildAntigravityJobPrompt('both', { awaitingTriageIds: ['fb-9'] });
+    assert.equal(both.startsWith('/swarm '), true);
+    assert.match(both, /\.agents\/skills\/feedback-triage\/SKILL\.md/);
+    assert.match(both, /processed\//);
+    assert.match(both, /FiniteZombie\/learn-hub/);
+    assert.match(both, /@verifier/);
+    assert.match(both, /fb-9/);
+  });
+
+  it('round-trips deep link prompt encoding via decodeURIComponent', () => {
+    const prompt = buildAntigravityJobPrompt('both', {
+      awaitingTriageIds: ['fb-abc-123'],
+    });
+    const url = buildAntigravityDeepLink(prompt);
+    assert.equal(url.startsWith('antigravity://open?prompt='), true);
+    const encoded = url.slice('antigravity://open?prompt='.length);
+    assert.equal(decodeURIComponent(encoded), prompt);
   });
 });
 
