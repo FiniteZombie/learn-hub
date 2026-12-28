@@ -93,6 +93,8 @@ export class AudioEngine {
   private readonly diagListeners = new Set<(diag: AudioDiagnostics) => void>();
 
   private ctx: AudioContextLike | null = null;
+  private oneShotGain: GainNodeLike | null = null;
+  private oneShotGainCtx: AudioContextLike | null = null;
   private activeSession: ActiveSession | null = null;
   private schedulerTimer: number | null = null;
   private stopTimer: number | null = null;
@@ -263,8 +265,11 @@ export class AudioEngine {
     }
     if (update.bar2Tracks !== undefined) {
       this.activeSession.bar2Tracks = update.bar2Tracks;
-      this.activeSession.phraseBars = 2;
-      this.phraseBars = 2;
+      if (this.activeSession.phraseBars !== 2) {
+        this.activeSession.phraseBars = 2;
+        this.phraseBars = 2;
+        this.emitDiagnostics();
+      }
     }
   }
 
@@ -275,6 +280,7 @@ export class AudioEngine {
     if (token === '.' || this.env.getVisibilityState() === 'hidden') {
       return false;
     }
+    const expectedRunId = this.runId;
     const ctx = this.getOrCreateContext();
     if (!ctx) {
       return false;
@@ -285,11 +291,15 @@ export class AudioEngine {
       this.emitDiagnostics();
       return false;
     }
-    if (this.env.getVisibilityState() === 'hidden' || ctx.state !== 'running') {
+    if (
+      expectedRunId !== this.runId ||
+      this.env.getVisibilityState() === 'hidden' ||
+      ctx.state !== 'running'
+    ) {
       this.emitDiagnostics();
       return false;
     }
-    const dest = this.activeSession?.runGain ?? ctx.destination;
+    const dest = this.activeSession?.runGain ?? this.getOrCreateOneShotGain(ctx);
     this.voices.triggerVoice(ctx, dest, track, token, ctx.currentTime + 0.01);
     this.emitDiagnostics();
     return true;
@@ -343,8 +353,8 @@ export class AudioEngine {
     }
 
     const loop = options.loop ?? true;
-    const hasBar2 = options.bar2Tracks !== undefined || options.phraseBars === 2;
-    const phraseBars: 1 | 2 = options.phraseBars ?? (hasBar2 ? 2 : 1);
+    const phraseBars: 1 | 2 = options.phraseBars ?? (options.bar2Tracks !== undefined ? 2 : 1);
+    const hasBar2 = phraseBars === 2;
     const resolveDownbeat = !loop && hasBar2 ? (options.resolveDownbeat ?? true) : false;
     const totalSteps = loop
       ? Number.POSITIVE_INFINITY
@@ -420,8 +430,15 @@ export class AudioEngine {
       }
       this.lastTickWallMs = wallNow;
 
-      // Guard against main-thread stalls: never fire a catch-up burst of past steps.
-      if (nextBaseStepTime < ctx.currentTime - 0.05) {
+      // Guard against main-thread stalls using actual swung step time so slow swung tempos never false-trigger
+      // and no step is ever scheduled in the past.
+      const nextScheduledTime = computeScheduledStepTime(
+        nextBaseStepTime,
+        globalStep,
+        session.bpm,
+        session.swing,
+      );
+      if (nextScheduledTime < ctx.currentTime) {
         nextBaseStepTime = ctx.currentTime + START_EPSILON_SEC;
         this.catchUpBurstsPrevented += 1;
       }
@@ -495,7 +512,7 @@ export class AudioEngine {
           this.env.clearInterval(this.schedulerTimer);
           this.schedulerTimer = null;
         }
-        const remainingMs = Math.max(50, (lastScheduledTime - ctx.currentTime + 0.38) * 1000);
+        const remainingMs = Math.max(50, (lastScheduledTime - ctx.currentTime + 0.45) * 1000);
         this.stopTimer = this.env.setTimeout(() => {
           if (runId === this.runId && this.activeSession === session) {
             this.stopInternal('ended');
@@ -543,12 +560,16 @@ export class AudioEngine {
     }
     this.lastTickWallMs = null;
 
+    const immediateDisconnect =
+      reason === 'visibility_hidden' || !this.ctx || this.ctx.state !== 'running';
+
     if (this.ctx) {
       const now = this.ctx.currentTime;
       this.voices.silenceActiveVoices(now);
+      this.silenceOneShotGain(immediateDisconnect);
       if (prevSession) {
         prevSession.runGain.gain.cancelScheduledValues(now);
-        if (this.ctx.state === 'running') {
+        if (!immediateDisconnect) {
           prevSession.runGain.gain.setTargetAtTime(0.0001, now, 0.003);
           const gainToDisconnect = prevSession.runGain;
           this.env.setTimeout(() => {
@@ -560,11 +581,22 @@ export class AudioEngine {
           }, 30);
         } else {
           prevSession.runGain.gain.setValueAtTime(0.0001, now);
-          prevSession.runGain.disconnect?.();
+          try {
+            prevSession.runGain.disconnect?.();
+          } catch {
+            // Ignore already-disconnected gain nodes.
+          }
         }
       }
-    } else if (prevSession) {
-      prevSession.runGain.disconnect?.();
+    } else {
+      this.silenceOneShotGain(true);
+      if (prevSession) {
+        try {
+          prevSession.runGain.disconnect?.();
+        } catch {
+          // Ignore already-disconnected gain nodes.
+        }
+      }
     }
 
     this.playhead.stop();
@@ -576,10 +608,66 @@ export class AudioEngine {
     this.emitDiagnostics();
   }
 
+  private getOrCreateOneShotGain(ctx: AudioContextLike): GainNodeLike {
+    if (this.oneShotGain && this.oneShotGainCtx === ctx) {
+      return this.oneShotGain;
+    }
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(1, ctx.currentTime);
+    gain.connect(ctx.destination);
+    this.oneShotGain = gain;
+    this.oneShotGainCtx = ctx;
+    return gain;
+  }
+
+  private silenceOneShotGain(immediateDisconnect: boolean): void {
+    const gain = this.oneShotGain;
+    const ctx = this.oneShotGainCtx;
+    this.oneShotGain = null;
+    this.oneShotGainCtx = null;
+    if (!gain) {
+      return;
+    }
+    if (ctx && !immediateDisconnect && ctx.state === 'running') {
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0.0001, now, 0.003);
+      this.env.setTimeout(() => {
+        try {
+          gain.disconnect?.();
+        } catch {
+          // Ignore already-disconnected gain nodes.
+        }
+      }, 30);
+      return;
+    }
+    if (ctx) {
+      gain.gain.cancelScheduledValues(ctx.currentTime);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    }
+    try {
+      gain.disconnect?.();
+    } catch {
+      // Ignore already-disconnected gain nodes.
+    }
+  }
+
   private getOrCreateContext(): AudioContextLike | null {
     this.ensureVisibilityListener();
     if (!this.ctx || this.ctx.state === 'closed') {
-      const created = this.env.createAudioContext();
+      if (this.ctx && this.boundContextStateHandler && this.ctx.removeEventListener) {
+        this.ctx.removeEventListener('statechange', this.boundContextStateHandler);
+      }
+      this.boundContextStateHandler = null;
+      this.oneShotGain = null;
+      this.oneShotGainCtx = null;
+
+      let created: AudioContextLike | null = null;
+      try {
+        created = this.env.createAudioContext();
+      } catch {
+        return null;
+      }
       if (!created) {
         return null;
       }
@@ -612,8 +700,17 @@ export class AudioEngine {
         if (this.activeSession !== null) {
           this.visibilityStops += 1;
           this.stopInternal('visibility_hidden');
+        } else {
+          // Invalidate any in-flight start()/triggerOneShotVoice() awaiting resume() and silence ringing audition voices.
+          this.runId += 1;
+          if (this.ctx) {
+            this.voices.silenceActiveVoices(this.ctx.currentTime);
+          }
+          this.silenceOneShotGain(true);
+          this.releaseWakeLock();
+          this.emitDiagnostics();
         }
-        if (this.ctx && this.ctx.state === 'running') {
+        if (this.ctx && this.ctx.state !== 'closed' && this.ctx.state !== 'suspended') {
           void this.ctx.suspend().then(
             () => this.emitDiagnostics(),
             () => this.emitDiagnostics(),
