@@ -1,0 +1,36 @@
+{
+  "id": "fb-my7mqkhk-961aur",
+  "createdAt": "2026-12-28T18:47:43.928Z",
+  "source": "share_target",
+  "tags": [],
+  "note": "The \"what's new\" page seems to be sorted in an odd way. At least one entry has the wrong date (the one updating the header placeholder). I'd like time in addition to date, and i want to make sure it's sorted such that the actual latest changes are are the top.",
+  "attachments": [
+    {
+      "filename": "01-screenshot_20261228-104420.png",
+      "mimeType": "image/png",
+      "croppedStatusBar": false
+    }
+  ],
+  "diagnostics": {
+    "appVersion": "0.1.10",
+    "route": "#/feedback-share",
+    "itemAttempts": {
+      "placeholder-step-intro": 0,
+      "placeholder-step-ab": 1,
+      "placeholder-step-mc": 1
+    },
+    "viewport": {
+      "width": 411,
+      "height": 816
+    },
+    "dpr": 2.625,
+    "safeAreaInsets": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "standalone": true
+  }
+}
