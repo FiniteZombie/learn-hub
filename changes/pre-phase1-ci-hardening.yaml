@@ -1,0 +1,4 @@
+date: "2026-12-27"
+summary: auto-advance app version per changes entry, support draft course folders and --check-file in the curriculum compiler, align playwright to 411x816 with tests/e2e/, decouple smoke tests from placeholder-loop, and gate deploys on playwright.
+feedbackIds: []
+placeholders: []

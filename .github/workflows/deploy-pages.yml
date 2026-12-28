@@ -38,6 +38,12 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run smoke and e2e tests
+        run: npx playwright test
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

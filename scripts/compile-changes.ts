@@ -100,6 +100,17 @@ export function compileChanges(options: {
   return { ok: true, whatsNew: parsedBundle.data };
 }
 
+export function deriveAppVersion(baseVersion: string, entryCount: number): string {
+  const match = /^(\d+)\.(\d+)/.exec(baseVersion.trim());
+  if (!match) {
+    throw new Error(`Invalid base version "${baseVersion}" (expected major.minor prefix).`);
+  }
+  if (!Number.isInteger(entryCount) || entryCount < 0) {
+    throw new Error(`Invalid change entry count "${entryCount}" (expected non-negative integer).`);
+  }
+  return `${match[1]}.${match[2]}.${entryCount}`;
+}
+
 function main(): void {
   const rootDir = process.cwd();
   const pkg = JSON.parse(readFileSync(path.join(rootDir, 'package.json'), 'utf8')) as {
@@ -107,9 +118,24 @@ function main(): void {
   };
   const changesDir = path.join(rootDir, 'changes');
   const outputPath = path.join(rootDir, 'src', 'generated', 'whats-new.json');
-  const result = compileChanges({
+
+  const initial = compileChanges({
     changesDir,
     appVersion: pkg.version,
+  });
+
+  if (!initial.ok) {
+    console.error(`Changes compile failed (${initial.errors.length} error(s)):`);
+    for (const error of initial.errors) {
+      console.error(`  - ${error}`);
+    }
+    process.exit(1);
+  }
+
+  const appVersion = deriveAppVersion(pkg.version, initial.whatsNew.entries.length);
+  const result = compileChanges({
+    changesDir,
+    appVersion,
     outputPath,
   });
 
@@ -122,7 +148,7 @@ function main(): void {
   }
 
   console.log(
-    `Compiled ${result.whatsNew.entries.length} change entry/entries -> ${path.relative(rootDir, outputPath)}.`,
+    `Compiled ${result.whatsNew.entries.length} change entry/entries (v${result.whatsNew.appVersion}) -> ${path.relative(rootDir, outputPath)}.`,
   );
 }
 

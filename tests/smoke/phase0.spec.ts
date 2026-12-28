@@ -1,6 +1,131 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-const MIN_TOUCH_TARGET_PX = 47.5; // allows DPR 3.125 fractional rounding of 48 CSS px
+const MIN_TOUCH_TARGET_PX = 47.5; // allows high-DPR fractional rounding of 48 CSS px
+
+interface CompiledSmokeStep {
+  id: string;
+  blockType: string;
+  props: {
+    correctChoice?: 'A' | 'B';
+    correctOptionId?: string;
+    options?: Array<{ id: string }>;
+  };
+}
+
+interface CompiledSmokeLesson {
+  id: string;
+  steps: CompiledSmokeStep[];
+}
+
+interface CompiledSmokeCourse {
+  id: string;
+  units: Array<{ lessonIds: string[] }>;
+  lessons: Record<string, CompiledSmokeLesson>;
+}
+
+interface CompiledSmokeBundle {
+  courses: CompiledSmokeCourse[];
+}
+
+let cachedBundle: CompiledSmokeBundle | undefined;
+
+// Load lazily inside tests so Playwright's webServer build has already emitted course.json.
+function loadCompiledBundle(): CompiledSmokeBundle {
+  if (!cachedBundle) {
+    const bundlePath = path.resolve(process.cwd(), 'src', 'generated', 'course.json');
+    cachedBundle = JSON.parse(readFileSync(bundlePath, 'utf8')) as CompiledSmokeBundle;
+  }
+  return cachedBundle;
+}
+
+function getFirstLesson(bundle: CompiledSmokeBundle): CompiledSmokeLesson {
+  for (const course of bundle.courses) {
+    const orderedId = course.units[0]?.lessonIds[0];
+    if (orderedId && course.lessons[orderedId]) {
+      return course.lessons[orderedId]!;
+    }
+    const fallback = Object.values(course.lessons)[0];
+    if (fallback) {
+      return fallback;
+    }
+  }
+  throw new Error('No compiled lessons found in src/generated/course.json.');
+}
+
+function findLessonById(
+  bundle: CompiledSmokeBundle,
+  lessonId: string,
+): CompiledSmokeLesson | undefined {
+  for (const course of bundle.courses) {
+    const lesson = course.lessons[lessonId];
+    if (lesson) {
+      return lesson;
+    }
+  }
+  return undefined;
+}
+
+async function completeLessonStep(page: Page, step: CompiledSmokeStep): Promise<void> {
+  const primaryCta = page.getByTestId('block-primary-cta');
+  await expect(primaryCta).toBeVisible();
+  await assertMobileErgonomics(page, { primaryCtaTestId: 'block-primary-cta' });
+
+  switch (step.blockType) {
+    case 'markdown_callout': {
+      await primaryCta.click();
+      return;
+    }
+    case 'audio_ab_compare': {
+      await expect(page.getByTestId('play-clip-a')).toBeVisible();
+      await expect(page.getByTestId('play-clip-b')).toBeVisible();
+      await expect(page.getByTestId('choose-clip-a')).toBeVisible();
+      await expect(page.getByTestId('choose-clip-b')).toBeVisible();
+      const suffix = step.props.correctChoice === 'B' ? 'b' : 'a';
+      await page.getByTestId(`play-clip-${suffix}`).click();
+      await page.getByTestId(`choose-clip-${suffix}`).click();
+      await primaryCta.click();
+      await expect(primaryCta).toHaveText(/continue/i);
+      await primaryCta.click();
+      return;
+    }
+    case 'multiple_choice': {
+      for (const option of step.props.options ?? []) {
+        await expect(page.getByTestId(`mc-option-${option.id}`)).toBeVisible();
+      }
+      if (!step.props.correctOptionId) {
+        throw new Error(`multiple_choice step "${step.id}" is missing correctOptionId.`);
+      }
+      await page.getByTestId(`mc-option-${step.props.correctOptionId}`).click();
+      await primaryCta.click();
+      await expect(primaryCta).toHaveText(/continue/i);
+      await primaryCta.click();
+      return;
+    }
+    default: {
+      // Fall back to the 3-try reveal-and-continue contract for future interactive blocks.
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const text = (await primaryCta.textContent()) ?? '';
+        const enabled = await primaryCta.isEnabled();
+        if (/continue/i.test(text) && enabled) {
+          await primaryCta.click();
+          return;
+        }
+        if (!enabled) {
+          const candidate = page
+            .locator('[data-block-type] button:not([data-testid="block-primary-cta"]):enabled')
+            .first();
+          if ((await candidate.count()) > 0) {
+            await candidate.click();
+          }
+        }
+        await primaryCta.click();
+      }
+      throw new Error(`Could not advance step "${step.id}" (${step.blockType}).`);
+    }
+  }
+}
 
 interface RecordedPut {
   url: string;
@@ -86,6 +211,8 @@ async function expectToggleChecked(locator: Locator): Promise<void> {
 }
 
 test('boots offline from the service worker', async ({ page, context }) => {
+  const firstLesson = getFirstLesson(loadCompiledBundle());
+
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('home-screen')).toBeVisible();
   await ensureServiceWorkerControlsPage(page);
@@ -97,7 +224,7 @@ test('boots offline from the service worker', async ({ page, context }) => {
     await expect(page.getByTestId('home-screen')).toBeVisible();
     await assertMobileErgonomics(page, { primaryCtaTestId: 'start-lesson-cta' });
 
-    await page.goto('/#/lesson/placeholder-loop', { waitUntil: 'domcontentloaded' });
+    await page.goto(`/#/lesson/${firstLesson.id}`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('lesson-screen')).toBeVisible();
     await assertMobileErgonomics(page, { primaryCtaTestId: 'block-primary-cta' });
   } finally {
@@ -105,7 +232,10 @@ test('boots offline from the service worker', async ({ page, context }) => {
   }
 });
 
-test('completes placeholder lesson and visits whats-new and playground', async ({ page }) => {
+test('completes first lesson and visits whats-new and playground', async ({ page }) => {
+  const bundle = loadCompiledBundle();
+  const firstLesson = getFirstLesson(bundle);
+
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('home-screen')).toBeVisible();
   await assertMobileErgonomics(page, { primaryCtaTestId: 'start-lesson-cta' });
@@ -125,30 +255,12 @@ test('completes placeholder lesson and visits whats-new and playground', async (
   await page.getByTestId('start-lesson-cta').click();
   await expect(page.getByTestId('lesson-screen')).toBeVisible();
 
-  const primaryCta = page.getByTestId('block-primary-cta');
+  const match = /^#\/lesson\/(.+)$/.exec(new URL(page.url()).hash);
+  const activeLesson = (match?.[1] ? findLessonById(bundle, match[1]) : undefined) ?? firstLesson;
 
-  await expect(primaryCta).toBeVisible();
-  await assertMobileErgonomics(page, { primaryCtaTestId: 'block-primary-cta' });
-  await primaryCta.click();
-
-  await expect(page.getByTestId('play-clip-a')).toBeVisible();
-  await expect(page.getByTestId('play-clip-b')).toBeVisible();
-  await expect(page.getByTestId('choose-clip-a')).toBeVisible();
-  await expect(page.getByTestId('choose-clip-b')).toBeVisible();
-  await assertMobileErgonomics(page, { primaryCtaTestId: 'block-primary-cta' });
-  await page.getByTestId('choose-clip-a').click();
-  await primaryCta.click();
-  await expect(primaryCta).toHaveText(/continue/i);
-  await primaryCta.click();
-
-  await expect(page.getByTestId('mc-option-four')).toBeVisible();
-  await expect(page.getByTestId('mc-option-two')).toBeVisible();
-  await expect(page.getByTestId('mc-option-eight')).toBeVisible();
-  await assertMobileErgonomics(page, { primaryCtaTestId: 'block-primary-cta' });
-  await page.getByTestId('mc-option-four').click();
-  await primaryCta.click();
-  await expect(primaryCta).toHaveText(/continue/i);
-  await primaryCta.click();
+  for (const step of activeLesson.steps) {
+    await completeLessonStep(page, step);
+  }
 
   await expect(page.getByTestId('lesson-complete-screen')).toBeVisible();
   await assertMobileErgonomics(page, { primaryCtaTestId: 'lesson-complete-home-cta' });
@@ -157,6 +269,10 @@ test('completes placeholder lesson and visits whats-new and playground', async (
 });
 
 test('submits feedback flag payload to mocked github api and marks sent', async ({ page }) => {
+  const firstLesson = getFirstLesson(loadCompiledBundle());
+  const firstStep = firstLesson.steps[0];
+  expect(firstStep, 'first lesson should have at least one step').toBeDefined();
+
   const recordedPuts: RecordedPut[] = [];
 
   await page.route('https://api.github.com/repos/**/contents/inbox/**', async (route) => {
@@ -184,7 +300,7 @@ test('submits feedback flag payload to mocked github api and marks sent', async 
   await page.getByTestId('settings-pat-input').fill('github_pat_smoke_test_token');
   await page.getByTestId('settings-save-button').click();
 
-  await page.goto('/#/lesson/placeholder-loop', { waitUntil: 'domcontentloaded' });
+  await page.goto(`/#/lesson/${firstLesson.id}`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('lesson-screen')).toBeVisible();
   await page.getByTestId('feedback-flag-button').click();
 
@@ -223,8 +339,8 @@ test('submits feedback flag payload to mocked github api and marks sent', async 
   expect(decoded.note).toBe('smoke test note');
   expect(typeof decoded.diagnostics.appVersion).toBe('string');
   expect(decoded.diagnostics.appVersion!.length).toBeGreaterThan(0);
-  expect(decoded.diagnostics.lessonId).toBe('placeholder-loop');
-  expect(decoded.diagnostics.stepId).toBe('placeholder-step-intro');
+  expect(decoded.diagnostics.lessonId).toBe(firstLesson.id);
+  expect(decoded.diagnostics.stepId).toBe(firstStep!.id);
   expect(decoded.diagnostics.viewport?.width).toBeGreaterThan(0);
   expect(decoded.diagnostics.viewport?.height).toBeGreaterThan(0);
   expect(decoded.diagnostics.dpr).toBeGreaterThan(0);

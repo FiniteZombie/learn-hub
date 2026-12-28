@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { stringify as stringifyYaml } from 'yaml';
-import { compileCurriculum } from '../../scripts/compile-curriculum.ts';
+import { checkCurriculumFile, compileCurriculum } from '../../scripts/compile-curriculum.ts';
 
 interface FixtureOptions {
   ledger?: unknown;
@@ -528,5 +529,190 @@ describe('compile-curriculum', () => {
     );
     assert.ok(hashA.length === 64 && hashB.length === 64);
     assert.notEqual(hashA, hashB);
+  });
+
+  it('skips draft research/blueprint-only course folders while still validating active ones', () => {
+    withTempCurricula({}, (dir) => {
+      const draftDir = path.join(dir, 'music-theory');
+      mkdirSync(path.join(draftDir, 'research'), { recursive: true });
+      writeFileSync(path.join(draftDir, 'research', 'notes.md'), '# research\n');
+      writeFileSync(path.join(draftDir, 'blueprint.md'), '# blueprint\n');
+
+      const result = compileCurriculum({ curriculaDir: dir });
+      assert.equal(result.ok, true);
+      if (!result.ok) return;
+      assert.deepEqual(
+        result.bundle.courses.map((c) => c.id),
+        ['test-course'],
+      );
+    });
+
+    withTempCurricula({}, (dir) => {
+      mkdirSync(path.join(dir, 'broken-course', 'lessons'), { recursive: true });
+      const result = compileCurriculum({ curriculaDir: dir });
+      assert.equal(result.ok, false);
+      if (result.ok) return;
+      assert.ok(result.errors.some((e) => e.includes('broken-course: missing course.yaml.')));
+    });
+
+    withTempCurricula({}, (dir) => {
+      mkdirSync(path.join(dir, 'pool-only-course', 'pools'), { recursive: true });
+      const result = compileCurriculum({ curriculaDir: dir });
+      assert.equal(result.ok, false);
+      if (result.ok) return;
+      assert.ok(result.errors.some((e) => e.includes('pool-only-course: missing course.yaml.')));
+    });
+
+    const onlyDraftDir = mkdtempSync(path.join(tmpdir(), 'learn-hub-draft-only-'));
+    try {
+      writeFileSync(
+        path.join(onlyDraftDir, 'ids.ledger.json'),
+        JSON.stringify({
+          concepts: [],
+          lessons: [],
+          renamed: { concepts: {}, lessons: {} },
+          retired: { concepts: [], lessons: [] },
+        }),
+      );
+      mkdirSync(path.join(onlyDraftDir, 'music-theory', 'research'), { recursive: true });
+      writeFileSync(path.join(onlyDraftDir, 'music-theory', 'blueprint.md'), '# blueprint\n');
+
+      const result = compileCurriculum({ curriculaDir: onlyDraftDir });
+      assert.equal(result.ok, false);
+    } finally {
+      rmSync(onlyDraftDir, { recursive: true, force: true });
+    }
+  });
+
+  it('validates individual lesson and pool files with checkCurriculumFile and --check-file CLI', () => {
+    const scriptPath = path.join(process.cwd(), 'scripts', 'compile-curriculum.ts');
+    const realLesson = path.join(
+      process.cwd(),
+      'curricula',
+      'drum-sequencing',
+      'lessons',
+      'placeholder-loop.yaml',
+    );
+    const realPool = path.join(
+      process.cwd(),
+      'curricula',
+      'drum-sequencing',
+      'pools',
+      'pulse-check.yaml',
+    );
+
+    const lessonOk = checkCurriculumFile(realLesson);
+    assert.equal(lessonOk.ok, true);
+    if (lessonOk.ok) assert.equal(lessonOk.kind, 'lesson');
+
+    const poolOk = checkCurriculumFile(realPool);
+    assert.equal(poolOk.ok, true);
+    if (poolOk.ok) assert.equal(poolOk.kind, 'pool');
+
+    const cliLesson = spawnSync(process.execPath, [scriptPath, '--check-file', realLesson], {
+      encoding: 'utf8',
+    });
+    assert.equal(cliLesson.status, 0, cliLesson.stderr);
+
+    const cliPool = spawnSync(process.execPath, [scriptPath, `--check-file=${realPool}`], {
+      encoding: 'utf8',
+    });
+    assert.equal(cliPool.status, 0, cliPool.stderr);
+
+    const tempDir = mkdtempSync(path.join(tmpdir(), 'learn-hub-check-file-'));
+    try {
+      const lessonsDir = path.join(tempDir, 'lessons');
+      const poolsDir = path.join(tempDir, 'pools');
+      mkdirSync(lessonsDir, { recursive: true });
+      mkdirSync(poolsDir, { recursive: true });
+
+      const stemMismatch = path.join(lessonsDir, 'wrong-name.yaml');
+      writeFileSync(
+        stemMismatch,
+        stringifyYaml({
+          id: 'actual-id',
+          title: 'stem mismatch',
+          summary: 's',
+          estimatedMinutes: 3,
+          teaches: ['c-one'],
+          uses: [],
+          steps: [{ id: 's-1', blockType: 'markdown_callout', props: { body: 'hi' } }],
+        }),
+      );
+      const mismatchRes = checkCurriculumFile(stemMismatch);
+      assert.equal(mismatchRes.ok, false);
+      if (!mismatchRes.ok) {
+        assert.ok(mismatchRes.errors.some((e) => e.includes('must match filename stem')));
+      }
+
+      const badPattern = path.join(lessonsDir, 'bad-pattern.yaml');
+      writeFileSync(
+        badPattern,
+        stringifyYaml({
+          id: 'bad-pattern',
+          title: 'bad pattern',
+          summary: 's',
+          estimatedMinutes: 3,
+          teaches: ['c-one'],
+          uses: [],
+          steps: [
+            {
+              id: 's-1',
+              blockType: 'markdown_callout',
+              props: { body: 'listen', audioPreview: { tracks: { kick: 'X...|X...' } } },
+            },
+          ],
+        }),
+      );
+      const badPatternCli = spawnSync(process.execPath, [scriptPath, '--check-file', badPattern], {
+        encoding: 'utf8',
+      });
+      assert.equal(badPatternCli.status, 1);
+      assert.match(badPatternCli.stderr, /16 steps/);
+
+      const dupPool = path.join(poolsDir, 'c-one.yaml');
+      writeFileSync(
+        dupPool,
+        stringifyYaml({
+          conceptId: 'c-one',
+          items: [
+            {
+              id: 'dup-id',
+              blockType: 'multiple_choice',
+              props: {
+                prompt: 'one',
+                options: [
+                  { id: 'opt-a', label: 'a' },
+                  { id: 'opt-b', label: 'b' },
+                ],
+                correctOptionId: 'opt-a',
+                explanation: 'e',
+              },
+            },
+            {
+              id: 'dup-id',
+              blockType: 'audio_ab_compare',
+              props: {
+                prompt: 'two',
+                clipA: { label: 'a', audio: { tracks: { snare: '....|X...|..x.|X...' } } },
+                clipB: { label: 'b', audio: { tracks: { snare: '....|X...|..x.|X...' } } },
+                correctChoice: 'A',
+                focusTag: 'ghost_note',
+                explanation: 'e',
+              },
+            },
+          ],
+        }),
+      );
+      const dupPoolRes = checkCurriculumFile(dupPool);
+      assert.equal(dupPoolRes.ok, false);
+      if (!dupPoolRes.ok) {
+        assert.ok(dupPoolRes.errors.some((e) => e.includes('duplicate item id "dup-id"')));
+        assert.ok(dupPoolRes.errors.some((e) => e.includes('identical')));
+        assert.ok(dupPoolRes.errors.some((e) => e.includes('ghost ("g")')));
+      }
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 });

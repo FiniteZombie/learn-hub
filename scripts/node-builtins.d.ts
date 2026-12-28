@@ -1,6 +1,7 @@
 // Minimal Node built-in declarations for scripts/ and tests/unit/ so @types/node stays out of the allowlist.
 declare const process: {
   argv: string[];
+  execPath: string;
   cwd(): string;
   exit(code?: number): never;
 };
@@ -29,6 +30,7 @@ declare module 'node:path' {
     join(...paths: string[]): string;
     resolve(...paths: string[]): string;
     dirname(p: string): string;
+    basename(p: string, ext?: string): string;
     relative(from: string, to: string): string;
   };
   export default path;
@@ -55,6 +57,14 @@ declare module 'node:test' {
   export function it(name: string, fn: () => void | Promise<void>): void;
 }
 
+declare module 'node:child_process' {
+  export function spawnSync(
+    command: string,
+    args: string[],
+    options: { encoding: 'utf8' },
+  ): { status: number | null; stdout: string; stderr: string };
+}
+
 declare module 'node:assert/strict' {
   const assert: {
     ok(value: unknown, message?: string): asserts value;
@@ -62,6 +72,7 @@ declare module 'node:assert/strict' {
     notEqual(actual: unknown, expected: unknown, message?: string): void;
     deepEqual(actual: unknown, expected: unknown, message?: string): void;
     match(value: string, regExp: RegExp, message?: string): void;
+    throws(fn: () => unknown, message?: string): void;
   };
   export default assert;
 }
