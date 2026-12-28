@@ -46,6 +46,7 @@ Any individual actionable issue produced by triage will be picked up by an **Orc
         - Do **not** open an implementation ticket.
         - Transform the feedback into a **`plan-update`** GitHub Issue (labeled `plan-update` plus `feature`, `bug`, or `content` as appropriate) explicitly scoped to updating `roadmap/plan.yaml`, `docs/personal_learning_engine_architecture_workflow_plan.md`, `curricula/*/blueprint.md`, or relevant RFCs/skills (and running `npm run compile-roadmap` if `roadmap/plan.yaml` changes)—**not** implementing app code prematurely.
         - State clearly which roadmap items and docs need updating and what should change.
+        - Open `plan-update` issues carry high priority before the next roadmap session; pair with `needs-you` (one question, worked example, recommended answer) whenever an owner trade-off decision is required.
      3. **Net-new actionable work (bug, UX fix, content fix, or standalone feature independent of future roadmap work):**
         - Open an actionable GitHub Issue labeled with its primary domain/kind label (`bug`, `widget-ux`, `content`, or `feature`), or `needs-you` if ambiguous/requiring an owner preference.
         - For `needs-you` issues, include **one question**, a **worked example**, and a **recommended answer**.
