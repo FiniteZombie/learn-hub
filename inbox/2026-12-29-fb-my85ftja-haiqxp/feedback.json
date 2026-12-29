@@ -1,0 +1,51 @@
+{
+  "id": "fb-my85ftja-haiqxp",
+  "createdAt": "2026-12-29T03:31:15.142Z",
+  "kind": "feature",
+  "source": "settings",
+  "tags": [],
+  "note": "Change the overall theme to a dark one that looks good on OLED: deep blacks with colors that stand out well against the black. Another request asked for some \"rave-like” fanfare, this theme update should happen first and some neon lights can be used for the fanfare. Add a toggle in settings to switch to light mode, including an option to go with whatever my device/system preferences are.",
+  "attachments": [],
+  "diagnostics": {
+    "appVersion": "0.1.23",
+    "route": "#/settings",
+    "itemAttempts": {
+      "placeholder-step-intro": 0,
+      "placeholder-step-ab": 1,
+      "placeholder-step-mc": 1,
+      "u1-pulse-and-grid-s1-ab": 1,
+      "u1-pulse-and-grid-s2-callout": 0,
+      "u1-pulse-and-grid-s3-mc": 1,
+      "u1-pulse-and-grid-s4-seq": 1,
+      "u1-pulse-and-grid-s5-seq": 1,
+      "u1-pulse-and-grid-s6-mc": 1,
+      "u1-backbeat-gravity-s1-ab": 1,
+      "u1-backbeat-gravity-s2-callout": 0,
+      "u1-backbeat-gravity-s3-mc": 1,
+      "u1-backbeat-gravity-s4-seq": 1,
+      "u1-backbeat-gravity-s5-seq": 1,
+      "u1-backbeat-gravity-s6-ab": 1,
+      "u1-backbeat-gravity-s7-seq": 1,
+      "u1-hat-subdivisions-s1-ab": 1,
+      "u1-hat-subdivisions-s2-callout": 0,
+      "u1-hat-subdivisions-s3-seq": 1,
+      "u1-hat-subdivisions-s4-seq": 1,
+      "u1-hat-subdivisions-s5-mc": 1,
+      "u1-hat-subdivisions-s6-seq": 1,
+      "u1-hat-subdivisions-s7-seq": 1
+    },
+    "viewport": {
+      "width": 411,
+      "height": 816
+    },
+    "dpr": 2.625,
+    "safeAreaInsets": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "standalone": true
+  }
+}
