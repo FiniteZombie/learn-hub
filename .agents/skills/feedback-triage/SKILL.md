@@ -1,6 +1,6 @@
 ---
 name: feedback-triage
-description: Process items from the feedback branch inbox into roadmap-aware, deduplicated GitHub Issues, move handled items to processed/, and unblock issues whose dep-request PRs merged or closed.
+description: Process items from the feedback branch inbox into roadmap-aware, deduplicated GitHub Issues, move handled items to processed/, handle new owner comments on open issues, and unblock issues whose dep-request PRs merged or closed.
 ---
 
 # feedback-triage
@@ -81,8 +81,17 @@ Any individual actionable issue produced by triage will be picked up by an **Orc
      - Create prerequisite issues first so dependent issues can state `Depends on #<N>` (or `Independent — safe to run in parallel`) and list sibling issues (`Split from feedback <id>: #...`).
      - Do **not** use the `blocked` label for issue-to-issue sequencing — `blocked` is reserved strictly for open `dep-request` PRs managed in step 7.
    - For `covered-by-roadmap` items, run the immediate `gh issue close` command from step 4 right after creating the issue.
+   - **Stamp every comment posted by triage** with a trailing `<!-- agent:feedback-triage -->` line (including duplicate-merge, `dep-request` unblock, and comment-reply comments) so future runs never treat triage's own comments as owner comments (Remote Agents authenticate as `@FiniteZombie`).
 7. **Maintain `blocked` issues (`dep-request` follow-up):**
    - Check open issues labeled `blocked` that link a `dep-request` PR (`gh pr view <PR> -R FiniteZombie/learn-hub --json state,mergedAt`).
    - If `mergedAt` is non-null, remove `blocked` (`gh issue edit <N> -R FiniteZombie/learn-hub --remove-label blocked`) and comment that the dependency merged and the issue is ready for implementation.
    - If `state` is `CLOSED` with `mergedAt == null` (denied), comment recording the denial and instructing an agent to build dependency-free if feasible (removing `blocked`), or close the issue with a short explanation.
-8. **Check for pedagogy patterns:** if multiple items repeat `"boring"`, `"confusing"`, `"too_easy"`, or `"too_hard"` causes, note the pattern for a concise update to `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`.
+8. **Process unhandled owner comments on open issues:**
+   - Fetch open issues with comments: `gh issue list -R FiniteZombie/learn-hub --state open --json number,title,labels,comments --limit 50`.
+   - Ignore comments containing `<!-- agent`. Look for open issues with one or more unmarked (owner) comments newer than the latest `<!-- agent` comment (or with no agent reply yet).
+   - Handle each unhandled owner comment based on what it asks for, always ending the triage reply with `<!-- agent:feedback-triage -->` so the comment is marked processed and never re-triggered:
+     1. **Answers a `needs-you` issue:** fold the owner's decision into the issue (update the body/acceptance criteria or summarize clearly), remove `needs-you` (`gh issue edit <N> -R FiniteZombie/learn-hub --remove-label needs-you`), or close/re-route if the owner declined it, and post a short confirmation comment.
+     2. **Asks a question:** inspect the repo/roadmap read-only and post a concise, concrete answer. Add `needs-you` only if the answer surfaces an open trade-off that should wait for the owner before code ships.
+     3. **Expands scope to `L` or changes routing (e.g., to `plan-update` or a separate track):** re-label or split cleanly into independently verifiable `S`/`M` issues (avoid splitting a separate issue that edits the same small file when keeping it together stays `S`/`M`), and comment summarizing the update.
+     4. **Small clarification or bounded scope nudge (e.g., auditing neighboring items in the same file while already editing it):** do not rewrite the issue body or split prematurely — leave it for the dev agent (which reads `--comments`) and post a brief one-line acknowledgement noting it stays scoped in the existing issue.
+9. **Check for pedagogy patterns:** if multiple items repeat `"boring"`, `"confusing"`, `"too_easy"`, or `"too_hard"` causes, note the pattern for a concise update to `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`.
