@@ -90,6 +90,7 @@ export function createDefaultSettings(): Settings {
     githubRepo: 'learn-hub',
     dailyGoalXp: DEFAULT_DAILY_GOAL_XP,
     cropStatusBarDefault: false,
+    themeMode: 'dark',
   });
 }
 

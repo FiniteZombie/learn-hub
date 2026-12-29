@@ -1,24 +1,29 @@
 import type React from 'react';
 
 export const COLORS = {
-  bg: '#0f172a',
-  surface: '#1e293b',
-  surfaceElevated: '#273449',
-  border: '#475569',
-  borderSubtle: '#334155',
-  text: '#f8fafc',
-  textMuted: '#cbd5e1',
-  textDim: '#94a3b8',
+  bg: 'var(--bg)',
+  surface: 'var(--surface)',
+  surfaceElevated: 'var(--surface-elevated)',
+  border: 'var(--border)',
+  borderSubtle: 'var(--border-subtle)',
+  text: 'var(--text)',
+  textMuted: 'var(--text-muted)',
+  textDim: 'var(--muted)',
   // Colorblind-safe semantic palette: blue/cyan = good, red = bad, amber = warning.
-  good: '#38bdf8',
-  goodStrong: '#0284c7',
-  goodBg: '#082f49',
-  bad: '#f87171',
-  badStrong: '#dc2626',
-  badBg: '#450a0a',
-  warn: '#fbbf24',
-  warnStrong: '#d97706',
-  warnBg: '#451a03',
+  good: 'var(--good)',
+  goodStrong: 'var(--good-strong)',
+  goodBg: 'var(--good-bg-solid)',
+  goodInk: 'var(--good-ink)',
+  bad: 'var(--bad)',
+  badStrong: 'var(--bad-strong)',
+  badBg: 'var(--bad-bg-solid)',
+  badInk: 'var(--bad-ink)',
+  warn: 'var(--warn)',
+  warnStrong: 'var(--warn-strong)',
+  warnBg: 'var(--warn-bg-solid)',
+  warnInk: 'var(--warn-ink)',
+  disabledBg: 'var(--disabled-bg)',
+  disabledBorder: 'var(--disabled-border)',
 } as const;
 
 export const TOUCH_BASE_STYLE: React.CSSProperties = {
@@ -70,16 +75,20 @@ export function primaryButtonStyle(
   disabled: boolean,
 ): React.CSSProperties {
   const bg = disabled
-    ? '#334155'
+    ? COLORS.disabledBg
     : tone === 'warn'
       ? COLORS.warnStrong
       : COLORS.goodStrong;
   const border = disabled
-    ? '#475569'
+    ? COLORS.disabledBorder
     : tone === 'warn'
       ? COLORS.warn
       : COLORS.good;
-  const color = disabled ? COLORS.textDim : '#f8fafc';
+  const color = disabled
+    ? COLORS.textDim
+    : tone === 'warn'
+      ? COLORS.warnInk
+      : COLORS.goodInk;
 
   return {
     ...TOUCH_BASE_STYLE,

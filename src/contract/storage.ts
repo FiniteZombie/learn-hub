@@ -80,6 +80,10 @@ export const ProgressBackupInputSchema = z
     'Accepted JSON payload when importing progress (versioned backup envelope or raw ProgressState).',
   );
 
+export const ThemeModeSchema = z
+  .enum(['dark', 'light', 'system'])
+  .describe('Preferred UI color theme; system follows the OS prefers-color-scheme setting.');
+
 export const SettingsSchema = z
   .object({
     version: z.literal(1),
@@ -94,6 +98,9 @@ export const SettingsSchema = z
       .boolean()
       .default(false)
       .describe('Default-off toggle that crops Android notification previews from shared screenshots when enabled.'),
+    themeMode: ThemeModeSchema.default('dark').describe(
+      'Preferred color theme (OLED dark default, crisp light, or follow system).',
+    ),
     lastExportedAt: IsoTimestampSchema.optional(),
     backupNudgeDismissedAt: IsoTimestampSchema.optional().describe(
       'Timestamp when the weekly home-screen progress backup nudge was last dismissed.',
@@ -148,6 +155,7 @@ export type ItemProgress = z.infer<typeof ItemProgressSchema>;
 export type ProgressState = z.infer<typeof ProgressStateSchema>;
 export type ProgressBackupEnvelope = z.infer<typeof ProgressBackupEnvelopeSchema>;
 export type ProgressBackupInput = z.infer<typeof ProgressBackupInputSchema>;
+export type ThemeMode = z.infer<typeof ThemeModeSchema>;
 export type Settings = z.infer<typeof SettingsSchema>;
 export type FeedbackOutboxAttachment = z.infer<typeof FeedbackOutboxAttachmentSchema>;
 export type FeedbackOutboxStatus = z.infer<typeof FeedbackOutboxStatusSchema>;

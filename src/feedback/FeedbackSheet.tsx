@@ -725,7 +725,7 @@ export function FeedbackSheet({
             borderRadius: '12px',
             border: `2px solid ${COLORS.good}`,
             background: submitting ? COLORS.goodBg : COLORS.goodStrongBg,
-            color: COLORS.text,
+            color: submitting ? COLORS.good : COLORS.goodInk,
             fontSize: '16px',
             fontWeight: 700,
             textTransform: 'lowercase',

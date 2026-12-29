@@ -25,7 +25,7 @@ function statusBadgeVisual(status: DisplayFeedbackStatus): {
       label: status.shippedInVersion
         ? `shipped in v${status.shippedInVersion}`
         : 'shipped',
-      color: COLORS.text,
+      color: COLORS.goodInk,
       background: COLORS.goodStrongBg,
       border: COLORS.good,
       borderStyle: 'solid',
@@ -286,7 +286,7 @@ export function FeedbackOutboxPanel({
               borderRadius: '10px',
               border: `2px solid ${COLORS.good}`,
               background: COLORS.goodStrongBg,
-              color: COLORS.text,
+              color: COLORS.goodInk,
               fontSize: '14px',
               fontWeight: 700,
               textTransform: 'lowercase',

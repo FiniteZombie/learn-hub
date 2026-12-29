@@ -22,7 +22,7 @@
   font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.25;
-  color: #f8fafc;
+  color: var(--text);
   max-height: 38px;
   overflow: hidden;
   display: -webkit-box;
@@ -42,7 +42,7 @@
 .feel-section-label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--muted);
   line-height: 1.2;
   text-transform: lowercase;
 }
@@ -63,9 +63,9 @@
   height: 48px;
   padding: 0 10px;
   border-radius: 10px;
-  border: 1.5px solid #475569;
-  background-color: #1e293b;
-  color: #f8fafc;
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--text);
   font-size: 1.0625rem;
   font-weight: 800;
   white-space: nowrap;
@@ -73,21 +73,21 @@
 }
 
 .feel-bpm-readout.is-good {
-  border: 2px solid #38bdf8;
-  background-color: #082f49;
-  color: #38bdf8;
+  border: 2px solid var(--good);
+  background-color: var(--good-bg-solid);
+  color: var(--good);
 }
 
 .feel-bpm-readout.is-bad {
-  border: 2px solid #f87171;
-  background-color: #450a0a;
-  color: #fca5a5;
+  border: 2px solid var(--bad);
+  background-color: var(--bad-bg-solid);
+  color: var(--bad-text-soft);
 }
 
 .feel-bpm-readout.is-revealed {
-  border: 2px solid #fbbf24;
-  background-color: #451a03;
-  color: #fbbf24;
+  border: 2px solid var(--warn);
+  background-color: var(--warn-bg-solid);
+  color: var(--warn);
 }
 
 .feel-locked-chip {
@@ -98,9 +98,9 @@
   height: 48px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid #334155;
-  background-color: #0f172a;
-  color: #94a3b8;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg);
+  color: var(--muted);
   font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
@@ -127,9 +127,9 @@
   width: 100%;
   padding: 0 6px;
   border-radius: 10px;
-  border: 1.5px solid #475569;
-  background-color: #273449;
-  color: #f8fafc;
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--surface-elevated);
+  color: var(--text);
   font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
@@ -163,9 +163,9 @@
   width: 100%;
   padding: 0 6px;
   border-radius: 10px;
-  border: 1.5px solid #475569;
-  background-color: #1e293b;
-  color: #e2e8f0;
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--text-muted);
   font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
@@ -179,21 +179,21 @@
 }
 
 .feel-swing-btn.is-selected {
-  border: 2px solid #38bdf8;
-  background-color: #082f49;
-  color: #f8fafc;
+  border: 2px solid var(--good);
+  background-color: var(--good-bg-solid);
+  color: var(--text);
 }
 
 .feel-swing-btn.is-bad {
-  border: 2px solid #f87171;
-  background-color: #450a0a;
-  color: #fca5a5;
+  border: 2px solid var(--bad);
+  background-color: var(--bad-bg-solid);
+  color: var(--bad-text-soft);
 }
 
 .feel-swing-btn.is-revealed {
-  border: 2px solid #fbbf24;
-  background-color: #451a03;
-  color: #fbbf24;
+  border: 2px solid var(--warn);
+  background-color: var(--warn-bg-solid);
+  color: var(--warn);
 }
 
 .feel-swing-btn:disabled {
@@ -228,9 +228,9 @@
   width: 100%;
   padding: 0 8px;
   border-radius: 10px;
-  border: 1.5px solid #475569;
-  background-color: #273449;
-  color: #f8fafc;
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--surface-elevated);
+  color: var(--text);
   font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
@@ -244,15 +244,15 @@
 }
 
 .feel-transport-btn.is-active {
-  border: 2px solid #38bdf8;
-  background-color: #082f49;
-  color: #38bdf8;
+  border: 2px solid var(--good);
+  background-color: var(--good-bg-solid);
+  color: var(--good);
 }
 
 .feel-hint-btn {
-  border-color: #fbbf24;
-  color: #fbbf24;
-  background-color: #451a03;
+  border-color: var(--warn);
+  color: var(--warn);
+  background-color: var(--warn-bg-solid);
   padding: 0 10px;
 }
 
@@ -268,7 +268,7 @@
   margin: 0;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--muted);
   line-height: 1.25;
   text-transform: lowercase;
 }
@@ -285,22 +285,22 @@
 }
 
 .feel-feedback-retry {
-  background-color: #450a0a;
-  border: 1.5px dashed #f87171;
-  color: #fca5a5;
+  background-color: var(--bad-bg-solid);
+  border: 1.5px dashed var(--bad);
+  color: var(--bad-text-soft);
   text-transform: lowercase;
 }
 
 .feel-feedback-passed {
-  background-color: #082f49;
-  border: 1.5px solid #38bdf8;
-  color: #e0f2fe;
+  background-color: var(--good-bg-solid);
+  border: 1.5px solid var(--good);
+  color: var(--good-text-soft);
 }
 
 .feel-feedback-revealed {
-  background-color: #451a03;
-  border: 1.5px solid #fbbf24;
-  color: #fef3c7;
+  background-color: var(--warn-bg-solid);
+  border: 1.5px solid var(--warn);
+  color: var(--warn-text-soft);
 }
 
 .feel-feedback-title {
@@ -310,11 +310,11 @@
 }
 
 .feel-feedback-passed .feel-feedback-title {
-  color: #38bdf8;
+  color: var(--good);
 }
 
 .feel-feedback-revealed .feel-feedback-title {
-  color: #fbbf24;
+  color: var(--warn);
 }
 
 .feel-primary-cta {
@@ -323,9 +323,9 @@
   min-height: 48px;
   min-width: 48px;
   border-radius: 12px;
-  border: 2px solid #38bdf8;
-  background-color: #0284c7;
-  color: #f8fafc;
+  border: 2px solid var(--good);
+  background-color: var(--good-strong);
+  color: var(--good-ink);
   font-size: 1rem;
   font-weight: 700;
   text-transform: lowercase;
@@ -337,9 +337,9 @@
 }
 
 .feel-primary-cta.is-warn {
-  border-color: #fbbf24;
-  background-color: #d97706;
-  color: #0f172a;
+  border-color: var(--warn);
+  background-color: var(--warn-strong);
+  color: var(--warn-ink);
 }
 
 .feel-hint-overlay {
@@ -353,10 +353,10 @@
   gap: 8px;
   padding: 10px;
   border-radius: 12px;
-  border: 2px solid #fbbf24;
-  background-color: #1e293b;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
-  color: #f8fafc;
+  border: 2px solid var(--warn);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
 }
 
 .feel-hint-overlay-head {
@@ -369,7 +369,7 @@
 .feel-hint-overlay-title {
   font-size: 0.8125rem;
   font-weight: 700;
-  color: #fbbf24;
+  color: var(--warn);
   text-transform: lowercase;
 }
 
@@ -384,7 +384,7 @@
   gap: 6px;
   font-size: 0.8125rem;
   line-height: 1.35;
-  color: #e2e8f0;
+  color: var(--text-muted);
 }
 
 .feel-hint-item {
@@ -399,9 +399,9 @@
   min-width: 48px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1.5px solid #fbbf24;
-  background-color: #451a03;
-  color: #fbbf24;
+  border: 1.5px solid var(--warn);
+  background-color: var(--warn-bg-solid);
+  color: var(--warn);
   font-size: 0.8125rem;
   font-weight: 700;
   text-transform: lowercase;

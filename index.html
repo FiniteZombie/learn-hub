@@ -3,14 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#000000" />
     <meta name="description" content="offline-first drum sequencing practice app" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>learn-hub</title>
+    <style>
+      html, body { margin: 0; background-color: #000000; color: #f8fafc; }
+      html[data-theme='light'], html[data-theme='light'] body { background-color: #f8fafc; color: #0f172a; }
+    </style>
+    <script>
+      (function () {
+        var key = 'learn-hub:theme-mode';
+        var mode = 'dark';
+        try {
+          var stored = window.localStorage.getItem(key);
+          if (stored === 'dark' || stored === 'light' || stored === 'system') {
+            mode = stored;
+          }
+        } catch (e) {}
+        var prefersLight = false;
+        try {
+          prefersLight = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+        } catch (e) {}
+        var resolved = mode === 'system' ? (prefersLight ? 'light' : 'dark') : mode;
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.style.colorScheme = resolved;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute('content', resolved === 'light' ? '#f8fafc' : '#000000');
+        }
+      })();
+    </script>
   </head>
-  <body style="margin: 0; background-color: #0f172a; color: #f8fafc;">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
