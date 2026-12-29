@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { AudioAbCompareStep, BlockResult, PatternAudioSpec } from '../../contract/index.ts';
 import { HintsPanel } from '../HintsPanel.tsx';
 import {
@@ -23,6 +23,7 @@ import {
 export interface AudioAbCompareBlockProps {
   step: AudioAbCompareStep;
   onComplete: (result: BlockResult) => void;
+  onStepPassed?: () => void;
   playAudio?: (spec: PatternAudioSpec) => void | Promise<void>;
   stopAudio?: () => void;
 }
@@ -32,11 +33,13 @@ type ClipChoice = 'A' | 'B';
 export function AudioAbCompareBlock({
   step,
   onComplete,
+  onStepPassed,
   playAudio,
   stopAudio,
 }: AudioAbCompareBlockProps) {
   const { prompt, clipA, clipB, correctChoice, explanation, focusTag } = step.props;
   const [grade, setGrade] = useState(() => createGradeState<ClipChoice>());
+  const passedNotifiedRef = useRef(false);
   const terminal = isTerminalPhase(grade.phase);
 
   const clips: ReadonlyArray<{ choice: ClipChoice; clip: typeof clipA; testSuffix: 'a' | 'b' }> = [
@@ -57,7 +60,12 @@ export function AudioAbCompareBlock({
     }
     if (grade.selectedId === null) return;
     const diagnosticTag = computeAbDiagnosticTag(focusTag);
-    setGrade((prev) => submitChoice(prev, correctChoice, diagnosticTag));
+    const next = submitChoice(grade, correctChoice, diagnosticTag);
+    setGrade(next);
+    if (!passedNotifiedRef.current && next.phase === 'passed') {
+      passedNotifiedRef.current = true;
+      onStepPassed?.();
+    }
   };
 
   return (

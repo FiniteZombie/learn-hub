@@ -10,6 +10,7 @@ export interface ReviewScreenProps {
   progress: ProgressState;
   pendingFeedbackCount: number;
   onStepComplete: (result: BlockResult) => void;
+  onStepPassed?: () => void;
   onExit: () => void;
   onOpenFeedback: () => void;
   playAudio?: (spec: PatternAudioSpec) => void | Promise<void>;
@@ -34,6 +35,7 @@ export function ReviewScreen({
   progress,
   pendingFeedbackCount,
   onStepComplete,
+  onStepPassed,
   onExit,
   onOpenFeedback,
   playAudio,
@@ -207,6 +209,7 @@ export function ReviewScreen({
             key={`${currentItem.conceptId}-${currentItem.originalItemId}-${session.index}`}
             step={currentItem.item}
             onComplete={onStepComplete}
+            onStepPassed={onStepPassed}
             playAudio={playAudio}
             stopAudio={stopAudio}
           />

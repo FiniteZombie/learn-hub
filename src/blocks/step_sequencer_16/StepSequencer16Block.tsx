@@ -43,6 +43,7 @@ import './sequencer.css';
 export interface StepSequencer16BlockProps {
   step: StepSequencer16Step;
   onComplete: (result: BlockResult) => void;
+  onStepPassed?: () => void;
 }
 
 type TransportMode = 'stopped' | 'target' | 'mine';
@@ -86,7 +87,11 @@ function overviewDotClass(token: DrumVelocityChar): string {
   return token === '.' ? 'seq-ov-dot seq-ov-dot-rest' : `seq-ov-dot seq-ov-dot-${token}`;
 }
 
-export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockProps) {
+export function StepSequencer16Block({
+  step,
+  onComplete,
+  onStepPassed,
+}: StepSequencer16BlockProps) {
   const { props, judge, hints } = step;
   const hasTwoBars = props.bar1Context !== undefined;
   const velocityEnabled = isVelocityJudged(judge);
@@ -107,6 +112,7 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
 
   const liveTracksRef = useRef<DrumPattern>(state.userTracks);
   liveTracksRef.current = state.userTracks;
+  const passedNotifiedRef = useRef(false);
 
   const shellRef = useRef<HTMLElement | null>(null);
   const bar1PhaseRef = useRef<HTMLDivElement | null>(null);
@@ -363,16 +369,18 @@ export function StepSequencer16Block({ step, onComplete }: StepSequencer16BlockP
       return;
     }
 
-    setState((prev) => {
-      const next = submitSequencerAttempt(prev, props, judge, focusedTrack);
-      liveTracksRef.current = next.userTracks;
-      if (next.phase === 'revealed' && transportModeRef.current === 'mine') {
-        transportReqRef.current += 1;
-        stopPatternAudio();
-        setTransportMode('stopped');
-      }
-      return next;
-    });
+    const next = submitSequencerAttempt(state, props, judge, focusedTrack);
+    liveTracksRef.current = next.userTracks;
+    if (next.phase === 'revealed' && transportModeRef.current === 'mine') {
+      transportReqRef.current += 1;
+      stopPatternAudio();
+      setTransportMode('stopped');
+    }
+    setState(next);
+    if (!passedNotifiedRef.current && next.phase === 'passed') {
+      passedNotifiedRef.current = true;
+      onStepPassed?.();
+    }
   };
 
   const focusedSteps = parseStepPattern(state.userTracks[focusedTrack] ?? EMPTY_STEP_PATTERN);

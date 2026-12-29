@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { BlockResult, MultipleChoiceStep, PatternAudioSpec } from '../../contract/index.ts';
 import { HintsPanel } from '../HintsPanel.tsx';
 import { PatternPreview } from '../PatternPreview.tsx';
@@ -24,6 +24,7 @@ import {
 export interface MultipleChoiceBlockProps {
   step: MultipleChoiceStep;
   onComplete: (result: BlockResult) => void;
+  onStepPassed?: () => void;
   playAudio?: (spec: PatternAudioSpec) => void | Promise<void>;
   stopAudio?: () => void;
 }
@@ -31,6 +32,7 @@ export interface MultipleChoiceBlockProps {
 export function MultipleChoiceBlock({
   step,
   onComplete,
+  onStepPassed,
   playAudio,
   stopAudio,
 }: MultipleChoiceBlockProps) {
@@ -42,6 +44,7 @@ export function MultipleChoiceBlock({
     shuffleOptions ? shuffleOptionsList(options) : [...options],
   );
   const [grade, setGrade] = useState(() => createGradeState<string>());
+  const passedNotifiedRef = useRef(false);
 
   const terminal = isTerminalPhase(grade.phase);
 
@@ -58,7 +61,12 @@ export function MultipleChoiceBlock({
     }
     if (grade.selectedId === null) return;
     const chosenOption = options.find((opt) => opt.id === grade.selectedId);
-    setGrade((prev) => submitChoice(prev, correctOptionId, chosenOption?.diagnosticTag));
+    const next = submitChoice(grade, correctOptionId, chosenOption?.diagnosticTag);
+    setGrade(next);
+    if (!passedNotifiedRef.current && next.phase === 'passed') {
+      passedNotifiedRef.current = true;
+      onStepPassed?.();
+    }
   };
 
   return (

@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import {
   attachPlayhead,
   getAudioDiagnostics,
+  playCelebrationFanfare,
   resetAudioDiagnostics,
   startLoopAudio,
+  stopCelebrationFanfare,
   stopPatternAudio,
   subscribeAudioDiagnostics,
   triggerVoiceAudition,
@@ -127,6 +129,7 @@ export function AudioEngineFixture() {
     return () => {
       unsubscribeDiag();
       stopPatternAudio();
+      stopCelebrationFanfare();
     };
   }, []);
 
@@ -632,6 +635,46 @@ export function AudioEngineFixture() {
             }}
           >
             {`vel: ${auditionVel}`}
+          </button>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <span style={{ fontSize: '0.75rem', color: COLORS.textDim }}>
+          celebration fanfare preview (drum synth + retro chime)
+        </span>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: '6px',
+          }}
+        >
+          <button
+            type="button"
+            data-testid="audio-fixture-fanfare-step"
+            onClick={() => void playCelebrationFanfare('step')}
+            style={{
+              ...secondaryButtonStyle(false),
+              fontSize: '0.8125rem',
+              padding: '8px 6px',
+              borderColor: 'var(--neon-cyan)',
+            }}
+          >
+            step fanfare
+          </button>
+          <button
+            type="button"
+            data-testid="audio-fixture-fanfare-lesson"
+            onClick={() => void playCelebrationFanfare('lesson')}
+            style={{
+              ...secondaryButtonStyle(false),
+              fontSize: '0.8125rem',
+              padding: '8px 6px',
+              borderColor: 'var(--neon-magenta)',
+            }}
+          >
+            lesson fanfare
           </button>
         </div>
       </div>
