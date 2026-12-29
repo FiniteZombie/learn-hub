@@ -1,0 +1,37 @@
+{
+  "id": "fb-my7xz0rc-vr42r6",
+  "createdAt": "2026-12-29T00:02:14.040Z",
+  "kind": "bug",
+  "source": "flag_button",
+  "tags": [],
+  "note": "The answer choices describe row/column placement with words, when selecting from an actual grid would be better. If no future lesson would use this kind of answer selection, this feedback can be ignored.",
+  "attachments": [],
+  "diagnostics": {
+    "appVersion": "0.1.20",
+    "route": "#/lesson/u1-pulse-and-grid",
+    "courseId": "drum-sequencing",
+    "lessonId": "u1-pulse-and-grid",
+    "stepId": "u1-pulse-and-grid-s3-mc",
+    "itemContentHash": "88ae07d1e429848732f35b38a9a958ca70a199d8afa7b75be083fdc4493dca6b",
+    "itemAttempts": {
+      "placeholder-step-intro": 0,
+      "placeholder-step-ab": 1,
+      "placeholder-step-mc": 1,
+      "u1-pulse-and-grid-s1-ab": 1,
+      "u1-pulse-and-grid-s2-callout": 0
+    },
+    "viewport": {
+      "width": 411,
+      "height": 816
+    },
+    "dpr": 2.625,
+    "safeAreaInsets": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "standalone": true
+  }
+}
