@@ -1,0 +1,54 @@
+{
+  "id": "fb-my853n0s-cyhyk7",
+  "createdAt": "2026-12-29T03:21:46.828Z",
+  "kind": "bug",
+  "source": "flag_button",
+  "tags": [
+    "confusing"
+  ],
+  "note": "The question makes it seem like i should be comparing two things, but i can only play one sample (sounds like they sample with hihats on every 16th note)",
+  "attachments": [],
+  "diagnostics": {
+    "appVersion": "0.1.23",
+    "route": "#/lesson/u1-hat-subdivisions",
+    "courseId": "drum-sequencing",
+    "lessonId": "u1-hat-subdivisions",
+    "stepId": "u1-hat-subdivisions-s5-mc",
+    "itemContentHash": "56f740ff62e3635472cd65419423287743118406b442fcabc62546f233582544",
+    "itemAttempts": {
+      "placeholder-step-intro": 0,
+      "placeholder-step-ab": 1,
+      "placeholder-step-mc": 1,
+      "u1-pulse-and-grid-s1-ab": 1,
+      "u1-pulse-and-grid-s2-callout": 0,
+      "u1-pulse-and-grid-s3-mc": 1,
+      "u1-pulse-and-grid-s4-seq": 1,
+      "u1-pulse-and-grid-s5-seq": 1,
+      "u1-pulse-and-grid-s6-mc": 1,
+      "u1-backbeat-gravity-s1-ab": 1,
+      "u1-backbeat-gravity-s2-callout": 0,
+      "u1-backbeat-gravity-s3-mc": 1,
+      "u1-backbeat-gravity-s4-seq": 1,
+      "u1-backbeat-gravity-s5-seq": 1,
+      "u1-backbeat-gravity-s6-ab": 1,
+      "u1-backbeat-gravity-s7-seq": 1,
+      "u1-hat-subdivisions-s1-ab": 1,
+      "u1-hat-subdivisions-s2-callout": 0,
+      "u1-hat-subdivisions-s3-seq": 1,
+      "u1-hat-subdivisions-s4-seq": 1
+    },
+    "viewport": {
+      "width": 411,
+      "height": 816
+    },
+    "dpr": 2.625,
+    "safeAreaInsets": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "standalone": true
+  }
+}
