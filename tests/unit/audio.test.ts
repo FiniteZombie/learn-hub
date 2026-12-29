@@ -7,7 +7,11 @@ import { stringify as stringifyYaml } from 'yaml';
 import { compileCurriculum } from '../../scripts/compile-curriculum.ts';
 import {
   AudioEngine,
+  CLAP_BURST_OFFSETS,
   LOOKAHEAD_INTERVAL_MS,
+  MASTER_HEADROOM_GAIN,
+  NOISE_BUFFER_OFFSETS,
+  NOISE_DURATION_SEC,
   PLAYHEAD_RING_CAPACITY,
   PlayheadTracker,
   START_EPSILON_SEC,
@@ -80,12 +84,15 @@ class FakeAudioParam implements AudioParamLike {
 
 class FakeGainNode implements GainNodeLike {
   readonly gain = new FakeAudioParam();
+  readonly connectedTo: AudioNodeLike[] = [];
   disconnected = false;
   constructor() {
     // Match Web Audio API GainNode default intrinsic value (1.0).
     this.gain.value = 1;
   }
-  connect(_dest: AudioNodeLike): void {}
+  connect(dest: AudioNodeLike): void {
+    this.connectedTo.push(dest);
+  }
   disconnect(): void {
     this.disconnected = true;
   }
@@ -115,10 +122,14 @@ class FakeOscillatorNode implements OscillatorNodeLike {
 class FakeBufferSourceNode implements AudioBufferSourceNodeLike {
   buffer: AudioBufferLike | null = null;
   startedAt: number | null = null;
+  startedOffset: number | undefined = undefined;
+  startedDuration: number | undefined = undefined;
   stoppedAt: number[] = [];
   connect(_dest: AudioNodeLike): void {}
-  start(when = 0): void {
+  start(when = 0, offset?: number, duration?: number): void {
     this.startedAt = when;
+    this.startedOffset = offset;
+    this.startedDuration = duration;
   }
   stop(when = 0): void {
     this.stoppedAt.push(when);
@@ -127,7 +138,10 @@ class FakeBufferSourceNode implements AudioBufferSourceNodeLike {
 
 class FakeWaveShaperNode implements WaveShaperNodeLike {
   curve: Float32Array<ArrayBuffer> | null = null;
-  connect(_dest: AudioNodeLike): void {}
+  readonly connectedTo: AudioNodeLike[] = [];
+  connect(dest: AudioNodeLike): void {
+    this.connectedTo.push(dest);
+  }
 }
 
 class FakeAudioContext implements AudioContextLike {
@@ -378,13 +392,163 @@ describe('7-voice pure synth bank and velocity-to-timbre mapping', () => {
 
     assert.equal(ctx48.buffers.length, 1, 'noise buffer should be cached per context/sampleRate');
     assert.equal(ctx48.buffers[0]?.sampleRate, 48000);
-    assert.equal(ctx48.buffers[0]?.length, Math.floor(48000 * 0.6));
+    assert.equal(ctx48.buffers[0]?.length, Math.floor(48000 * NOISE_DURATION_SEC));
 
     // Rebuilds when sampleRate changes.
     const ctx44 = new FakeAudioContext(44100);
     bank.triggerVoice(ctx44, ctx44.createGain(), 'snare', 'x', 0.5);
     assert.equal(ctx44.buffers.length, 1);
     assert.equal(ctx44.buffers[0]?.sampleRate, 44100);
+  });
+
+  it('separates clap spectrally and temporally above snare and orders the 7-voice spectrum', () => {
+    for (const token of ['X', 'x', 'g'] as const) {
+      const snare = computeVoiceTimbre('snare', token);
+      const clap = computeVoiceTimbre('clap', token);
+      const clapEndSec = CLAP_BURST_OFFSETS[CLAP_BURST_OFFSETS.length - 1]! + clap.decaySec;
+
+      assert.ok(
+        clap.filterHz > snare.filterHz,
+        `clap filterHz (${clap.filterHz}) must sit above snare (${snare.filterHz}) at ${token}`,
+      );
+      assert.ok(
+        clapEndSec - snare.decaySec >= 0.05,
+        `clap tail (${clapEndSec.toFixed(3)}s) must bloom at least 50ms past snare (${snare.decaySec.toFixed(3)}s) at ${token}`,
+      );
+    }
+
+    // Confirm monotonic spectral separation across normal and accent hits.
+    for (const token of ['x', 'X'] as const) {
+      const kick = computeVoiceTimbre('kick', token);
+      const tom = computeVoiceTimbre('tom', token);
+      const rim = computeVoiceTimbre('rim', token);
+      const snare = computeVoiceTimbre('snare', token);
+      const clap = computeVoiceTimbre('clap', token);
+      const hat = computeVoiceTimbre('hat', token);
+      assert.ok(
+        kick.filterHz < tom.filterHz &&
+          tom.filterHz < rim.filterHz &&
+          rim.filterHz < snare.filterHz &&
+          snare.filterHz < clap.filterHz &&
+          clap.filterHz < hat.filterHz,
+        `spectral ladder violated at ${token}`,
+      );
+      assert.ok(clap.filterHz - snare.filterHz >= 1000, `clap must clear snare by >=1 kHz at ${token}`);
+    }
+
+    // Rim shell overtone sits off snare crack (1600 Hz) and stick transient clears clap (2600 Hz).
+    const bank = new VoiceBank();
+    const ctx = new FakeAudioContext(48000);
+    bank.triggerVoice(ctx, ctx.createGain(), 'rim', 'x', 1.0);
+    const overtoneFreq = ctx.oscs[1]?.frequency.value;
+    const stickFilterFreq = ctx.filters[1]?.frequency.value;
+    assert.equal(overtoneFreq, 1120);
+    assert.ok((stickFilterFreq ?? 0) > computeVoiceTimbre('clap', 'x').filterHz);
+  });
+
+  it('schedules 4-burst clap flam with dual-band sheen and non-overlapping noise offsets across all noise voices', () => {
+    const bank = new VoiceBank();
+    const clapCtx = new FakeAudioContext(48000);
+    bank.triggerVoice(clapCtx, clapCtx.createGain(), 'clap', 'X', 2.0);
+
+    assert.equal(clapCtx.sources.length, 4, 'clap must trigger 4 staggered noise bursts');
+    assert.equal(clapCtx.filters.length, 2, 'clap uses presence bandpass plus parallel upper sheen');
+    assert.equal(clapCtx.filters[0]?.type, 'bandpass');
+    assert.equal(clapCtx.filters[0]?.frequency.value, 3250);
+    assert.equal(clapCtx.filters[1]?.type, 'bandpass');
+    assert.equal(clapCtx.filters[1]?.frequency.value, 5500);
+
+    const expectedStarts = CLAP_BURST_OFFSETS.map((o) => 2.0 + o);
+    clapCtx.sources.forEach((src, i) => {
+      assert.ok(Math.abs((src.startedAt ?? -1) - expectedStarts[i]!) < 1e-9);
+      assert.equal(src.startedOffset, NOISE_BUFFER_OFFSETS.clapBursts[i]);
+    });
+
+    // Simultaneous accent hit of all 7 voices: 9 noise buffer sources, all disjoint inside NOISE_DURATION_SEC.
+    const allCtx = new FakeAudioContext(48000);
+    const dest = allCtx.createGain();
+    for (const track of DRUM_TRACK_NAMES) {
+      bank.triggerVoice(allCtx, dest, track, 'X', 1.0);
+    }
+
+    assert.equal(allCtx.sources.length, 9, 'snare(1)+hat(1)+open_hat(1)+clap(4)+rim(1)+tom(1)');
+    const windows = allCtx.sources.map((src) => {
+      const start = src.startedAt ?? 0;
+      const stop = src.stoppedAt[0] ?? start;
+      const offset = src.startedOffset;
+      assert.equal(typeof offset, 'number', 'every noise voice must pass an explicit buffer offset');
+      return { offset: offset!, end: offset! + (stop - start) };
+    });
+
+    windows.sort((a, b) => a.offset - b.offset);
+    for (let i = 0; i < windows.length; i += 1) {
+      const curr = windows[i]!;
+      assert.ok(curr.offset >= 0 && curr.end <= NOISE_DURATION_SEC, `window ${i} exceeds buffer`);
+      if (i > 0) {
+        const prev = windows[i - 1]!;
+        assert.ok(
+          curr.offset > prev.end,
+          `noise buffer window ${i} (${curr.offset}) overlaps previous end (${prev.end})`,
+        );
+      }
+    }
+  });
+
+  it('routes loop and audition outputs through a soft-clipping master headroom bus', async () => {
+    const timers = createFakeTimers();
+    const fakeCtx = new FakeAudioContext(48000);
+    const engine = new AudioEngine({
+      createAudioContext: () => fakeCtx,
+      setInterval: timers.setInterval,
+      clearInterval: timers.clearInterval,
+      setTimeout: timers.setTimeout,
+      clearTimeout: timers.clearTimeout,
+      requestAnimationFrame: timers.requestAnimationFrame,
+      cancelAnimationFrame: timers.cancelAnimationFrame,
+      hasWakeLockSupport: () => false,
+    });
+
+    await engine.start({
+      tracks: {
+        kick: 'X...|....|X...|....',
+        snare: '....|X...|....|X...',
+        clap: '....|X...|....|X...',
+        hat: 'X...|X...|X...|X...',
+      },
+      bpm: 120,
+      loop: true,
+    });
+
+    const masterGain = fakeCtx.gains[0]!;
+    const masterShaper = fakeCtx.shapers[0]!;
+    const runGain = fakeCtx.gains[1]!;
+    assert.equal(masterGain.gain.value, MASTER_HEADROOM_GAIN);
+    assert.ok(MASTER_HEADROOM_GAIN < 1);
+    assert.ok(masterGain.connectedTo.includes(masterShaper));
+    assert.ok(masterShaper.connectedTo.includes(fakeCtx.destination));
+    assert.ok(runGain.connectedTo.includes(masterGain));
+
+    assert.ok(masterShaper.curve !== null && masterShaper.curve.length >= 2);
+    for (let i = 0; i < masterShaper.curve.length; i += 1) {
+      const sample = masterShaper.curve[i]!;
+      assert.ok(Math.abs(sample) < 1.0, 'master soft-clipper curve must stay strictly below 1.0');
+      if (i > 0) {
+        assert.ok(sample >= masterShaper.curve[i - 1]!, 'master soft-clipper curve must be monotonic');
+      }
+    }
+
+    // Stacked snare(X) + clap(X) stays below unity even before soft-clipping.
+    const snareAccent = computeVoiceTimbre('snare', 'X').gain + 0.22;
+    const clapAccent = computeVoiceTimbre('clap', 'X').gain;
+    assert.ok((snareAccent + clapAccent) * MASTER_HEADROOM_GAIN < 1.0);
+
+    // Audition oneShotGain also routes through masterGain.
+    engine.stop();
+    const gainsBeforeAudition = fakeCtx.gains.length;
+    await engine.triggerOneShotVoice('clap', 'X');
+    const oneShotGain = fakeCtx.gains[gainsBeforeAudition]!;
+    assert.ok(oneShotGain.connectedTo.includes(masterGain));
+    engine.dispose();
   });
 
   it('chokes open_hat safely on audio time when hat fires after or simultaneously', () => {

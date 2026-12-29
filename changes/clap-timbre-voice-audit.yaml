@@ -1,0 +1,6 @@
+date: "2026-12-29"
+timestamp: "2026-12-29T01:00:08Z"
+summary: separate clap timbre and tail above snare, decorrelate shared noise-buffer offsets across all 7 voices, tighten spectral separation, and add master headroom soft-clipping to prevent stacked clipping.
+feedbackIds:
+  - fb-my7y8wsr-69tyl8
+placeholders: []
