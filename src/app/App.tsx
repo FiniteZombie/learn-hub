@@ -17,6 +17,7 @@ import type {
   FeedbackSource,
   ProgressState,
   Settings,
+  ThemeMode,
 } from '../contract/index.ts';
 import {
   createFeedbackStoreAdapter,
@@ -62,6 +63,13 @@ import { formatWhatsNewTimestamp } from './whatsNew.ts';
 import { ReviewScreen } from './ReviewScreen.tsx';
 import { parseHashRoute, routeToHash } from './router.ts';
 import type { AppRoute } from './router.ts';
+import {
+  applyThemeToDocument,
+  getSystemPrefersLight,
+  readStoredThemeMode,
+  resolveTheme,
+} from './theme.ts';
+import type { ResolvedTheme } from './theme.ts';
 
 function hasSharedQueryFlag(): boolean {
   if (typeof window === 'undefined') {
@@ -85,7 +93,13 @@ export function App() {
     parseHashRoute(typeof window !== 'undefined' ? window.location.hash : '#/'),
   );
   const [progress, setProgress] = useState<ProgressState>(() => createInitialProgress());
-  const [settings, setSettings] = useState<Settings>(() => createDefaultSettings());
+  const [settings, setSettings] = useState<Settings>(() => ({
+    ...createDefaultSettings(),
+    themeMode: readStoredThemeMode() ?? 'dark',
+  }));
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
+    resolveTheme(readStoredThemeMode() ?? 'dark', getSystemPrefersLight()),
+  );
   const [outbox, setOutbox] = useState<FeedbackOutboxEntry[]>([]);
   const [persistedStorage, setPersistedStorage] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
@@ -225,6 +239,25 @@ export function App() {
       active = false;
     };
   }, [checkSharedImages, triggerOutboxFlush]);
+
+  useEffect(() => {
+    setResolvedTheme(applyThemeToDocument(settings.themeMode));
+    if (
+      settings.themeMode !== 'system' ||
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      return;
+    }
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const handleChange = () => {
+      setResolvedTheme(applyThemeToDocument('system'));
+    };
+    mq.addEventListener('change', handleChange);
+    return () => {
+      mq.removeEventListener('change', handleChange);
+    };
+  }, [settings.themeMode]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -414,6 +447,25 @@ export function App() {
         setSettingsStatus(`daily goal set to ${dailyGoalXp} xp`);
       } catch {
         setSettingsError('failed to save daily goal');
+      }
+    },
+    [settings],
+  );
+
+  const handleChangeThemeMode = useCallback(
+    async (themeMode: ThemeMode) => {
+      setSettingsError('');
+      setResolvedTheme(applyThemeToDocument(themeMode));
+      const nextSettings: Settings = {
+        ...settings,
+        themeMode,
+      };
+      setSettings(nextSettings);
+      try {
+        await saveSettings(nextSettings);
+        setSettingsStatus(`theme set to ${themeMode}`);
+      } catch {
+        setSettingsError('failed to save theme');
       }
     },
     [settings],
@@ -900,6 +952,36 @@ export function App() {
             >
               send feedback / request feature
             </button>
+          </section>
+
+          <section className="card" aria-label="appearance">
+            <h2 className="card-title">appearance</h2>
+            <p className="card-subtitle" data-testid="settings-theme-status">
+              {settings.themeMode === 'system'
+                ? `following system (${resolvedTheme})`
+                : settings.themeMode === 'light'
+                  ? 'light theme active'
+                  : 'oled dark active'}
+            </p>
+            <div className="theme-pill-row" role="group" aria-label="theme mode">
+              {(['dark', 'light', 'system'] as const).map((mode) => {
+                const active = settings.themeMode === mode;
+                const inactiveGlyph = mode === 'dark' ? '●' : mode === 'light' ? '○' : '◐';
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`settings-theme-${mode}`}
+                    className={`theme-pill ${active ? 'theme-pill-active' : ''}`}
+                    onClick={() => void handleChangeThemeMode(mode)}
+                  >
+                    <span aria-hidden="true">{active ? '✓' : inactiveGlyph}</span>
+                    <span>{mode}</span>
+                  </button>
+                );
+              })}
+            </div>
           </section>
 
           <section className="card" aria-label="feedback github settings">

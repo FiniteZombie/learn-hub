@@ -603,7 +603,7 @@ export function AntigravityJobSheet({
               borderRadius: '12px',
               border: `2px solid ${COLORS.good}`,
               background: launching ? COLORS.goodBg : COLORS.goodStrongBg,
-              color: COLORS.text,
+              color: launching ? COLORS.good : COLORS.goodInk,
               fontSize: '15px',
               fontWeight: 700,
               textTransform: 'lowercase',

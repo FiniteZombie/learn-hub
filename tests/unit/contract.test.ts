@@ -476,7 +476,12 @@ describe('storage, backup envelope, feedback, and changes schemas', () => {
     const settings = SettingsSchema.parse({ version: 1 });
     assert.equal(settings.cropStatusBarDefault, false);
     assert.equal(settings.githubRepo, 'learn-hub');
+    assert.equal(settings.themeMode, 'dark');
     assert.equal(settings.backupNudgeDismissedAt, undefined);
+
+    assert.equal(SettingsSchema.parse({ version: 1, themeMode: 'light' }).themeMode, 'light');
+    assert.equal(SettingsSchema.parse({ version: 1, themeMode: 'system' }).themeMode, 'system');
+    assert.equal(SettingsSchema.safeParse({ version: 1, themeMode: 'sepia' }).success, false);
 
     const dismissedSettings = SettingsSchema.parse({
       version: 1,

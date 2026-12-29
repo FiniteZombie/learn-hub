@@ -106,7 +106,7 @@ export function PatternPreview({ pattern }: PatternPreviewProps) {
                   justifyItems: 'center',
                   height: '22px',
                   borderRadius: '4px',
-                  backgroundColor: beat % 2 === 0 ? 'rgba(15, 23, 42, 0.7)' : 'rgba(15, 23, 42, 0.4)',
+                  backgroundColor: beat % 2 === 0 ? 'var(--beat-band-even)' : 'var(--beat-band-odd)',
                   border: `1px solid ${COLORS.borderSubtle}`,
                   minWidth: 0,
                 }}

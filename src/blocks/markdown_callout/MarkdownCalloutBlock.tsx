@@ -39,7 +39,7 @@ function renderInline(nodes: MarkdownInlineNode[]) {
             style={{
               padding: '1px 5px',
               borderRadius: '4px',
-              backgroundColor: '#0f172a',
+              backgroundColor: COLORS.bg,
               border: `1px solid ${COLORS.border}`,
               fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
               fontSize: '0.875em',

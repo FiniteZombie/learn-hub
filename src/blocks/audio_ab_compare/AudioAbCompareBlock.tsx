@@ -203,14 +203,14 @@ export function AudioAbCompareBlock({
                     borderRadius: '10px',
                     border: cardBorder,
                     backgroundColor: isSelected || isCorrectReveal ? COLORS.goodStrong : COLORS.surfaceElevated,
-                    color: COLORS.text,
+                    color: isSelected || isCorrectReveal ? COLORS.goodInk : COLORS.text,
                     fontSize: '0.875rem',
                     fontWeight: 700,
                     cursor: terminal ? 'default' : 'pointer',
                     textTransform: 'lowercase',
                   }}
                 >
-                  <span aria-hidden="true" style={{ color: isSelected || isCorrectReveal ? '#f8fafc' : indicatorColor }}>
+                  <span aria-hidden="true" style={{ color: isSelected || isCorrectReveal ? COLORS.goodInk : indicatorColor }}>
                     {indicator}
                   </span>
                   <span>{`choose ${labelLower}`}</span>

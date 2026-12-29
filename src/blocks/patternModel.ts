@@ -84,16 +84,16 @@ export function getVelocityVisualMeta(token: DrumVelocityChar): VelocityVisualMe
         label: 'accent',
         sizePx: 11,
         borderRadius: '2px',
-        backgroundColor: '#38bdf8',
-        border: '1.5px solid #e0f2fe',
+        backgroundColor: 'var(--accent-fill)',
+        border: '1.5px solid var(--accent-border)',
       };
     case 'x':
       return {
         label: 'hit',
         sizePx: 8,
         borderRadius: '9999px',
-        backgroundColor: '#0ea5e9',
-        border: '1px solid #7dd3fc',
+        backgroundColor: 'var(--hit-fill)',
+        border: '1px solid var(--hit-border)',
       };
     case 'g':
       return {
@@ -101,14 +101,14 @@ export function getVelocityVisualMeta(token: DrumVelocityChar): VelocityVisualMe
         sizePx: 6,
         borderRadius: '9999px',
         backgroundColor: 'transparent',
-        border: '1.5px solid #94a3b8',
+        border: '1.5px solid var(--ghost-border)',
       };
     case '.':
       return {
         label: 'rest',
         sizePx: 3,
         borderRadius: '9999px',
-        backgroundColor: '#475569',
+        backgroundColor: 'var(--rest-dot)',
         border: 'none',
       };
   }

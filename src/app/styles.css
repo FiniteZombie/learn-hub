@@ -1,19 +1,110 @@
-:root {
-  --bg: #0f172a;
-  --surface: #1e293b;
-  --surface-elevated: #263449;
-  --border: #334155;
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #0b0d14;
+  --surface-elevated: #141826;
+  --surface-alt: #05070c;
+  --downbeat-bg: #121724;
+  --border: #2a3142;
+  --border-subtle: #1c2230;
+  --border-strong: #424d66;
   --text: #f8fafc;
+  --text-muted: #cbd5e1;
   --muted: #94a3b8;
-  --good: #38bdf8;
-  --good-strong: #0284c7;
-  --good-bg: rgba(56, 189, 248, 0.14);
-  --bad: #f87171;
-  --bad-strong: #dc2626;
-  --bad-bg: rgba(248, 113, 113, 0.14);
-  --warn: #fbbf24;
-  --warn-strong: #d97706;
-  --warn-bg: rgba(251, 191, 36, 0.14);
+  /* Colorblind-safe vivid semantics: cyan/blue = good, red = bad, amber = warning. */
+  --good: #00e5ff;
+  --good-strong: #0099c8;
+  --good-bg: rgba(0, 229, 255, 0.14);
+  --good-bg-solid: #042530;
+  --good-border-soft: #7aefff;
+  --good-text-soft: #bdf7ff;
+  --good-ink: #00131a;
+  --good-hit: #00b8e6;
+  --bad: #ff5c72;
+  --bad-strong: #d92646;
+  --bad-bg: rgba(255, 92, 114, 0.15);
+  --bad-bg-solid: #2f0812;
+  --bad-text-soft: #ffb3be;
+  --bad-ink: #ffffff;
+  --warn: #ffd13b;
+  --warn-strong: #d99b00;
+  --warn-bg: rgba(255, 209, 59, 0.14);
+  --warn-bg-solid: #2b1d02;
+  --warn-text-soft: #ffe899;
+  --warn-ink: #1a1000;
+  /* Shared rave neon accent tokens for celebration effects and future accents. */
+  --neon-cyan: #00f0ff;
+  --neon-blue: #3b82f6;
+  --neon-magenta: #ff2ebd;
+  --neon-amber: #ffd000;
+  --neon-violet: #a855f7;
+  --shadow-pop: 0 12px 28px rgba(0, 0, 0, 0.85);
+  --beat-band-even: rgba(20, 24, 38, 0.9);
+  --beat-band-odd: rgba(11, 13, 20, 0.55);
+  --accent-fill: #00e5ff;
+  --accent-border: #bff9ff;
+  --accent-ink: #00131a;
+  --hit-fill: #00b8e6;
+  --hit-border: #7aefff;
+  --ghost-border: #cbd5e1;
+  --rest-dot: #475569;
+  --playhead-ring: #f8fafc;
+  --disabled-bg: #1c2230;
+  --disabled-border: #2a3142;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-elevated: #f1f5f9;
+  --surface-alt: #eef2f6;
+  --downbeat-bg: #e2e8f0;
+  --border: #cbd5e1;
+  --border-subtle: #e2e8f0;
+  --border-strong: #64748b;
+  --text: #0f172a;
+  --text-muted: #334155;
+  --muted: #475569;
+  --good: #0369a1;
+  --good-strong: #026aa2;
+  --good-bg: rgba(2, 132, 199, 0.12);
+  --good-bg-solid: #e0f2fe;
+  --good-border-soft: #0284c7;
+  --good-text-soft: #075985;
+  --good-ink: #ffffff;
+  --good-hit: #0284c7;
+  --bad: #be123c;
+  --bad-strong: #be123c;
+  --bad-bg: rgba(225, 29, 72, 0.1);
+  --bad-bg-solid: #ffe4e6;
+  --bad-text-soft: #881337;
+  --bad-ink: #ffffff;
+  --warn: #92400e;
+  --warn-strong: #b45309;
+  --warn-bg: rgba(217, 119, 6, 0.14);
+  --warn-bg-solid: #fef3c7;
+  --warn-text-soft: #78350f;
+  --warn-ink: #ffffff;
+  --neon-cyan: #0e7490;
+  --neon-blue: #2563eb;
+  --neon-magenta: #be185d;
+  --neon-amber: #b45309;
+  --neon-violet: #7c3aed;
+  --shadow-pop: 0 12px 28px rgba(15, 23, 42, 0.18);
+  --beat-band-even: rgba(226, 232, 240, 0.72);
+  --beat-band-odd: rgba(241, 245, 249, 0.75);
+  --accent-fill: #026aa2;
+  --accent-border: #0c4a6e;
+  --accent-ink: #ffffff;
+  --hit-fill: #0284c7;
+  --hit-border: #0369a1;
+  --ghost-border: #334155;
+  --rest-dot: #94a3b8;
+  --playhead-ring: #0f172a;
+  --disabled-bg: #e2e8f0;
+  --disabled-border: #cbd5e1;
 }
 
 *,
@@ -279,7 +370,7 @@ button {
 .btn-primary {
   background-color: var(--good-strong);
   border-color: var(--good);
-  color: #f8fafc;
+  color: var(--good-ink);
 }
 
 .btn-primary:disabled {
@@ -296,13 +387,28 @@ button {
 .btn-warn {
   background-color: var(--warn-strong);
   border-color: var(--warn);
-  color: #0f172a;
+  color: var(--warn-ink);
+}
+
+.btn-danger {
+  background-color: var(--bad-strong);
+  border-color: var(--bad);
+  color: var(--bad-ink);
 }
 
 .btn-ghost {
   background-color: transparent;
   border-color: var(--border);
   color: var(--text);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--good);
+  outline-offset: 2px;
 }
 
 .bottom-nav {
@@ -574,6 +680,36 @@ button {
 }
 
 .goal-pill-active {
+  border: 2px solid var(--good);
+  background-color: var(--good-bg);
+  color: var(--good);
+}
+
+.theme-pill-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.theme-pill {
+  min-height: 48px;
+  min-width: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 6px;
+  white-space: nowrap;
+  text-transform: lowercase;
+}
+
+.theme-pill-active {
   border: 2px solid var(--good);
   background-color: var(--good-bg);
   color: var(--good);
