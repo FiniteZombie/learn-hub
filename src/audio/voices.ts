@@ -13,7 +13,27 @@ import type {
 
 const OPEN_HAT_RATIOS = [2.0, 3.0, 4.16, 5.43, 6.79, 8.21] as const;
 const OPEN_HAT_BASE_HZ = 260;
-const NOISE_DURATION_SEC = 0.6;
+
+export const NOISE_DURATION_SEC = 2.0;
+export const CLAP_BURST_OFFSETS = [0, 0.01, 0.021, 0.033] as const;
+
+// Non-overlapping start offsets within the shared noise buffer so simultaneous voices never phase-lock.
+export const NOISE_BUFFER_OFFSETS = {
+  snare: 0.0,
+  hat: 0.26,
+  open_hat: 0.42,
+  clapBursts: [0.9, 0.98, 1.06, 1.14] as const,
+  rimStick: 1.46,
+  tomAttack: 1.54,
+} as const;
+
+const CLAP_SLAP_DECAY_SEC = 0.024;
+const CLAP_TAIL_DECAY_SEC = 0.21;
+const CLAP_SLAP_GAIN = 0.3;
+const CLAP_TAIL_GAIN = 0.42;
+const CLAP_SHEEN_BASE_HZ = 4400;
+const CLAP_SHEEN_Q = 2.0;
+const CLAP_SHEEN_MIX = 0.35;
 
 export interface VoiceTimbreProfile {
   filterHz: number;
@@ -31,48 +51,48 @@ export function computeVoiceTimbre(
       return {
         filterHz: Math.max(160, 420 * vel.filterScale),
         decaySec: 0.24 * vel.decayScale,
-        gain: 0.9 * vel.gain,
+        gain: 0.82 * vel.gain,
       };
     case 'snare':
       return {
-        filterHz: Math.max(850, 1850 * vel.filterScale),
+        filterHz: Math.max(850, 1600 * vel.filterScale),
         decaySec: 0.16 * vel.decayScale,
-        gain: 0.55 * vel.gain,
+        gain: 0.38 * vel.gain,
       };
     case 'hat':
       return {
-        filterHz: Math.max(2200, 6200 * vel.filterScale),
+        filterHz: Math.max(2200, 6800 * vel.filterScale),
         decaySec: 0.065 * vel.decayScale,
-        gain: 0.36 * vel.gain,
+        gain: 0.28 * vel.gain,
       };
     case 'open_hat':
       return {
         filterHz: Math.max(3200, 6500 * vel.filterScale),
         decaySec: 0.32 * vel.decayScale,
-        gain: 0.38 * vel.gain,
+        gain: 0.3 * vel.gain,
       };
     case 'clap':
       return {
-        filterHz: Math.max(800, 1450 * vel.filterScale),
-        decaySec: 0.14 * vel.decayScale,
-        gain: 0.48 * vel.gain,
+        filterHz: Math.max(800, 2600 * vel.filterScale),
+        decaySec: CLAP_TAIL_DECAY_SEC * vel.decayScale,
+        gain: CLAP_TAIL_GAIN * vel.gain,
       };
     case 'rim':
       return {
-        filterHz: Math.max(900, 1250 * vel.filterScale),
+        filterHz: Math.max(900, 1150 * vel.filterScale),
         decaySec: 0.028 * vel.decayScale,
-        gain: 0.62 * vel.gain,
+        gain: 0.46 * vel.gain,
       };
     case 'tom':
       return {
-        filterHz: Math.max(380, 950 * vel.filterScale),
-        decaySec: 0.26 * vel.decayScale,
-        gain: 0.78 * vel.gain,
+        filterHz: Math.max(380, 1050 * vel.filterScale),
+        decaySec: 0.25 * vel.decayScale,
+        gain: 0.58 * vel.gain,
       };
   }
 }
 
-function createTanhCurve(drive: number, samples = 256): Float32Array<ArrayBuffer> {
+export function createTanhCurve(drive: number, samples = 256): Float32Array<ArrayBuffer> {
   const curve = new Float32Array(new ArrayBuffer(samples * Float32Array.BYTES_PER_ELEMENT));
   for (let i = 0; i < samples; i += 1) {
     const x = (i * 2) / (samples - 1) - 1;
@@ -271,7 +291,7 @@ export class VoiceBank {
     filter.frequency.setValueAtTime(Math.max(160, 420 * vel.filterScale), time);
 
     vca.gain.setValueAtTime(0.0001, time);
-    vca.gain.linearRampToValueAtTime(0.9 * vel.gain, time + 0.004);
+    vca.gain.linearRampToValueAtTime(0.82 * vel.gain, time + 0.004);
     vca.gain.exponentialRampToValueAtTime(0.0001, time + decay);
 
     osc.connect(shaper);
@@ -293,19 +313,19 @@ export class VoiceBank {
     noise.buffer = this.getNoiseBuffer(ctx);
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(Math.max(850, 1850 * vel.filterScale), time);
-    filter.Q.setValueAtTime(0.9, time);
+    filter.frequency.setValueAtTime(Math.max(850, 1600 * vel.filterScale), time);
+    filter.Q.setValueAtTime(1.1, time);
 
     const noiseGain = ctx.createGain();
     const noiseDecay = 0.16 * vel.decayScale;
     noiseGain.gain.setValueAtTime(0.0001, time);
-    noiseGain.gain.linearRampToValueAtTime(0.55 * vel.gain, time + 0.002);
+    noiseGain.gain.linearRampToValueAtTime(0.38 * vel.gain, time + 0.002);
     noiseGain.gain.exponentialRampToValueAtTime(0.0001, time + noiseDecay);
 
     noise.connect(filter);
     filter.connect(noiseGain);
     noiseGain.connect(destination);
-    noise.start(time);
+    noise.start(time, NOISE_BUFFER_OFFSETS.snare);
     noise.stop(time + noiseDecay + 0.02);
 
     const body = ctx.createOscillator();
@@ -316,7 +336,7 @@ export class VoiceBank {
     body.frequency.exponentialRampToValueAtTime(118, time + bodyDecay);
 
     bodyGain.gain.setValueAtTime(0.0001, time);
-    bodyGain.gain.linearRampToValueAtTime(0.32 * vel.gain, time + 0.002);
+    bodyGain.gain.linearRampToValueAtTime(0.22 * vel.gain, time + 0.002);
     bodyGain.gain.exponentialRampToValueAtTime(0.0001, time + bodyDecay);
 
     body.connect(bodyGain);
@@ -335,18 +355,18 @@ export class VoiceBank {
     noise.buffer = this.getNoiseBuffer(ctx);
     const filter = ctx.createBiquadFilter();
     filter.type = 'highpass';
-    filter.frequency.setValueAtTime(Math.max(2200, 6200 * vel.filterScale), time);
+    filter.frequency.setValueAtTime(Math.max(2200, 6800 * vel.filterScale), time);
 
     const gain = ctx.createGain();
     const decay = 0.065 * vel.decayScale;
     gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(0.36 * vel.gain, time + 0.001);
+    gain.gain.linearRampToValueAtTime(0.28 * vel.gain, time + 0.001);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
 
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(destination);
-    noise.start(time);
+    noise.start(time, NOISE_BUFFER_OFFSETS.hat);
     noise.stop(time + decay + 0.015);
   }
 
@@ -356,29 +376,41 @@ export class VoiceBank {
     time: number,
     vel: VelocityParams,
   ): void {
-    const bursts = [0, 0.012, 0.024];
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(Math.max(800, 1450 * vel.filterScale), time);
-    filter.Q.setValueAtTime(1.2, time);
+    filter.frequency.setValueAtTime(Math.max(800, 2600 * vel.filterScale), time);
+    filter.Q.setValueAtTime(2.0, time);
     filter.connect(destination);
 
-    for (let i = 0; i < bursts.length; i += 1) {
-      const offset = bursts[i] ?? 0;
-      const isTail = i === bursts.length - 1;
-      const decay = (isTail ? 0.14 : 0.025) * vel.decayScale;
+    // Parallel upper-sheen bandpass adds hand-clap crispness above snare without invading hat high end.
+    const sheenFilter = ctx.createBiquadFilter();
+    sheenFilter.type = 'bandpass';
+    sheenFilter.frequency.setValueAtTime(Math.max(1800, CLAP_SHEEN_BASE_HZ * vel.filterScale), time);
+    sheenFilter.Q.setValueAtTime(CLAP_SHEEN_Q, time);
+    const sheenGain = ctx.createGain();
+    sheenGain.gain.setValueAtTime(CLAP_SHEEN_MIX, time);
+    sheenFilter.connect(sheenGain);
+    sheenGain.connect(destination);
+
+    for (let i = 0; i < CLAP_BURST_OFFSETS.length; i += 1) {
+      const offset = CLAP_BURST_OFFSETS[i] ?? 0;
+      const bufOffset = NOISE_BUFFER_OFFSETS.clapBursts[i] ?? NOISE_BUFFER_OFFSETS.clapBursts[0];
+      const isTail = i === CLAP_BURST_OFFSETS.length - 1;
+      const decay = (isTail ? CLAP_TAIL_DECAY_SEC : CLAP_SLAP_DECAY_SEC) * vel.decayScale;
+      const peakGain = (isTail ? CLAP_TAIL_GAIN : CLAP_SLAP_GAIN) * vel.gain;
       const start = time + offset;
       const noise = ctx.createBufferSource();
       noise.buffer = this.getNoiseBuffer(ctx);
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime((isTail ? 0.48 : 0.34) * vel.gain, start + 0.002);
+      gain.gain.linearRampToValueAtTime(peakGain, start + 0.002);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + decay);
 
       noise.connect(gain);
       gain.connect(filter);
-      noise.start(start);
+      gain.connect(sheenFilter);
+      noise.start(start, bufOffset);
       noise.stop(start + decay + 0.02);
     }
   }
@@ -408,7 +440,7 @@ export class VoiceBank {
     // Initialize intrinsic gain near zero so cancelling automation at startTime never reverts to 1.0.
     vca.gain.value = 0.0001;
     vca.gain.setValueAtTime(0.0001, time);
-    vca.gain.linearRampToValueAtTime(0.38 * vel.gain, time + 0.002);
+    vca.gain.linearRampToValueAtTime(0.3 * vel.gain, time + 0.002);
     // Use setTargetAtTime for decay so lookahead cancelScheduledValues(chokeTime) preserves prior decay.
     vca.gain.setTargetAtTime(0.0001, time + 0.002, decay / 6);
 
@@ -429,7 +461,7 @@ export class VoiceBank {
     noiseMix.gain.setValueAtTime(0.2, time);
     noise.connect(noiseMix);
     noiseMix.connect(bandpass);
-    noise.start(time);
+    noise.start(time, NOISE_BUFFER_OFFSETS.open_hat);
     noise.stop(stopAt);
 
     oscBus.connect(bandpass);
@@ -458,12 +490,12 @@ export class VoiceBank {
     const shellDecay = 0.028 * vel.decayScale;
     const shellFilter = ctx.createBiquadFilter();
     shellFilter.type = 'bandpass';
-    shellFilter.frequency.setValueAtTime(Math.max(900, 1250 * vel.filterScale), time);
-    shellFilter.Q.setValueAtTime(2.8, time);
+    shellFilter.frequency.setValueAtTime(Math.max(900, 1150 * vel.filterScale), time);
+    shellFilter.Q.setValueAtTime(3.5, time);
 
     const shellVca = ctx.createGain();
     shellVca.gain.setValueAtTime(0.0001, time);
-    shellVca.gain.linearRampToValueAtTime(0.62 * vel.gain, time + 0.0015);
+    shellVca.gain.linearRampToValueAtTime(0.46 * vel.gain, time + 0.0015);
     shellVca.gain.exponentialRampToValueAtTime(0.0001, time + shellDecay);
 
     const bodyOsc = ctx.createOscillator();
@@ -475,7 +507,7 @@ export class VoiceBank {
 
     const overtoneOsc = ctx.createOscillator();
     overtoneOsc.type = 'sine';
-    overtoneOsc.frequency.setValueAtTime(1680, time);
+    overtoneOsc.frequency.setValueAtTime(1120, time);
     const overtoneGain = ctx.createGain();
     overtoneGain.gain.setValueAtTime(0.45, time);
     overtoneOsc.connect(overtoneGain);
@@ -491,18 +523,18 @@ export class VoiceBank {
     stickNoise.buffer = this.getNoiseBuffer(ctx);
     const stickFilter = ctx.createBiquadFilter();
     stickFilter.type = 'bandpass';
-    stickFilter.frequency.setValueAtTime(Math.max(1400, 2800 * vel.filterScale), time);
-    stickFilter.Q.setValueAtTime(2.0, time);
+    stickFilter.frequency.setValueAtTime(Math.max(1400, 3800 * vel.filterScale), time);
+    stickFilter.Q.setValueAtTime(2.6, time);
 
     const stickVca = ctx.createGain();
     stickVca.gain.setValueAtTime(0.0001, time);
-    stickVca.gain.linearRampToValueAtTime(0.36 * vel.gain, time + 0.001);
+    stickVca.gain.linearRampToValueAtTime(0.22 * vel.gain, time + 0.001);
     stickVca.gain.exponentialRampToValueAtTime(0.0001, time + stickDecay);
 
     stickNoise.connect(stickFilter);
     stickFilter.connect(stickVca);
     stickVca.connect(destination);
-    stickNoise.start(time);
+    stickNoise.start(time, NOISE_BUFFER_OFFSETS.rimStick);
     stickNoise.stop(time + stickDecay + 0.015);
   }
 
@@ -512,22 +544,22 @@ export class VoiceBank {
     time: number,
     vel: VelocityParams,
   ): void {
-    const decay = 0.26 * vel.decayScale;
+    const decay = 0.25 * vel.decayScale;
     const mix = ctx.createGain();
     mix.gain.setValueAtTime(1, time);
 
     const primary = ctx.createOscillator();
     primary.type = 'sine';
-    primary.frequency.setValueAtTime(210, time);
-    primary.frequency.exponentialRampToValueAtTime(115, time + 0.055);
+    primary.frequency.setValueAtTime(240, time);
+    primary.frequency.exponentialRampToValueAtTime(132, time + 0.055);
     primary.connect(mix);
     primary.start(time);
     primary.stop(time + decay + 0.02);
 
     const harmonic = ctx.createOscillator();
     harmonic.type = 'triangle';
-    harmonic.frequency.setValueAtTime(420, time);
-    harmonic.frequency.exponentialRampToValueAtTime(230, time + 0.055);
+    harmonic.frequency.setValueAtTime(480, time);
+    harmonic.frequency.exponentialRampToValueAtTime(264, time + 0.055);
     const harmonicGain = ctx.createGain();
     // -12 dB secondary harmonic keeps tom pitch legible on small phone speakers.
     harmonicGain.gain.setValueAtTime(0.251, time);
@@ -540,16 +572,16 @@ export class VoiceBank {
     attackNoise.buffer = this.getNoiseBuffer(ctx);
     const attackFilter = ctx.createBiquadFilter();
     attackFilter.type = 'bandpass';
-    attackFilter.frequency.setValueAtTime(750, time);
+    attackFilter.frequency.setValueAtTime(1050, time);
     attackFilter.Q.setValueAtTime(1.5, time);
     const attackGain = ctx.createGain();
     attackGain.gain.setValueAtTime(0.0001, time);
-    attackGain.gain.linearRampToValueAtTime(0.2 * vel.gain, time + 0.001);
+    attackGain.gain.linearRampToValueAtTime(0.16 * vel.gain, time + 0.001);
     attackGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.012);
     attackNoise.connect(attackFilter);
     attackFilter.connect(attackGain);
     attackGain.connect(mix);
-    attackNoise.start(time);
+    attackNoise.start(time, NOISE_BUFFER_OFFSETS.tomAttack);
     attackNoise.stop(time + 0.025);
 
     const shaper = ctx.createWaveShaper();
@@ -557,11 +589,11 @@ export class VoiceBank {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(Math.max(380, 950 * vel.filterScale), time);
+    filter.frequency.setValueAtTime(Math.max(380, 1050 * vel.filterScale), time);
 
     const vca = ctx.createGain();
     vca.gain.setValueAtTime(0.0001, time);
-    vca.gain.linearRampToValueAtTime(0.78 * vel.gain, time + 0.003);
+    vca.gain.linearRampToValueAtTime(0.58 * vel.gain, time + 0.003);
     vca.gain.exponentialRampToValueAtTime(0.0001, time + decay);
 
     mix.connect(shaper);

@@ -35,7 +35,11 @@ import type {
   WakeLockSentinelLike,
   WakeLockStatus,
 } from './types.ts';
-import { VoiceBank } from './voices.ts';
+import { VoiceBank, createTanhCurve } from './voices.ts';
+
+// Master bus adds headroom and gentle soft-clipping so stacked accent hits never hard-clip the DAC.
+export const MASTER_HEADROOM_GAIN = 0.62;
+const MASTER_SHAPER_CURVE = createTanhCurve(1.25);
 
 interface AudioWindow extends Window {
   AudioContext?: typeof AudioContext;
@@ -93,6 +97,8 @@ export class AudioEngine {
   private readonly diagListeners = new Set<(diag: AudioDiagnostics) => void>();
 
   private ctx: AudioContextLike | null = null;
+  private masterGain: GainNodeLike | null = null;
+  private masterBusCtx: AudioContextLike | null = null;
   private oneShotGain: GainNodeLike | null = null;
   private oneShotGainCtx: AudioContextLike | null = null;
   private activeSession: ActiveSession | null = null;
@@ -369,7 +375,7 @@ export class AudioEngine {
 
     const runGain = ctx.createGain();
     runGain.gain.setValueAtTime(1, ctx.currentTime);
-    runGain.connect(ctx.destination);
+    runGain.connect(this.getOrCreateMasterBus(ctx));
 
     const session: ActiveSession = {
       runId,
@@ -608,13 +614,28 @@ export class AudioEngine {
     this.emitDiagnostics();
   }
 
+  private getOrCreateMasterBus(ctx: AudioContextLike): GainNodeLike {
+    if (this.masterGain && this.masterBusCtx === ctx) {
+      return this.masterGain;
+    }
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(MASTER_HEADROOM_GAIN, ctx.currentTime);
+    const masterShaper = ctx.createWaveShaper();
+    masterShaper.curve = MASTER_SHAPER_CURVE;
+    masterGain.connect(masterShaper);
+    masterShaper.connect(ctx.destination);
+    this.masterGain = masterGain;
+    this.masterBusCtx = ctx;
+    return masterGain;
+  }
+
   private getOrCreateOneShotGain(ctx: AudioContextLike): GainNodeLike {
     if (this.oneShotGain && this.oneShotGainCtx === ctx) {
       return this.oneShotGain;
     }
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(1, ctx.currentTime);
-    gain.connect(ctx.destination);
+    gain.connect(this.getOrCreateMasterBus(ctx));
     this.oneShotGain = gain;
     this.oneShotGainCtx = ctx;
     return gain;
@@ -659,6 +680,8 @@ export class AudioEngine {
         this.ctx.removeEventListener('statechange', this.boundContextStateHandler);
       }
       this.boundContextStateHandler = null;
+      this.masterGain = null;
+      this.masterBusCtx = null;
       this.oneShotGain = null;
       this.oneShotGainCtx = null;
 
@@ -673,6 +696,7 @@ export class AudioEngine {
       }
       this.ctx = created;
       this.voices.resetContextCache();
+      this.getOrCreateMasterBus(created);
       if (created.addEventListener) {
         const onStateChange = (): void => {
           if (this.ctx !== created) {

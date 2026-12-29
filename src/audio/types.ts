@@ -130,7 +130,7 @@ export interface AudioBufferLike {
 
 export interface AudioBufferSourceNodeLike extends AudioNodeLike {
   buffer: AudioBufferLike | null;
-  start(when?: number): void;
+  start(when?: number, offset?: number, duration?: number): void;
   stop(when?: number): void;
 }
 
