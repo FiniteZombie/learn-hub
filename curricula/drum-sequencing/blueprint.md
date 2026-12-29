@@ -134,11 +134,11 @@ Every lesson below follows the playbook's **sound-before-symbol** arc (contrasti
 - **block sequence:**
   1. `audio_ab_compare` (`focusTag: hits`): steady 4-on-the-floor `kick` (`"X...|X...|X...|X..."`) vs. missing beat 3 (`"X...|X...|....|X..."`) at 110 bpm.
   2. `markdown_callout` (with `audioPreview`): names beats 1–4 as the 4 rows of the 4×4 grid (`1 e & a` columns) and column 1 as the downbeat anchor.
-  3. `multiple_choice` (with `patternPreview`): identify which step position holds beat 3 (`row 3, col 1` vs. distractors `confuses_beat_with_step_index`, `reads_grid_transposed`, `off_by_one_beat`).
-  4. `step_sequencer_16` (1 track `kick`, `judge: [hits]`, `starterTracks` has beats 1, 2, 4 pre-filled): complete the steady four-on-the-floor pulse by adding beat 3.
-  5. `step_sequencer_16` (1 track `kick`, `judge: [hits]`, blank reference-clip transcription at 104 bpm): transcribe a 2-hit (`1 & 3`) vs. 4-hit kick pulse from `play target`.
-  6. `multiple_choice` (with `audio`): diagnose a heard clip missing beat 4 (`misses_beat_4_drop`, `confuses_beat_2_and_4`, `miscounts_bar_length`).
-- **diagnostic distractors:** `confuses_beat_with_step_index`, `reads_grid_transposed`, `off_by_one_beat`, `misses_beat_4_drop`.
+  3. `step_sequencer_16` (1 track `kick`, `allowPlayTarget: false`, `judge: [hits]`, empty starter): place beat 3 directly on row 3, col 1 of the 4×4 grid.
+  4. `multiple_choice` (with `audio`): diagnose a heard clip missing beat 4 (`misses_beat_4_drop`, `confuses_beat_2_and_4`, `miscounts_bar_length`).
+  5. `step_sequencer_16` (1 track `kick`, `judge: [hits]`, `starterTracks` has beats 1, 2, 3 pre-filled): complete the steady four-on-the-floor pulse by adding beat 4.
+  6. `step_sequencer_16` (1 track `kick`, `judge: [hits]`, blank reference-clip transcription at 104 bpm): transcribe a 2-hit (`1 & 3`) vs. 4-hit kick pulse from `play target`.
+- **diagnostic distractors:** `misses_beat_4_drop`, `confuses_beat_2_and_4`, `miscounts_bar_length`.
 
 #### 1.2 `u1-backbeat-gravity` (`5 min`, 7 steps)
 - `teaches: [backbeat-gravity]`, `uses: [quarter-note-pulse]`
@@ -159,12 +159,12 @@ Every lesson below follows the playbook's **sound-before-symbol** arc (contrasti
 - **block sequence:**
   1. `audio_ab_compare` (`focusTag: hits`): 8th-note `hat` (`"x.x.|x.x.|x.x.|x.x."`) vs. 16th-note `hat` (`"xxxx|xxxx|xxxx|xxxx"`) over identical 100 bpm kick/snare.
   2. `markdown_callout` (with `audioPreview`): maps `1 e & a` across the 4 grid columns and explains energy scaling without changing BPM.
-  3. `multiple_choice` (with `patternPreview`): identify which columns carry the offbeat `&` vs. 16th `e`/`a` (`confuses_eighths_with_sixteenths`, `shift_off_by_one_16th`, `reads_grid_transposed`).
+  3. `step_sequencer_16` (1 track `hat`, `allowPlayTarget: false`, `judge: [hits]`, `hat` starter `"x...|....|....|...."`): place offbeat `&` plus 16ths `e` and `a` directly on beat 1 of the 4×4 grid.
   4. `step_sequencer_16` (3 tracks `kick`/`snare` locked, `hat` partial on beats 1–2, `judge: [hits]`): complete straight 8th-note hats across beats 3–4.
-  5. `step_sequencer_16` (3 tracks `kick`/`snare` locked, `hat` starter = 8ths, `judge: [hits]`, 92 bpm): transform 8th-note hats into driving 16ths (`xxxx`) to match `play target`.
-  6. `multiple_choice` (with `audio`): hear a 96 bpm 16th-hat groove and identify why it feels busier than an identical-BPM 8th-hat groove (`mistakes_density_for_higher_bpm`, `confuses_eighths_with_sixteenths`, `attributes_energy_to_snare`).
+  5. `multiple_choice` (with `audio`): hear a 96 bpm 16th-hat groove and identify why it feels busier than an identical-BPM 8th-hat groove (`mistakes_density_for_higher_bpm`, `confuses_eighths_with_sixteenths`, `attributes_energy_to_snare`).
+  6. `step_sequencer_16` (3 tracks `kick`/`snare` locked, `hat` starter = 8ths, `judge: [hits]`, 92 bpm): transform 8th-note hats into driving 16ths (`xxxx`) to match `play target`.
   7. `step_sequencer_16` (3 tracks `kick`/`snare` locked, `hat` blank, `judge: [hits]`, 106 bpm): transcribe a broken 8th/16th hat groove (`"x.xx|x.x.|x.xx|x.x."`) by ear.
-- **diagnostic distractors:** `confuses_eighths_with_sixteenths`, `shift_off_by_one_16th`, `mistakes_density_for_higher_bpm`.
+- **diagnostic distractors:** `mistakes_density_for_higher_bpm`, `confuses_eighths_with_sixteenths`, `attributes_energy_to_snare`.
 
 #### 1.4 `u1-open-hat-choke` (`5 min`, 6 steps)
 - `teaches: [open-hat-choke]`, `uses: [eighth-sixteenth-subdivisions]`

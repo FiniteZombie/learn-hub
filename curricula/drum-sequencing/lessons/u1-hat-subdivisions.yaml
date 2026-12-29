@@ -60,29 +60,26 @@ steps:
           snare: "....|X...|....|X..."
           hat: "xxxx|xxxx|xxxx|xxxx"
 
-  - id: u1-hat-subdivisions-s3-mc
-    blockType: multiple_choice
+  - id: u1-hat-subdivisions-s3-seq
+    blockType: step_sequencer_16
     judge:
       - hits
+    hints:
+      - row 1 is beat 1; the column headers across the top read 1, e, &, a.
+      - beat 1 (column 1) is already placed—add the remaining three 16th steps on row 1.
+      - light columns 2 (e), 3 (&), and 4 (a) on beat 1.
     props:
-      prompt: on the 4x4 grid, which columns hold the offbeat & and the 16th e and a?
-      patternPreview:
-        hat: "x.x.|x.x.|x.x.|x.x."
-      shuffleOptions: true
-      options:
-        - id: col3-and-cols24-ea
-          label: col 3 is &, cols 2 & 4 are e and a
-        - id: cols24-eighths-col3-sixteenth
-          label: cols 2 & 4 are 8ths, col 3 is 16th
-          diagnosticTag: confuses_eighths_with_sixteenths
-        - id: col2-and-cols34-ea
-          label: col 2 is &, cols 3 & 4 are e and a
-          diagnosticTag: shift_off_by_one_16th
-        - id: rows24-ea
-          label: rows 2 & 4 hold e and a
-          diagnosticTag: reads_grid_transposed
-      correctOptionId: col3-and-cols24-ea
-      explanation: rows mark beats 1-4 while columns read left to right as 1, e, &, a—so col 3 is & and cols 2 & 4 are e and a.
+      prompt: on beat 1, add the offbeat & plus the 16th e and a.
+      bpm: 100
+      swing: 0
+      kit: "808"
+      allowPlayTarget: false
+      lockedTracks: []
+      targetTracks:
+        hat: "xxxx|....|....|...."
+      starterTracks:
+        hat: "x...|....|....|...."
+      explanation: columns read left to right as 1, e, &, a—so col 3 holds & and cols 2 & 4 hold e and a on beat 1.
 
   - id: u1-hat-subdivisions-s4-seq
     blockType: step_sequencer_16
@@ -112,35 +109,7 @@ steps:
         hat: "x.x.|x.x.|....|...."
       explanation: lighting columns 1 and 3 across every beat row locks steady 8th-note hi-hats through the whole bar.
 
-  - id: u1-hat-subdivisions-s5-seq
-    blockType: step_sequencer_16
-    judge:
-      - hits
-    hints:
-      - the 8th-note hits on columns 1 and 3 are already placed for you.
-      - fill columns 2 and 4 (e and a) on every beat row.
-      - all 16 hi-hat cells should be active to double the hat subdivision.
-    props:
-      prompt: fill in e and a to transform 8th hats into driving 16ths.
-      bpm: 92
-      swing: 0
-      kit: "808"
-      allowPlayTarget: true
-      lockedTracks:
-        - kick
-        - snare
-      initialFocusTrack: hat
-      targetTracks:
-        kick: "X...|....|X...|...."
-        snare: "....|X...|....|X..."
-        hat: "xxxx|xxxx|xxxx|xxxx"
-      starterTracks:
-        kick: "X...|....|X...|...."
-        snare: "....|X...|....|X..."
-        hat: "x.x.|x.x.|x.x.|x.x."
-      explanation: filling columns 2 and 4 adds e and a between each 8th note, turning steady motion into driving 16ths at 92 bpm.
-
-  - id: u1-hat-subdivisions-s6-mc
+  - id: u1-hat-subdivisions-s5-mc
     blockType: multiple_choice
     judge:
       - hits
@@ -170,6 +139,34 @@ steps:
           diagnosticTag: attributes_energy_to_snare
       correctOptionId: sixteenth-hats-double-density
       explanation: kick and snare stay locked at 96 bpm while 16th-note hats double the hits per beat, raising perceived energy without speeding up.
+
+  - id: u1-hat-subdivisions-s6-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - the 8th-note hits on columns 1 and 3 are already placed for you.
+      - fill columns 2 and 4 (e and a) on every beat row.
+      - all 16 hi-hat cells should be active to double the hat subdivision.
+    props:
+      prompt: fill in e and a to transform 8th hats into driving 16ths.
+      bpm: 92
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: hat
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "xxxx|xxxx|xxxx|xxxx"
+      starterTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: filling columns 2 and 4 adds e and a between each 8th note, turning steady motion into driving 16ths at 92 bpm.
 
   - id: u1-hat-subdivisions-s7-seq
     blockType: step_sequencer_16

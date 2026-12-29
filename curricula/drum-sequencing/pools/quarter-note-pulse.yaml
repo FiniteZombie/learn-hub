@@ -38,7 +38,7 @@ items:
   - id: quarter-note-pulse-p2-mc
     blockType: multiple_choice
     props:
-      prompt: which beat is silent in this 4x4 kick pattern?
+      prompt: which beat is silent in this kick pattern?
       audio:
         tracks:
           kick: "X...|....|X...|X..."
@@ -50,22 +50,22 @@ items:
         kick: "X...|....|X...|X..."
       options:
         - id: beat-2
-          label: beat 2 (row 2, col 1)
+          label: beat 2
         - id: beat-5
           label: beat 5 (step 5)
           diagnosticTag: confuses_beat_with_step_index
-        - id: row-1-col-2
-          label: beat 2 (row 1, col 2)
-          diagnosticTag: reads_grid_transposed
+        - id: beat-4
+          label: beat 4
+          diagnosticTag: confuses_beat_2_and_4
         - id: beat-3
-          label: beat 3 (row 3, col 1)
+          label: beat 3
           diagnosticTag: off_by_one_beat
       correctOptionId: beat-2
       shuffleOptions: true
-      explanation: each row of the 4x4 grid is one beat, and col 1 is its downbeat. row 2 (beat 2, step 5) has no kick.
+      explanation: beats 1, 3, and 4 each hit on their downbeat (the first step inside each beat group), leaving beat 2 silent.
     hints:
-      - each row on the 4x4 grid holds one beat (1 through 4).
-      - scan column 1 from top to bottom to spot the empty row.
+      - count 1, 2, 3, 4 left to right along the beat strip as the kick loops.
+      - check the first step inside each beat group to spot the empty beat.
     variation:
       bpm: [90, 128]
       swing: [0, 0]

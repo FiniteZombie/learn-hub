@@ -55,70 +55,26 @@ steps:
 
         note: learn-hub grades ear-to-grid placement directly, without latency-sensitive live tapping.
 
-  - id: u1-pulse-and-grid-s3-mc
-    blockType: multiple_choice
-    hints:
-      - rows count beats 1 to 4 from top to bottom.
-      - column 1 holds the downbeat anchor of every row.
-    props:
-      prompt: which position on the 4x4 grid holds beat 3?
-      shuffleOptions: true
-      patternPreview:
-        kick: "X...|X...|X...|X..."
-      options:
-        - id: opt-r3c1
-          label: row 3, col 1
-        - id: opt-r1c3
-          label: row 1, col 3
-          diagnosticTag: confuses_beat_with_step_index
-        - id: opt-r4c1
-          label: row 4, col 1
-          diagnosticTag: off_by_one_beat
-        - id: opt-c3-all
-          label: col 3 across all rows
-          diagnosticTag: reads_grid_transposed
-      correctOptionId: opt-r3c1
-      explanation: each row is one beat and column 1 starts each beat, so beat 3 sits at row 3, col 1 (step 9).
-
-  - id: u1-pulse-and-grid-s4-seq
+  - id: u1-pulse-and-grid-s3-seq
     blockType: step_sequencer_16
     judge:
       - hits
     hints:
-      - compare play target and play mine to hear which beat is silent.
-      - row 3 is beat 3 — tap column 1 of row 3 to complete the steady pulse.
+      - each row on the 4x4 grid is one beat, counted 1 to 4 from top to bottom.
+      - column 1 (labeled 1) holds the downbeat anchor of every row.
+      - tap row 3, column 1 to place beat 3.
     props:
-      prompt: complete the steady four-on-the-floor pulse by adding beat 3.
+      prompt: tap the single step on the 4x4 grid that holds beat 3.
       bpm: 110
       swing: 0
       kit: "808"
-      allowPlayTarget: true
+      allowPlayTarget: false
       lockedTracks: []
       targetTracks:
-        kick: "X...|X...|X...|X..."
-      starterTracks:
-        kick: "X...|X...|....|X..."
-      explanation: placing a kick on row 3, col 1 (step 9) fills the beat 3 gap so all four beats pulse evenly.
+        kick: "....|....|X...|...."
+      explanation: each row is one beat and column 1 starts each beat, so beat 3 sits at row 3, col 1 (step 9).
 
-  - id: u1-pulse-and-grid-s5-seq
-    blockType: step_sequencer_16
-    judge:
-      - hits
-    hints:
-      - count 1, 2, 3, 4 with play target and notice two beats stay silent.
-      - the kick hits beats 1 and 3 — tap column 1 on row 1 and row 3.
-    props:
-      prompt: listen to play target, then place the two kick beats on column 1.
-      bpm: 104
-      swing: 0
-      kit: "808"
-      allowPlayTarget: true
-      lockedTracks: []
-      targetTracks:
-        kick: "X...|....|X...|...."
-      explanation: this pulse anchors beats 1 and 3 on rows 1 and 3, column 1, leaving beats 2 and 4 open.
-
-  - id: u1-pulse-and-grid-s6-mc
+  - id: u1-pulse-and-grid-s4-mc
     blockType: multiple_choice
     hints:
       - keep a steady 1, 2, 3, 4 count across the loop without rushing the gap.
@@ -147,3 +103,41 @@ steps:
           diagnosticTag: miscounts_bar_length
       correctOptionId: opt-miss-4
       explanation: beats 1, 2, and 3 hit in order, followed by a full silent beat before beat 1 returns — so beat 4 is missing inside a 4-beat bar.
+
+  - id: u1-pulse-and-grid-s5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - compare play target and play mine to hear which beat is silent.
+      - row 4 is beat 4 — tap column 1 of row 4 to complete the steady pulse.
+    props:
+      prompt: complete the steady four-on-the-floor pulse by adding beat 4.
+      bpm: 110
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+      starterTracks:
+        kick: "X...|X...|X...|...."
+      explanation: placing a kick on row 4, col 1 (step 13) fills the beat 4 gap so all four beats pulse evenly.
+
+  - id: u1-pulse-and-grid-s6-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - count 1, 2, 3, 4 with play target and notice two beats stay silent.
+      - the kick hits beats 1 and 3 — tap column 1 on row 1 and row 3.
+    props:
+      prompt: listen to play target, then place the two kick beats on column 1.
+      bpm: 104
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      targetTracks:
+        kick: "X...|....|X...|...."
+      explanation: this pulse anchors beats 1 and 3 on rows 1 and 3, column 1, leaving beats 2 and 4 open.

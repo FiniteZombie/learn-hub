@@ -96,4 +96,4 @@ Before running `npm run compile-curriculum`, confirm every lesson and pool satis
 
 ## rules distilled from feedback
 
-*(Add dated, generalizable rules here as feedback triage identifies recurring patterns.)*
+- **2026-12-29 — no verbal grid-coordinate `multiple_choice` options (`fb-my7xz0rc-vr42r6`):** never use verbal `row X, col Y` or `cols 2 & 4` labels as `multiple_choice` answer choices to check grid placement. use `step_sequencer_16` for interactive 4×4 grid placement, reserve `multiple_choice` for auditory or conceptual diagnosis, and never describe `PatternPreview`'s 1×16 horizontal strip as a "4x4" grid in prompts, hints, or explanations.
