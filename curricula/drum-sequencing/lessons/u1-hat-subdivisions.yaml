@@ -113,32 +113,40 @@ steps:
     blockType: multiple_choice
     judge:
       - hits
+    hints:
+      - keep your ear on the kick and snare—both stay identical from bar 1 into bar 2.
+      - "count the hi-hat hits per beat: bar 1 plays 2 (8ths) while bar 2 plays 4 (16ths)."
     props:
-      prompt: why does this 96 bpm clip feel busier than a 96 bpm 8th-hat groove?
+      prompt: in this 2-bar clip, why does bar 2 feel busier than bar 1?
       audio:
         bpm: 96
         swing: 0
         bars: 2
         kit: "808"
+        resolveDownbeat: false
         tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
           kick: "X...|....|X...|...."
           snare: "....|X...|....|X..."
           hat: "xxxx|xxxx|xxxx|xxxx"
       shuffleOptions: true
       options:
         - id: sixteenth-hats-double-density
-          label: 16th hats double hit density at the same bpm
+          label: bar 2 doubles hat density with 16ths at the same bpm
         - id: bpm-sped-up
-          label: the bpm sped up to double tempo
+          label: bar 2 speeds up the bpm to double tempo
           diagnosticTag: mistakes_density_for_higher_bpm
         - id: eighths-feel-faster
-          label: 8th-note hats always feel twice as fast
+          label: bar 2 switches to 8th-note hats that feel faster
           diagnosticTag: confuses_eighths_with_sixteenths
         - id: extra-snare-hits
-          label: extra snare hits are driving the rush
+          label: bar 2 adds extra snare hits driving the rush
           diagnosticTag: attributes_energy_to_snare
       correctOptionId: sixteenth-hats-double-density
-      explanation: kick and snare stay locked at 96 bpm while 16th-note hats double the hits per beat, raising perceived energy without speeding up.
+      explanation: kick and snare stay locked at 96 bpm across both bars while bar 2 replaces bar 1's 8th-note hats with 16th-note hats, doubling hit density without raising tempo.
 
   - id: u1-hat-subdivisions-s6-seq
     blockType: step_sequencer_16

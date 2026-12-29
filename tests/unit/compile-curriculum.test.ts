@@ -119,6 +119,39 @@ describe('compile-curriculum', () => {
     }
   });
 
+  it('compiles u1-hat-subdivisions-s5-mc as a 2-bar 8th-to-16th hat comparison clip', () => {
+    const curriculaDir = path.join(process.cwd(), 'curricula');
+    const result = compileCurriculum({ curriculaDir });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+
+    const lesson = result.bundle.courses
+      .find((c) => c.id === 'drum-sequencing')
+      ?.lessons['u1-hat-subdivisions'];
+    assert.ok(lesson);
+
+    const step = lesson.steps.find((s) => s.id === 'u1-hat-subdivisions-s5-mc');
+    assert.ok(step);
+    assert.equal(step.blockType, 'multiple_choice');
+    assert.equal(step.hints?.length, 2);
+    assert.equal(step.props.correctOptionId, 'sixteenth-hats-double-density');
+    assert.equal(step.props.audio?.bpm, 96);
+    assert.equal(step.props.audio?.swing, 0);
+    assert.equal(step.props.audio?.bars, 2);
+    assert.equal(step.props.audio?.kit, '808');
+    assert.equal(step.props.audio?.resolveDownbeat, false);
+    assert.deepEqual(step.props.audio?.tracks, {
+      kick: 'X...|....|X...|....',
+      snare: '....|X...|....|X...',
+      hat: 'x.x.|x.x.|x.x.|x.x.',
+    });
+    assert.deepEqual(step.props.audio?.bar2Tracks, {
+      kick: 'X...|....|X...|....',
+      snare: '....|X...|....|X...',
+      hat: 'xxxx|xxxx|xxxx|xxxx',
+    });
+  });
+
   it('rejects non-16-step patterns and invalid schema', () => {
     withTempCurricula(
       {
