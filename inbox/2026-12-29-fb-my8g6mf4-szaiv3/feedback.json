@@ -1,0 +1,57 @@
+{
+  "id": "fb-my8g6mf4-szaiv3",
+  "createdAt": "2026-12-29T08:32:01.792Z",
+  "kind": "bug",
+  "source": "share_target",
+  "tags": [],
+  "note": "Couple things: one is that it seems like the ui size isn't quite right for the screen, with the status bar and home gesture bar at the bottom taken into account. The other is that i expect the bottom bar that with buttons for moving between app tabs to be locked to the bottom of the screen, rather than needing to scroll down to see it like in the \"what's new\" page (where i have to scroll way down to see it).",
+  "attachments": [
+    {
+      "filename": "01-screenshot_20261229-002615.png",
+      "mimeType": "image/png",
+      "croppedStatusBar": false
+    }
+  ],
+  "diagnostics": {
+    "appVersion": "0.1.26",
+    "route": "#/feedback-share",
+    "itemAttempts": {
+      "placeholder-step-intro": 0,
+      "placeholder-step-ab": 1,
+      "placeholder-step-mc": 1,
+      "u1-pulse-and-grid-s1-ab": 1,
+      "u1-pulse-and-grid-s2-callout": 0,
+      "u1-pulse-and-grid-s3-mc": 1,
+      "u1-pulse-and-grid-s4-seq": 1,
+      "u1-pulse-and-grid-s5-seq": 1,
+      "u1-pulse-and-grid-s6-mc": 1,
+      "u1-backbeat-gravity-s1-ab": 1,
+      "u1-backbeat-gravity-s2-callout": 0,
+      "u1-backbeat-gravity-s3-mc": 1,
+      "u1-backbeat-gravity-s4-seq": 1,
+      "u1-backbeat-gravity-s5-seq": 1,
+      "u1-backbeat-gravity-s6-ab": 1,
+      "u1-backbeat-gravity-s7-seq": 1,
+      "u1-hat-subdivisions-s1-ab": 1,
+      "u1-hat-subdivisions-s2-callout": 0,
+      "u1-hat-subdivisions-s3-seq": 1,
+      "u1-hat-subdivisions-s4-seq": 1,
+      "u1-hat-subdivisions-s5-mc": 1,
+      "u1-hat-subdivisions-s6-seq": 1,
+      "u1-hat-subdivisions-s7-seq": 1
+    },
+    "viewport": {
+      "width": 411,
+      "height": 816
+    },
+    "dpr": 2.625,
+    "safeAreaInsets": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "standalone": true
+  }
+}
