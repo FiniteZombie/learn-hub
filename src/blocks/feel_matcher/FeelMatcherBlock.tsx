@@ -22,13 +22,14 @@ import './feelMatcher.css';
 export interface FeelMatcherBlockProps {
   step: FeelMatcherStep;
   onComplete: (result: BlockResult) => void;
+  onStepPassed?: () => void;
 }
 
 type TransportMode = 'stopped' | 'target' | 'mine';
 
 const BPM_DELTAS = [-10, -5, 5, 10] as const;
 
-export function FeelMatcherBlock({ step, onComplete }: FeelMatcherBlockProps) {
+export function FeelMatcherBlock({ step, onComplete, onStepPassed }: FeelMatcherBlockProps) {
   const { props, judge, hints } = step;
   const judgeBpm = judge.includes('bpm');
   const judgeSwing = judge.includes('swing');
@@ -43,6 +44,7 @@ export function FeelMatcherBlock({ step, onComplete }: FeelMatcherBlockProps) {
   const transportModeRef = useRef<TransportMode>('stopped');
   transportModeRef.current = transportMode;
   const transportReqRef = useRef(0);
+  const passedNotifiedRef = useRef(false);
 
   const terminal = state.phase === 'passed' || state.phase === 'revealed';
 
@@ -119,16 +121,18 @@ export function FeelMatcherBlock({ step, onComplete }: FeelMatcherBlockProps) {
       return;
     }
 
-    setState((prev) => {
-      const next = submitFeelAttempt(prev, props, judge);
-      if (next.phase === 'revealed' && transportModeRef.current === 'mine') {
-        getSharedAudioEngine().updateFeel({
-          bpm: props.targetBpm,
-          swing: SWING_PRESET_VALUES[props.targetSwingPreset],
-        });
-      }
-      return next;
-    });
+    const next = submitFeelAttempt(state, props, judge);
+    if (next.phase === 'revealed' && transportModeRef.current === 'mine') {
+      getSharedAudioEngine().updateFeel({
+        bpm: props.targetBpm,
+        swing: SWING_PRESET_VALUES[props.targetSwingPreset],
+      });
+    }
+    setState(next);
+    if (!passedNotifiedRef.current && next.phase === 'passed') {
+      passedNotifiedRef.current = true;
+      onStepPassed?.();
+    }
   };
 
   const bpmReadoutClass = [

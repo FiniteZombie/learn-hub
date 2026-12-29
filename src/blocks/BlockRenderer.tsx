@@ -10,6 +10,7 @@ import { StepSequencer16Block } from './step_sequencer_16/StepSequencer16Block.t
 export interface BlockRendererProps {
   step: Step | CompiledStep;
   onComplete: (result: BlockResult) => void;
+  onStepPassed?: () => void;
   playAudio?: (spec: PatternAudioSpec) => void | Promise<void>;
   stopAudio?: () => void;
 }
@@ -17,6 +18,7 @@ export interface BlockRendererProps {
 export function BlockRenderer({
   step,
   onComplete,
+  onStepPassed,
   playAudio,
   stopAudio,
 }: BlockRendererProps): React.JSX.Element {
@@ -41,6 +43,7 @@ export function BlockRenderer({
           key={step.id}
           step={step}
           onComplete={onComplete}
+          onStepPassed={onStepPassed}
           playAudio={effectivePlay}
           stopAudio={effectiveStop}
         />
@@ -51,13 +54,28 @@ export function BlockRenderer({
           key={step.id}
           step={step}
           onComplete={onComplete}
+          onStepPassed={onStepPassed}
           playAudio={effectivePlay}
           stopAudio={effectiveStop}
         />
       );
     case 'step_sequencer_16':
-      return <StepSequencer16Block key={step.id} step={step} onComplete={onComplete} />;
+      return (
+        <StepSequencer16Block
+          key={step.id}
+          step={step}
+          onComplete={onComplete}
+          onStepPassed={onStepPassed}
+        />
+      );
     case 'feel_matcher':
-      return <FeelMatcherBlock key={step.id} step={step} onComplete={onComplete} />;
+      return (
+        <FeelMatcherBlock
+          key={step.id}
+          step={step}
+          onComplete={onComplete}
+          onStepPassed={onStepPassed}
+        />
+      );
   }
 }

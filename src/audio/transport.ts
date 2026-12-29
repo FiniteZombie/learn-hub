@@ -36,6 +36,8 @@ import type {
   WakeLockStatus,
 } from './types.ts';
 import { VoiceBank, createTanhCurve } from './voices.ts';
+import { scheduleFanfare } from './fanfare.ts';
+import type { FanfareHandle, FanfareKind } from './fanfare.ts';
 
 // Master bus adds headroom and gentle soft-clipping so stacked accent hits never hard-clip the DAC.
 export const MASTER_HEADROOM_GAIN = 0.62;
@@ -101,6 +103,10 @@ export class AudioEngine {
   private masterBusCtx: AudioContextLike | null = null;
   private oneShotGain: GainNodeLike | null = null;
   private oneShotGainCtx: AudioContextLike | null = null;
+  private fanfareGain: GainNodeLike | null = null;
+  private fanfareGainCtx: AudioContextLike | null = null;
+  private activeFanfare: FanfareHandle | null = null;
+  private fanfareStopTimer: number | null = null;
   private activeSession: ActiveSession | null = null;
   private schedulerTimer: number | null = null;
   private stopTimer: number | null = null;
@@ -110,6 +116,7 @@ export class AudioEngine {
   private boundContextStateHandler: (() => void) | null = null;
 
   private runId = 0;
+  private fanfareRunId = 0;
   private scheduledSteps = 0;
   private catchUpBurstsPrevented = 0;
   private maxJitterMs = 0;
@@ -309,6 +316,74 @@ export class AudioEngine {
     this.voices.triggerVoice(ctx, dest, track, token, ctx.currentTime + 0.01);
     this.emitDiagnostics();
     return true;
+  }
+
+  async playFanfare(kind: FanfareKind): Promise<boolean> {
+    this.stopInternal('replaced', false);
+    const fanfareRunId = this.fanfareRunId;
+
+    if (this.env.getVisibilityState() === 'hidden') {
+      this.emitDiagnostics();
+      return false;
+    }
+
+    const ctx = this.getOrCreateContext();
+    if (!ctx) {
+      this.emitDiagnostics();
+      return false;
+    }
+
+    try {
+      await ctx.resume();
+    } catch {
+      this.emitDiagnostics();
+      return false;
+    }
+
+    if (
+      fanfareRunId !== this.fanfareRunId ||
+      this.env.getVisibilityState() === 'hidden' ||
+      ctx.state !== 'running'
+    ) {
+      this.emitDiagnostics();
+      return false;
+    }
+
+    const fanfareGain = ctx.createGain();
+    fanfareGain.gain.setValueAtTime(1, ctx.currentTime);
+    fanfareGain.connect(this.getOrCreateMasterBus(ctx));
+    this.fanfareGain = fanfareGain;
+    this.fanfareGainCtx = ctx;
+
+    const handle = scheduleFanfare(
+      ctx,
+      fanfareGain,
+      this.voices,
+      kind,
+      ctx.currentTime + START_EPSILON_SEC,
+    );
+    this.activeFanfare = handle;
+
+    const cleanupMs = Math.max(80, Math.ceil((handle.durationSec + 0.15) * 1000));
+    this.fanfareStopTimer = this.env.setTimeout(() => {
+      if (fanfareRunId === this.fanfareRunId && this.activeFanfare === handle) {
+        this.stopFanfareInternal(false);
+      }
+    }, cleanupMs);
+
+    this.emitDiagnostics();
+    return true;
+  }
+
+  stopFanfare(): void {
+    this.stopFanfareInternal(
+      !this.ctx || this.ctx.state !== 'running' || this.env.getVisibilityState() === 'hidden',
+    );
+    this.emitDiagnostics();
+  }
+
+  stopTransport(): void {
+    this.stopInternal('manual', true);
   }
 
   async playPattern(spec: PatternAudioSpecInput): Promise<boolean> {
@@ -537,11 +612,11 @@ export class AudioEngine {
   }
 
   stop(): void {
-    this.stopInternal('manual');
+    this.stopInternal('manual', false);
   }
 
   dispose(): void {
-    this.stopInternal('manual');
+    this.stopInternal('manual', false);
     this.removeVisibilityListener?.();
     this.removeVisibilityListener = null;
     if (this.ctx && this.boundContextStateHandler && this.ctx.removeEventListener) {
@@ -551,7 +626,7 @@ export class AudioEngine {
     this.diagListeners.clear();
   }
 
-  private stopInternal(reason: StopReason): void {
+  private stopInternal(reason: StopReason, preserveFanfare = false): void {
     this.runId += 1;
     const prevSession = this.activeSession;
     this.activeSession = null;
@@ -569,9 +644,16 @@ export class AudioEngine {
     const immediateDisconnect =
       reason === 'visibility_hidden' || !this.ctx || this.ctx.state !== 'running';
 
+    if (!preserveFanfare) {
+      this.stopFanfareInternal(immediateDisconnect);
+    }
+
     if (this.ctx) {
       const now = this.ctx.currentTime;
-      this.voices.silenceActiveVoices(now);
+      // Preserve ringing fanfare voices when unmounting a block right after triggering lesson fanfare.
+      if (!preserveFanfare || this.activeFanfare === null) {
+        this.voices.silenceActiveVoices(now);
+      }
       this.silenceOneShotGain(immediateDisconnect);
       if (prevSession) {
         prevSession.runGain.gain.cancelScheduledValues(now);
@@ -612,6 +694,54 @@ export class AudioEngine {
       prevSession.onStop?.(reason);
     }
     this.emitDiagnostics();
+  }
+
+  private stopFanfareInternal(immediateDisconnect: boolean): void {
+    this.fanfareRunId += 1;
+    if (this.fanfareStopTimer !== null) {
+      this.env.clearTimeout(this.fanfareStopTimer);
+      this.fanfareStopTimer = null;
+    }
+
+    const handle = this.activeFanfare;
+    this.activeFanfare = null;
+    const gain = this.fanfareGain;
+    const ctx = this.fanfareGainCtx;
+    this.fanfareGain = null;
+    this.fanfareGainCtx = null;
+
+    if (handle && this.ctx) {
+      handle.stop(this.ctx.currentTime, immediateDisconnect);
+    }
+    if (handle && this.ctx && this.activeSession === null) {
+      this.voices.silenceActiveVoices(this.ctx.currentTime);
+    }
+
+    if (!gain) {
+      return;
+    }
+    if (ctx && !immediateDisconnect && ctx.state === 'running') {
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0.0001, now, 0.003);
+      this.env.setTimeout(() => {
+        try {
+          gain.disconnect?.();
+        } catch {
+          // Ignore already-disconnected gain nodes.
+        }
+      }, 30);
+      return;
+    }
+    if (ctx) {
+      gain.gain.cancelScheduledValues(ctx.currentTime);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    }
+    try {
+      gain.disconnect?.();
+    } catch {
+      // Ignore already-disconnected gain nodes.
+    }
   }
 
   private getOrCreateMasterBus(ctx: AudioContextLike): GainNodeLike {
@@ -684,6 +814,13 @@ export class AudioEngine {
       this.masterBusCtx = null;
       this.oneShotGain = null;
       this.oneShotGainCtx = null;
+      this.fanfareGain = null;
+      this.fanfareGainCtx = null;
+      this.activeFanfare = null;
+      if (this.fanfareStopTimer !== null) {
+        this.env.clearTimeout(this.fanfareStopTimer);
+        this.fanfareStopTimer = null;
+      }
 
       let created: AudioContextLike | null = null;
       try {
@@ -702,8 +839,11 @@ export class AudioEngine {
           if (this.ctx !== created) {
             return;
           }
-          if (created.state !== 'running' && this.activeSession !== null) {
-            this.stopInternal('context_not_running');
+          if (
+            created.state !== 'running' &&
+            (this.activeSession !== null || this.activeFanfare !== null)
+          ) {
+            this.stopInternal('context_not_running', false);
           } else {
             this.emitDiagnostics();
           }
@@ -721,16 +861,20 @@ export class AudioEngine {
     }
     this.removeVisibilityListener = this.env.addVisibilityListener(() => {
       if (this.env.getVisibilityState() === 'hidden') {
-        if (this.activeSession !== null) {
-          this.visibilityStops += 1;
-          this.stopInternal('visibility_hidden');
+        if (this.activeSession !== null || this.activeFanfare !== null) {
+          if (this.activeSession !== null) {
+            this.visibilityStops += 1;
+          }
+          this.stopInternal('visibility_hidden', false);
         } else {
-          // Invalidate any in-flight start()/triggerOneShotVoice() awaiting resume() and silence ringing audition voices.
+          // Invalidate any in-flight start()/triggerOneShotVoice()/playFanfare() awaiting resume() and silence ringing voices.
           this.runId += 1;
+          this.fanfareRunId += 1;
           if (this.ctx) {
             this.voices.silenceActiveVoices(this.ctx.currentTime);
           }
           this.silenceOneShotGain(true);
+          this.stopFanfareInternal(true);
           this.releaseWakeLock();
           this.emitDiagnostics();
         }
@@ -819,7 +963,15 @@ export async function startLoopAudio(options: LiveTransportOptions): Promise<boo
 }
 
 export function stopPatternAudio(): void {
-  getSharedAudioEngine().stop();
+  getSharedAudioEngine().stopTransport();
+}
+
+export async function playCelebrationFanfare(kind: FanfareKind): Promise<boolean> {
+  return getSharedAudioEngine().playFanfare(kind);
+}
+
+export function stopCelebrationFanfare(): void {
+  getSharedAudioEngine().stopFanfare();
 }
 
 export function updateLiveFeel(update: LiveFeelUpdate): void {

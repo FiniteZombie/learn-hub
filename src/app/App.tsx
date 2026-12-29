@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { registerSW } from 'virtual:pwa-register';
-import { playPatternAudio, stopPatternAudio } from '../audio/index.ts';
+import {
+  playCelebrationFanfare,
+  playPatternAudio,
+  stopCelebrationFanfare,
+  stopPatternAudio,
+} from '../audio/index.ts';
+import type { FanfareKind } from '../audio/index.ts';
 import { BlockRenderer, PlaygroundView } from '../blocks/index.ts';
 import {
   FeedbackFlagButton,
@@ -58,6 +64,7 @@ import {
   getPrimaryCourse,
 } from './curriculumData.ts';
 import { SandboxView } from '../sandbox/index.ts';
+import { CELEBRATION_DURATION_MS, CelebrationOverlay } from './CelebrationOverlay.tsx';
 import { DevHubScreen } from './DevHubScreen.tsx';
 import { formatWhatsNewTimestamp } from './whatsNew.ts';
 import { ReviewScreen } from './ReviewScreen.tsx';
@@ -128,6 +135,47 @@ export function App() {
   const [backupError, setBackupError] = useState<string>('');
   const importFileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [celebration, setCelebration] = useState<{ id: number; kind: FanfareKind } | null>(null);
+  const celebrationIdRef = useRef(0);
+  const celebrationTimerRef = useRef<number | null>(null);
+
+  const clearCelebration = useCallback(() => {
+    if (celebrationTimerRef.current !== null) {
+      window.clearTimeout(celebrationTimerRef.current);
+      celebrationTimerRef.current = null;
+    }
+    stopCelebrationFanfare();
+    setCelebration(null);
+  }, []);
+
+  const triggerCelebration = useCallback((kind: FanfareKind) => {
+    if (celebrationTimerRef.current !== null) {
+      window.clearTimeout(celebrationTimerRef.current);
+      celebrationTimerRef.current = null;
+    }
+    celebrationIdRef.current += 1;
+    setCelebration({ id: celebrationIdRef.current, kind });
+    void playCelebrationFanfare(kind);
+    celebrationTimerRef.current = window.setTimeout(() => {
+      celebrationTimerRef.current = null;
+      setCelebration(null);
+    }, CELEBRATION_DURATION_MS[kind]);
+  }, []);
+
+  const handleStepPassed = useCallback(() => {
+    triggerCelebration('step');
+  }, [triggerCelebration]);
+
+  useEffect(() => {
+    return () => {
+      if (celebrationTimerRef.current !== null) {
+        window.clearTimeout(celebrationTimerRef.current);
+        celebrationTimerRef.current = null;
+      }
+      stopCelebrationFanfare();
+    };
+  }, []);
+
   const store = useMemo(
     () =>
       createFeedbackStoreAdapter({
@@ -135,6 +183,7 @@ export function App() {
         itemHashes: ITEM_CONTENT_HASHES,
         onProgressUpdated: (updated) => {
           stopPatternAudio();
+          clearCelebration();
           setProgress(updated);
           if (routeRef.current.name === 'review') {
             setReviewSession((prev) => (prev && !prev.completed ? skipCurrentReviewItem(prev) : prev));
@@ -143,18 +192,22 @@ export function App() {
           }
         },
       }),
-    [],
+    [clearCelebration],
   );
 
-  const navigate = useCallback((next: AppRoute) => {
-    stopPatternAudio();
-    const targetHash = routeToHash(next);
-    if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
-    } else {
-      setRoute(next);
-    }
-  }, []);
+  const navigate = useCallback(
+    (next: AppRoute) => {
+      stopPatternAudio();
+      clearCelebration();
+      const targetHash = routeToHash(next);
+      if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      } else {
+        setRoute(next);
+      }
+    },
+    [clearCelebration],
+  );
 
   const refreshOutbox = useCallback(async () => {
     const entries = await listOutbox();
@@ -262,6 +315,7 @@ export function App() {
   useEffect(() => {
     const onHashChange = () => {
       stopPatternAudio();
+      clearCelebration();
       const next = parseHashRoute(window.location.hash);
       setRoute(next);
       if (next.name === 'feedback-share') {
@@ -282,7 +336,7 @@ export function App() {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('learn-hub:outbox-updated', onOutboxUpdated);
     };
-  }, [checkSharedImages, refreshOutbox, triggerOutboxFlush]);
+  }, [checkSharedImages, clearCelebration, refreshOutbox, triggerOutboxFlush]);
 
   useEffect(() => {
     if (route.name !== 'lesson') {
@@ -341,6 +395,7 @@ export function App() {
       if (!lessonSession) {
         return;
       }
+      const wasCompleted = lessonSession.completed;
       const { session: nextSession, progress: nextProgress } = advanceLessonSession(
         lessonSession,
         progress,
@@ -348,11 +403,14 @@ export function App() {
       );
       setLessonSession(nextSession);
       setProgress(nextProgress);
+      if (!wasCompleted && nextSession.completed) {
+        triggerCelebration('lesson');
+      }
       void saveProgress(nextProgress).catch(() => {
         // Keep in-memory progress visible if storage write fails.
       });
     },
-    [lessonSession, progress],
+    [lessonSession, progress, triggerCelebration],
   );
 
   const handleReviewStepComplete = useCallback(
@@ -361,6 +419,7 @@ export function App() {
       if (!reviewSession) {
         return;
       }
+      const wasCompleted = reviewSession.completed;
       const { session: nextSession, progress: nextProgress } = advanceReviewSession(
         reviewSession,
         progress,
@@ -368,11 +427,14 @@ export function App() {
       );
       setReviewSession(nextSession);
       setProgress(nextProgress);
+      if (!wasCompleted && nextSession.completed && nextSession.passedCount > 0) {
+        triggerCelebration('lesson');
+      }
       void saveProgress(nextProgress).catch(() => {
         // Keep in-memory progress visible if storage write fails.
       });
     },
-    [reviewSession, progress],
+    [reviewSession, progress, triggerCelebration],
   );
 
   const handleSaveSettings = useCallback(async () => {
@@ -875,6 +937,7 @@ export function App() {
                     key={activeStep.id}
                     step={activeStep}
                     onComplete={handleLessonStepComplete}
+                    onStepPassed={handleStepPassed}
                     playAudio={playPatternAudio}
                     stopAudio={stopPatternAudio}
                   />
@@ -896,6 +959,7 @@ export function App() {
             progress={progress}
             pendingFeedbackCount={pendingFeedbackCount}
             onStepComplete={handleReviewStepComplete}
+            onStepPassed={handleStepPassed}
             onExit={() => navigate({ name: 'home' })}
             onOpenFeedback={openFlagFeedback}
             playAudio={playPatternAudio}
@@ -1228,6 +1292,7 @@ export function App() {
           }
           onNavigate={(target) => {
             stopPatternAudio();
+            clearCelebration();
             if (target === 'audio-fixture') {
               window.location.hash = '#/dev/playground?fixture=audio-engine';
               return;
@@ -1322,6 +1387,8 @@ export function App() {
           void refreshOutbox();
         }}
       />
+
+      {celebration && <CelebrationOverlay key={celebration.id} kind={celebration.kind} />}
     </div>
   );
 }
