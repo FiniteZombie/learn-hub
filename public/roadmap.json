@@ -5,13 +5,14 @@
   "nextSessionId": "session-9",
   "defaultExecutionAgent": "Orchestrator (Gemini Neon High + Gemini Helium High)",
   "operatingRules": {
-    "summary": "unsupervised ship-first workflow. docs/personal_learning_engine_architecture_workflow_plan.md is the spec so sessions skip /grill-me and /plan.",
+    "summary": "unsupervised ship-first workflow with continuous process improvement (kaizen). docs/personal_learning_engine_architecture_workflow_plan.md is the living spec so sessions skip /grill-me and /plan.",
     "principles": [
       "hard reset every session: each numbered session runs in a brand-new conversation.",
       "no plan reviews, diff reviews, or content reviews: agents self-verify via CI and Playwright and auto-merge green PRs.",
-      "owner only steps in for brief phone hands-on checks, dep-request PR notifications, and needs-you GitHub issues.",
-      "never read curricula/<course>/lessons/, pools/, or research/ so lessons stay unspoiled before you play them.",
-      "every PR adds changes/<slug>.yaml and keeps npm run check green; main is protected and CODEOWNERS covers tests/smoke/**, playwright.config.ts, and .github/**."
+      "safety invariants are non-negotiable: CODEOWNERS/allowlist, ids.ledger.json progress safety, Zod contract + green compilers/tests/Playwright, colorblind-safe portrait UX, spoiler-free lesson content, and changes/<slug>.yaml on every PR.",
+      "continuous process improvement (kaizen): skills, scripts/workflows/*, PEDAGOGY_PLAYBOOK.md, compiler sanity checks, roadmap/plan.yaml, and architecture docs are mutable workflow machinery — agents improve them inline in the same PR whenever they hit friction or find a cleaner pattern (no two-PR plan-update gate).",
+      "owner only steps in for brief phone hands-on checks, dep-request PR notifications, and needs-you GitHub issues (reserved strictly for real product, creative, or dependency trade-offs).",
+      "never read curricula/<course>/lessons/, pools/, or research/ so lessons stay unspoiled before you play them."
     ],
     "models": [
       {
@@ -745,7 +746,7 @@
       "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
       "model": "Gemini Neon (High)",
       "command": "/run-workflow",
-      "prompt": "First run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues affect Unit 2.\n/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 2}`.\nIn the final PR step, mark `session-9` and `p3-drum-unit-2` `done`, advance `nextSessionId` to `session-10` (setting `session-10` `status: next`), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
+      "prompt": "/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 2}`.\nFold in any relevant open `plan-update` notes (without `needs-you`) and apply small workflow, skill, compiler-check, doc, or playbook kaizen improvements inline in the same PR.\nIn the final PR step, mark `session-9` and `p3-drum-unit-2` `done`, advance `nextSessionId` to `session-10` (setting `session-10` `status: next`), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
       "ownerNextSteps": [
         "open the WebAPK on your Pixel, accept the update prompt, and practice Unit 2 (syncopation, dynamics & pocket)."
       ],
@@ -763,7 +764,7 @@
       "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
       "model": "Gemini Neon (High)",
       "command": "/run-workflow",
-      "prompt": "First run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues affect Unit 3.\n/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 3}`.\nIn the final PR step, mark `session-10` and `p3-drum-unit-3` `done`, advance `nextSessionId` to `session-11` (setting `session-11` `status: next`), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
+      "prompt": "/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 3}`.\nFold in any relevant open `plan-update` notes (without `needs-you`) and apply small workflow, skill, compiler-check, doc, or playbook kaizen improvements inline in the same PR.\nIn the final PR step, mark `session-10` and `p3-drum-unit-3` `done`, advance `nextSessionId` to `session-11` (setting `session-11` `status: next`), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
       "ownerNextSteps": [
         "open the WebAPK on your Pixel, accept the update prompt, and practice Unit 3 (2-bar phrasing, variations & fills)."
       ],
@@ -781,7 +782,7 @@
       "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
       "model": "Gemini Neon (High)",
       "command": "/run-workflow",
-      "prompt": "First run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues affect Unit 4.\n/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 4}`.\nIn the final PR step, mark `session-11` and `p3-drum-unit-4` `done`, advance `nextSessionId` to `session-12` (setting `session-12` `status: next`), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
+      "prompt": "/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 4}`.\nFold in any relevant open `plan-update` notes (without `needs-you`) and apply small workflow, skill, compiler-check, doc, or playbook kaizen improvements inline in the same PR.\nIn the final PR step, mark `session-11` and `p3-drum-unit-4` `done`, advance `nextSessionId` to `session-12` (setting `session-12` `status: next`), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
       "ownerNextSteps": [
         "open the WebAPK on your Pixel, accept the update prompt, and practice Unit 4 (boom-bap, punk & breakbeats)."
       ],
@@ -799,7 +800,7 @@
       "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
       "model": "Gemini Neon (High)",
       "command": "/run-workflow",
-      "prompt": "First run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues affect Unit 5.\n/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 5}`.\nIn the final PR step, mark `session-12` and `p3-drum-unit-5` `done`, run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
+      "prompt": "/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 5}`.\nFold in any relevant open `plan-update` notes (without `needs-you`) and apply small workflow, skill, compiler-check, doc, or playbook kaizen improvements inline in the same PR.\nIn the final PR step, mark `session-12` and `p3-drum-unit-5` `done`, run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
       "ownerNextSteps": [
         "open the WebAPK on your Pixel, accept the update prompt, and practice Unit 5 (latin grooves & live transfer)."
       ],
@@ -821,11 +822,11 @@
     },
     {
       "id": "apply-plan-updates",
-      "title": "apply pending plan-update issues",
-      "description": "apply open actionable plan-update issues in one zero-app-code PR before starting the next roadmap session.",
+      "title": "apply standalone plan-update or workflow issues (optional)",
+      "description": "routine workflow, skill, doc, and roadmap improvements ship inline in any PR. use this shortcut only when you want to apply triage-filed plan-update issues on their own.",
       "where": "antigravity mobile -> remote -> learn-hub",
       "model": "Orchestrator (Gemini Neon High + Gemini Helium High)",
-      "prompt": "Check open `plan-update` issues first via `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open`.\nSkip any issue also labeled `needs-you` until the owner answers it. Apply all actionable `plan-update` issues together across `roadmap/plan.yaml` and affected docs/blueprints/RFCs/session prompts with zero app code, run `npm run compile-roadmap` (commit `roadmap/plan.yaml` + `public/roadmap.json`), and add `changes/<slug>.yaml`.\nRun `npm run check`, open a PR to `main` closing the applied issue numbers, enable `gh pr merge --auto --squash --delete-branch`, and state any change to the owner's next step.\n",
+      "prompt": "Check open `plan-update` issues via `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open`.\nSkip any issue also labeled `needs-you` until the owner answers it. Apply actionable updates across `roadmap/plan.yaml` and affected docs/blueprints/RFCs/skills/workflow scripts, run `npm run compile-roadmap` (commit `roadmap/plan.yaml` + `public/roadmap.json`), and add `changes/<slug>.yaml`.\nRun `npm run check`, open a PR to `main` closing the applied issue numbers, enable `gh pr merge --auto --squash --delete-branch`, and state any change to the owner's next step.\n",
       "bullets": []
     },
     {
@@ -844,7 +845,7 @@
       "where": "antigravity mobile -> remote -> learn-hub",
       "model": "Gemini Carbon (High) + Gemini Helium (High) workers",
       "command": "/swarm",
-      "prompt": "/swarm Triage any items in origin/feedback inbox/ first, then assign one worker per open unblocked GitHub issue (skipping needs-you, blocked, and plan-update), verify CI + Playwright with @verifier, and open auto-merge PRs.",
+      "prompt": "/swarm Triage any items in origin/feedback inbox/ first, then assign one worker per open unblocked GitHub issue (skipping needs-you and blocked; include inline skill, doc, or roadmap kaizen improvements where helpful), verify CI + Playwright with @verifier, and open auto-merge PRs.",
       "bullets": []
     },
     {
@@ -854,15 +855,14 @@
       "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
       "model": "Gemini Neon (High)",
       "command": "/run-workflow",
-      "prompt": "First run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues affect this unit.\n/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 2}`.\nIn the final PR step, update `roadmap/plan.yaml` (mark completed unit item `done` and advance `nextSessionId` if applicable), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
+      "prompt": "/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 2}`.\nFold in any relevant open `plan-update` notes (without `needs-you`) and apply small workflow, skill, compiler-check, doc, or playbook kaizen improvements inline in the same PR.\nIn the final PR step, update `roadmap/plan.yaml` (mark completed unit item `done` and advance `nextSessionId` if applicable), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
       "bullets": []
     },
     {
       "id": "phase-4-music-theory",
       "title": "phase 4: music theory unit 1 (or any future course)",
-      "description": "reuse the exact four-session pipeline, changing only the course name. Check open plan-update issues before each step and update roadmap/plan.yaml + public/roadmap.json in each completing PR.",
+      "description": "reuse the exact four-session pipeline, changing only the course name. Fold any relevant open plan-update notes and workflow/doc/playbook kaizen improvements inline into each completing PR alongside roadmap/plan.yaml + public/roadmap.json.",
       "bullets": [
-        "0. gate before every step: run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues apply.",
         "1. research (/swarm, session 4 style): populate curricula/music-theory/research/* and fold general rules into PEDAGOGY_PLAYBOOK.md; mark item done + compile-roadmap.",
         "2. blueprint + all RFCs up front (/swarm, session 5 style): write blueprint.md and every new block RFC (e.g. piano_voicing_2oct, staff notation) together; any dep-request PR (like VexFlow vs hand-drawn SVG) notifies @FiniteZombie immediately; mark item done + compile-roadmap.",
         "3. implement approved RFC blocks (/boost for intricate audio/canvas widgets, /swarm for multiple independent blocks); mark items done + compile-roadmap.",
