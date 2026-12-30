@@ -54,6 +54,7 @@ Non-negotiable guardrails that every PR must satisfy:
 
 - **Colorblind-safe states:** the owner is red/green colorblind. Never use red vs green alone to distinguish states. Use blue/cyan = good, red = bad, yellow = warning, gray/white = neutral, and always pair color with shape, size, or brightness.
 - **Lowercase UI labels:** use lowercase for user-facing labels, headings, and button copy.
+- **Visual hierarchy & purposeful flair:** space must be justified by utility—primary content and frequent interactions take the most room, never shrunk for gimmicky side decor. Keep one cohesive visual identity per surface (`learn-hub` uses an OLED cyberpunk synth-city vibe: Tron Legacy × ReBoot) and let glow, depth, and motion emphasize real state and hierarchy rather than stripping life out into flat boxes.
 - **Comments bar:** add a one-line comment only where a senior engineer would ask what they are reading (non-obvious why, framework traps, invariants, `TODO`/`HACK`). No banners, restatements, or changelog narration.
 - **Docs state what is true now:** rewrite passages directly; history lives in git and `changes/`.
 - **Unwritten creative choices:** ship a neutral, clearly marked placeholder and list it under `placeholders:` in `changes/<slug>.yaml`.
@@ -66,3 +67,4 @@ Non-negotiable guardrails that every PR must satisfy:
 - `.agents/skills/curriculum-architect/SKILL.md` and `PEDAGOGY_PLAYBOOK.md` — authoring lessons, pools, and block RFCs.
 - `.agents/skills/feedback-triage/SKILL.md` — triaging `feedback` branch `inbox/` into GitHub Issues.
 - `rfcs/TEMPLATE.md` — template for proposing new interactive block types.
+- `docs/specs/` — owner-approved feature design specs (e.g. `docs/specs/lesson-map.md`).
