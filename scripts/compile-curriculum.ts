@@ -39,17 +39,24 @@ import type {
 import type { z } from 'zod';
 
 export type CompileCurriculumResult =
-  | { ok: true; bundle: CompiledCurriculumBundle }
-  | { ok: false; errors: string[] };
+  | { ok: true; bundle: CompiledCurriculumBundle; warnings: string[] }
+  | { ok: false; errors: string[]; warnings: string[] };
 
 export type CheckCurriculumFileResult =
-  | { ok: true; kind: 'lesson'; lesson: CompiledLesson }
-  | { ok: true; kind: 'pool'; pool: CompiledReviewPool }
-  | { ok: false; errors: string[] };
+  | { ok: true; kind: 'lesson'; lesson: CompiledLesson; warnings: string[] }
+  | { ok: true; kind: 'pool'; pool: CompiledReviewPool; warnings: string[] }
+  | { ok: false; errors: string[]; warnings: string[] };
 
 const TRACK_KEYS = DRUM_TRACK_NAMES;
 const DIAGNOSTIC_TAG_REGEX = /^[a-z0-9_]+$/;
 const EMPTY_NORM_PATTERN = '................';
+const VERBAL_GRID_COORD_REGEX =
+  /\b(?:rows?\s*[1-4](?:\s*(?:&|and|,|-|–)\s*[1-4])?|col(?:umn)?s?\s*[1-4](?:\s*(?:&|and|,|-|–)\s*[1-4])?)\b/i;
+const GRID_4X4_REGEX = /\b4\s*[x×]\s*4\b/i;
+const COMPARATIVE_MC_PROMPT_REGEX =
+  /\b(?:compared\s+(?:to|with)\b|versus\b|vs(?:\.|\b)|bar\s*2\b|(?:busier|faster|slower|louder|quieter|tighter|looser|heavier|lighter|brighter|darker|wider|smoother|stiffer|more\s+\w+|less\s+\w+)\s+than\b)/i;
+const LOW_MID_VOICES = new Set<DrumTrackName>(['kick', 'tom', 'rim', 'snare', 'clap']);
+const MAX_MOBILE_PROMPT_WORDS = 18;
 
 function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) {
@@ -157,11 +164,109 @@ function hasVelocityDifference(a: DrumPattern, b: DrumPattern): boolean {
   return false;
 }
 
-function checkAudioSpec(spec: PatternAudioSpec, context: string, errors: string[]): void {
+function drumPatternsEqual(a: DrumPattern, b: DrumPattern): boolean {
+  return TRACK_KEYS.every((track) => {
+    const pa = normalizeStepPattern(a[track] ?? EMPTY_NORM_PATTERN);
+    const pb = normalizeStepPattern(b[track] ?? EMPTY_NORM_PATTERN);
+    return pa === pb;
+  });
+}
+
+function definedTrackKeys(pattern: DrumPattern | undefined): DrumTrackName[] {
+  if (!pattern) return [];
+  return TRACK_KEYS.filter((track) => pattern[track] !== undefined);
+}
+
+function drumPatternHasOddHit(pattern: DrumPattern): boolean {
+  return TRACK_KEYS.some((track) => {
+    const steps = pattern[track];
+    return steps !== undefined && patternHasOddStepHit(steps);
+  });
+}
+
+function findSimultaneousOpenAndClosedHat(pattern: DrumPattern): number[] {
+  if (pattern.open_hat === undefined || pattern.hat === undefined) {
+    return [];
+  }
+  const oh = normalizeStepPattern(pattern.open_hat);
+  const hat = normalizeStepPattern(pattern.hat);
+  const collisions: number[] = [];
+  for (let i = 0; i < STEP_COUNT; i += 1) {
+    if (oh[i] !== '.' && hat[i] !== '.') {
+      collisions.push(i);
+    }
+  }
+  return collisions;
+}
+
+function checkSimultaneousOpenAndClosedHat(
+  pattern: DrumPattern,
+  context: string,
+  errors: string[],
+): void {
+  const collisions = findSimultaneousOpenAndClosedHat(pattern);
+  if (collisions.length > 0) {
+    errors.push(
+      `${context}: simultaneous open_hat and hat hits at 0-based step(s) [${collisions.join(', ')}] (hat fires after open_hat and mutes it immediately).`,
+    );
+  }
+}
+
+function checkGhostMasking(pattern: DrumPattern, context: string, warnings: string[]): void {
+  const normalized: Partial<Record<DrumTrackName, string>> = {};
+  const activeLowMid: DrumTrackName[] = [];
+  for (const track of TRACK_KEYS) {
+    if (LOW_MID_VOICES.has(track) && pattern[track] !== undefined) {
+      normalized[track] = normalizeStepPattern(pattern[track]!);
+      activeLowMid.push(track);
+    }
+  }
+  if (activeLowMid.length < 2) {
+    return;
+  }
+  for (let i = 0; i < STEP_COUNT; i += 1) {
+    const ghosts = activeLowMid.filter((track) => normalized[track]![i] === 'g');
+    if (ghosts.length === 0) continue;
+    const accents = activeLowMid.filter((track) => normalized[track]![i] === 'X');
+    for (const ghostTrack of ghosts) {
+      const maskers = accents.filter((track) => track !== ghostTrack);
+      if (maskers.length > 0) {
+        warnings.push(
+          `${context}: ghost ("g") hit on "${ghostTrack}" at 0-based step ${i} is masked by accented ("X") ${maskers.join('/')} on the same step.`,
+        );
+      }
+    }
+  }
+}
+
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed.length === 0 ? 0 : trimmed.split(/\s+/).length;
+}
+
+function checkAudioSpec(
+  spec: PatternAudioSpec,
+  context: string,
+  errors: string[],
+  warnings: string[],
+  options?: { allowIdenticalBar2?: boolean },
+): void {
   if (!drumPatternHasHit(spec.tracks)) {
     errors.push(`${context}: audio pattern contains no hits (all steps are silent).`);
   }
+  checkSimultaneousOpenAndClosedHat(spec.tracks, context, errors);
+  checkGhostMasking(spec.tracks, context, warnings);
   if (spec.bar2Tracks) {
+    if (spec.bars < 2) {
+      errors.push(`${context}: bar2Tracks requires bars >= 2 (got bars: ${spec.bars}).`);
+    }
+    if (!options?.allowIdenticalBar2 && drumPatternsEqual(spec.tracks, spec.bar2Tracks)) {
+      errors.push(
+        `${context}: bar2Tracks must differ from tracks (identical bar 2 repeat is only allowed on a resolveDownbeat: true static-repeat clip paired against a distinct resolving bar2Tracks clip in audio_ab_compare).`,
+      );
+    }
+    checkSimultaneousOpenAndClosedHat(spec.bar2Tracks, `${context}.bar2Tracks`, errors);
+    checkGhostMasking(spec.bar2Tracks, `${context}.bar2Tracks`, warnings);
     const activeUnion = new Set<string>([
       ...Object.keys(spec.tracks).filter((k) => spec.tracks[k as keyof DrumPattern] !== undefined),
       ...Object.keys(spec.bar2Tracks).filter(
@@ -179,8 +284,10 @@ function checkAudioSpec(spec: PatternAudioSpec, context: string, errors: string[
 function checkMultipleChoiceSanity(
   props: MultipleChoiceProps,
   tags: string[] | undefined,
+  hints: string[] | undefined,
   context: string,
   errors: string[],
+  warnings: string[],
 ): void {
   const optionIds = new Set<string>();
   const optionLabels = new Set<string>();
@@ -196,11 +303,33 @@ function checkMultipleChoiceSanity(
     }
     optionLabels.add(normalizedLabel);
 
+    if (VERBAL_GRID_COORD_REGEX.test(option.label)) {
+      errors.push(
+        `${context}: option "${option.id}" label "${option.label}" uses verbal grid coordinates; use step_sequencer_16 for 4x4 grid placement instead.`,
+      );
+    }
+
     if (option.diagnosticTag !== undefined && !DIAGNOSTIC_TAG_REGEX.test(option.diagnosticTag)) {
       errors.push(
         `${context}: option "${option.id}" diagnosticTag "${option.diagnosticTag}" must match ^[a-z0-9_]+$.`,
       );
     }
+
+    if (option.id === props.correctOptionId && option.diagnosticTag !== undefined) {
+      errors.push(
+        `${context}: correctOptionId "${option.id}" must not carry a diagnosticTag ("${option.diagnosticTag}").`,
+      );
+    }
+
+    if (option.id !== props.correctOptionId && option.diagnosticTag === undefined) {
+      warnings.push(`${context}: distractor option "${option.id}" is missing a diagnosticTag.`);
+    }
+  }
+
+  if (props.shuffleOptions === false) {
+    warnings.push(
+      `${context}: multiple_choice should keep shuffleOptions: true to prevent position memorization.`,
+    );
   }
 
   if (!optionIds.has(props.correctOptionId)) {
@@ -210,11 +339,33 @@ function checkMultipleChoiceSanity(
   }
 
   if (props.audio) {
-    checkAudioSpec(props.audio, `${context}.audio`, errors);
+    checkAudioSpec(props.audio, `${context}.audio`, errors, warnings);
+    if (props.audio.bar2Tracks === undefined && COMPARATIVE_MC_PROMPT_REGEX.test(props.prompt)) {
+      warnings.push(
+        `${context}: comparative multiple_choice prompt uses a single-bar audio clip (no bar2Tracks); use a 2-bar contrast clip (bars: 2, bar2Tracks, resolveDownbeat: false) or audio_ab_compare.`,
+      );
+    }
   }
 
-  if (props.patternPreview && !drumPatternHasHit(props.patternPreview)) {
-    errors.push(`${context}.patternPreview: pattern contains no hits (all steps are silent).`);
+  if (props.patternPreview) {
+    if (!drumPatternHasHit(props.patternPreview)) {
+      errors.push(`${context}.patternPreview: pattern contains no hits (all steps are silent).`);
+    }
+    checkSimultaneousOpenAndClosedHat(props.patternPreview, `${context}.patternPreview`, errors);
+
+    const previewTexts: Array<[string, string]> = [
+      ['prompt', props.prompt],
+      ['explanation', props.explanation],
+      ...(hints ?? []).map((hint, idx): [string, string] => [`hints[${idx}]`, hint]),
+      ...props.options.map((opt): [string, string] => [`options[${opt.id}].label`, opt.label]),
+    ];
+    for (const [field, text] of previewTexts) {
+      if (GRID_4X4_REGEX.test(text) || VERBAL_GRID_COORD_REGEX.test(text)) {
+        errors.push(
+          `${context}: ${field} references "4x4" or verbal row/col coordinates alongside patternPreview (PatternPreview renders a 1x16 horizontal beat strip, not a 4x4 grid).`,
+        );
+      }
+    }
   }
 
   if (tags?.includes('ghost_note')) {
@@ -234,11 +385,26 @@ function checkMultipleChoiceSanity(
 function checkAudioAbSanity(
   props: AudioAbCompareProps,
   tags: string[] | undefined,
+  variation: VariationRange | undefined,
   context: string,
   errors: string[],
+  warnings: string[],
 ): void {
-  checkAudioSpec(props.clipA.audio, `${context}.clipA`, errors);
-  checkAudioSpec(props.clipB.audio, `${context}.clipB`, errors);
+  const aDistinctResolving =
+    props.clipA.audio.bar2Tracks !== undefined &&
+    props.clipA.audio.resolveDownbeat === true &&
+    !drumPatternsEqual(props.clipA.audio.tracks, props.clipA.audio.bar2Tracks);
+  const bDistinctResolving =
+    props.clipB.audio.bar2Tracks !== undefined &&
+    props.clipB.audio.resolveDownbeat === true &&
+    !drumPatternsEqual(props.clipB.audio.tracks, props.clipB.audio.bar2Tracks);
+
+  checkAudioSpec(props.clipA.audio, `${context}.clipA`, errors, warnings, {
+    allowIdenticalBar2: props.clipA.audio.resolveDownbeat === true && bDistinctResolving,
+  });
+  checkAudioSpec(props.clipB.audio, `${context}.clipB`, errors, warnings, {
+    allowIdenticalBar2: props.clipB.audio.resolveDownbeat === true && aDistinctResolving,
+  });
 
   if (normalizedAudioSpecsEqual(props.clipA.audio, props.clipB.audio)) {
     errors.push(`${context}: audio_ab_compare clipA and clipB are identical.`);
@@ -258,12 +424,55 @@ function checkAudioAbSanity(
     }
   }
 
-  if (props.focusTag === 'swing' && props.clipA.audio.swing === props.clipB.audio.swing) {
-    errors.push(`${context}: swing comparison must use different swing values for clipA and clipB.`);
+  if (props.focusTag === 'swing') {
+    const swingDelta = Math.abs(props.clipA.audio.swing - props.clipB.audio.swing);
+    if (swingDelta === 0) {
+      errors.push(`${context}: swing comparison must use different swing values for clipA and clipB.`);
+    } else if (swingDelta + 1e-9 < 0.35) {
+      errors.push(
+        `${context}: swing comparison delta (${swingDelta.toFixed(2)}) is below 0.35 beginner JND minimum.`,
+      );
+    }
+    for (const [sideName, side] of [
+      ['clipA', props.clipA],
+      ['clipB', props.clipB],
+    ] as const) {
+      if (side.audio.swing > 0) {
+        const hasOdd =
+          drumPatternHasOddHit(side.audio.tracks) ||
+          (side.audio.bar2Tracks !== undefined && drumPatternHasOddHit(side.audio.bar2Tracks));
+        if (!hasOdd) {
+          errors.push(
+            `${context}.${sideName}: swing comparison clip with swing > 0 must contain at least one odd-step (e or a) hit so swing is audible.`,
+          );
+        }
+      }
+    }
+    if (variation?.swing !== undefined) {
+      errors.push(
+        `${context}: audio_ab_compare pool item with focusTag "swing" cannot set variation.swing.`,
+      );
+    }
   }
 
-  if (props.focusTag === 'tempo' && props.clipA.audio.bpm === props.clipB.audio.bpm) {
-    errors.push(`${context}: tempo comparison must use different bpm values for clipA and clipB.`);
+  if (props.focusTag === 'tempo') {
+    const bpmA = props.clipA.audio.bpm;
+    const bpmB = props.clipB.audio.bpm;
+    if (bpmA === bpmB) {
+      errors.push(`${context}: tempo comparison must use different bpm values for clipA and clipB.`);
+    } else {
+      const ratio = Math.abs(bpmA - bpmB) / Math.min(bpmA, bpmB);
+      if (ratio + 1e-9 < 0.1) {
+        errors.push(
+          `${context}: tempo comparison separation (${(ratio * 100).toFixed(1)}%) is below 10% beginner JND minimum (${bpmA} vs ${bpmB} bpm).`,
+        );
+      }
+    }
+    if (variation?.bpm !== undefined) {
+      errors.push(
+        `${context}: audio_ab_compare pool item with focusTag "tempo" cannot set variation.bpm.`,
+      );
+    }
   }
 
   if (
@@ -279,18 +488,6 @@ function checkAudioAbSanity(
       `${context}: velocity comparison must differ in velocity tokens (X/x/g) on at least one shared hit step.`,
     );
   }
-}
-
-function definedTrackKeys(pattern: DrumPattern | undefined): DrumTrackName[] {
-  if (!pattern) return [];
-  return TRACK_KEYS.filter((track) => pattern[track] !== undefined);
-}
-
-function drumPatternHasOddHit(pattern: DrumPattern): boolean {
-  return TRACK_KEYS.some((track) => {
-    const steps = pattern[track];
-    return steps !== undefined && patternHasOddStepHit(steps);
-  });
 }
 
 function hasOpenHatChoke(targetTracks: DrumPattern, bar1Context: DrumPattern | undefined): boolean {
@@ -337,6 +534,7 @@ function checkStepSequencer16Sanity(
   tags: string[] | undefined,
   context: string,
   errors: string[],
+  warnings: string[],
 ): void {
   const targetKeys = definedTrackKeys(props.targetTracks);
   const starterKeys = definedTrackKeys(props.starterTracks);
@@ -471,20 +669,19 @@ function checkStepSequencer16Sanity(
   }
 
   // 7. 2-bar non-identity.
-  if (props.bar1Context) {
-    const allEqual = TRACK_KEYS.every((track) => {
-      const b1 = normalizeStepPattern(props.bar1Context?.[track] ?? EMPTY_NORM_PATTERN);
-      const b2 = normalizeStepPattern(props.targetTracks[track] ?? EMPTY_NORM_PATTERN);
-      return b1 === b2;
-    });
-    if (allEqual) {
-      errors.push(
-        `${context}: 2-bar step_sequencer_16 targetTracks (Bar 2) must differ from bar1Context (Bar 1).`,
-      );
-    }
+  if (props.bar1Context && drumPatternsEqual(props.bar1Context, props.targetTracks)) {
+    errors.push(
+      `${context}: 2-bar step_sequencer_16 targetTracks (Bar 2) must differ from bar1Context (Bar 1).`,
+    );
   }
 
-  // 9. Choke & ghost tag checks.
+  // 9. Choke, simultaneous open/closed hat, ghost masking, & prompt budget checks.
+  checkSimultaneousOpenAndClosedHat(props.targetTracks, `${context}.targetTracks`, errors);
+  checkGhostMasking(props.targetTracks, `${context}.targetTracks`, warnings);
+  if (props.bar1Context) {
+    checkSimultaneousOpenAndClosedHat(props.bar1Context, `${context}.bar1Context`, errors);
+    checkGhostMasking(props.bar1Context, `${context}.bar1Context`, warnings);
+  }
   if (tags?.includes('open_hat_choke') && !hasOpenHatChoke(props.targetTracks, props.bar1Context)) {
     errors.push(
       `${context}: step tagged "open_hat_choke" must contain an open_hat hit followed within 1-2 steps by a closing hat hit.`,
@@ -495,6 +692,12 @@ function checkStepSequencer16Sanity(
       `${context}: step tagged "ghost_note" must contain at least one ghost ("g") token in targetTracks.`,
     );
   }
+  const promptWords = countWords(props.prompt);
+  if (promptWords > MAX_MOBILE_PROMPT_WORDS) {
+    warnings.push(
+      `${context}: step_sequencer_16 prompt has ${promptWords} words (recommended <= ${MAX_MOBILE_PROMPT_WORDS} words for mobile).`,
+    );
+  }
 }
 
 function checkFeelMatcherSanity(
@@ -503,12 +706,17 @@ function checkFeelMatcherSanity(
   variation: VariationRange | undefined,
   context: string,
   errors: string[],
+  warnings: string[],
 ): void {
-  // 1. Non-silent pattern & <= 4 tracks union.
+  // 1. Non-silent pattern, <= 4 tracks union, simultaneous open/closed hat & ghost masking.
   if (!drumPatternHasHit(props.tracks)) {
     errors.push(`${context}: feel_matcher tracks contains no hits (all steps are silent).`);
   }
+  checkSimultaneousOpenAndClosedHat(props.tracks, `${context}.tracks`, errors);
+  checkGhostMasking(props.tracks, `${context}.tracks`, warnings);
   if (props.bar2Tracks) {
+    checkSimultaneousOpenAndClosedHat(props.bar2Tracks, `${context}.bar2Tracks`, errors);
+    checkGhostMasking(props.bar2Tracks, `${context}.bar2Tracks`, warnings);
     const activeUnion = new Set<DrumTrackName>([
       ...definedTrackKeys(props.tracks),
       ...definedTrackKeys(props.bar2Tracks),
@@ -606,23 +814,42 @@ function checkFeelMatcherSanity(
       );
     }
   }
+
+  const promptWords = countWords(props.prompt);
+  if (promptWords > MAX_MOBILE_PROMPT_WORDS) {
+    warnings.push(
+      `${context}: feel_matcher prompt has ${promptWords} words (recommended <= ${MAX_MOBILE_PROMPT_WORDS} words for mobile).`,
+    );
+  }
 }
 
-function checkStepSanity(step: Step | ReviewPoolItem, context: string, errors: string[]): void {
+function checkStepSanity(
+  step: Step | ReviewPoolItem,
+  context: string,
+  errors: string[],
+  warnings: string[],
+): void {
   switch (step.blockType) {
     case 'markdown_callout':
       if (step.props.audioPreview) {
-        checkAudioSpec(step.props.audioPreview, `${context}.audioPreview`, errors);
+        checkAudioSpec(step.props.audioPreview, `${context}.audioPreview`, errors, warnings);
       }
       break;
     case 'multiple_choice':
-      checkMultipleChoiceSanity(step.props, step.tags, context, errors);
+      checkMultipleChoiceSanity(step.props, step.tags, step.hints, context, errors, warnings);
       break;
     case 'audio_ab_compare':
-      checkAudioAbSanity(step.props, step.tags, context, errors);
+      checkAudioAbSanity(
+        step.props,
+        step.tags,
+        'variation' in step ? step.variation : undefined,
+        context,
+        errors,
+        warnings,
+      );
       break;
     case 'step_sequencer_16':
-      checkStepSequencer16Sanity(step.props, step.judge, step.tags, context, errors);
+      checkStepSequencer16Sanity(step.props, step.judge, step.tags, context, errors, warnings);
       break;
     case 'feel_matcher':
       checkFeelMatcherSanity(
@@ -631,8 +858,58 @@ function checkStepSanity(step: Step | ReviewPoolItem, context: string, errors: s
         'variation' in step ? step.variation : undefined,
         context,
         errors,
+        warnings,
       );
       break;
+  }
+}
+
+function checkLessonPacing(
+  steps: Step[],
+  label: string,
+  errors: string[],
+  warnings: string[],
+): void {
+  let runType: Step['blockType'] | undefined;
+  let runLength = 0;
+
+  const flushRun = (endIdx: number): void => {
+    if (runType === undefined || runType === 'markdown_callout') return;
+    const limit = runType === 'audio_ab_compare' ? 3 : 2;
+    if (runLength > limit) {
+      warnings.push(
+        `${label}: ${runLength} consecutive "${runType}" steps ending at "${steps[endIdx]!.id}" exceeds recommended limit of ${limit}.`,
+      );
+    }
+  };
+
+  for (let i = 0; i < steps.length; i += 1) {
+    const step = steps[i]!;
+    if (i > 0 && steps[i - 1]!.blockType === 'markdown_callout' && step.blockType === 'markdown_callout') {
+      errors.push(
+        `${label}: consecutive markdown_callout steps ("${steps[i - 1]!.id}" -> "${step.id}") are not allowed.`,
+      );
+    }
+    if (step.blockType === runType) {
+      runLength += 1;
+    } else {
+      flushRun(i - 1);
+      runType = step.blockType;
+      runLength = 1;
+    }
+  }
+  flushRun(steps.length - 1);
+}
+
+function checkPoolHygiene(
+  pool: { items: ReviewPoolItem[] },
+  label: string,
+  warnings: string[],
+): void {
+  if (pool.items.length < 4 || pool.items.length > 6) {
+    warnings.push(
+      `${label}: review pool has ${pool.items.length} item(s) (recommended 4-6 items per concept).`,
+    );
   }
 }
 
@@ -803,14 +1080,15 @@ export function compileCurriculum(options: {
 }): CompileCurriculumResult {
   const { curriculaDir, outputPath } = options;
   const errors: string[] = [];
+  const warnings: string[] = [];
 
   if (!existsSync(curriculaDir)) {
-    return { ok: false, errors: [`Curricula directory not found: ${curriculaDir}`] };
+    return { ok: false, errors: [`Curricula directory not found: ${curriculaDir}`], warnings };
   }
 
   const ledgerPath = path.join(curriculaDir, 'ids.ledger.json');
   if (!existsSync(ledgerPath)) {
-    return { ok: false, errors: [`Missing ID ledger file: ${ledgerPath}`] };
+    return { ok: false, errors: [`Missing ID ledger file: ${ledgerPath}`], warnings };
   }
 
   let ledger: IdsLedger;
@@ -818,12 +1096,16 @@ export function compileCurriculum(options: {
     const rawLedger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as unknown;
     const parsedLedger = IdsLedgerSchema.safeParse(rawLedger);
     if (!parsedLedger.success) {
-      return { ok: false, errors: formatZodIssues('ids.ledger.json', parsedLedger.error) };
+      return {
+        ok: false,
+        errors: formatZodIssues('ids.ledger.json', parsedLedger.error),
+        warnings,
+      };
     }
     ledger = parsedLedger.data;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    return { ok: false, errors: [`ids.ledger.json: invalid JSON (${message}).`] };
+    return { ok: false, errors: [`ids.ledger.json: invalid JSON (${message}).`], warnings };
   }
 
   const courseDirs = readdirSync(curriculaDir, { withFileTypes: true })
@@ -832,7 +1114,7 @@ export function compileCurriculum(options: {
     .sort();
 
   if (courseDirs.length === 0) {
-    return { ok: false, errors: ['No course directories found under curricula/.'] };
+    return { ok: false, errors: ['No course directories found under curricula/.'], warnings };
   }
 
   const seenCourseIds = new Set<string>();
@@ -998,12 +1280,14 @@ export function compileCurriculum(options: {
         }
       }
 
+      checkLessonPacing(lesson.steps, `${course.id}/lessons/${fileName}`, errors, warnings);
+
       const compiledSteps = lesson.steps.map((step) => {
         if (seenItemIds.has(step.id)) {
           errors.push(`${course.id}/lessons/${fileName}: duplicate item id "${step.id}".`);
         }
         seenItemIds.add(step.id);
-        checkStepSanity(step, `${course.id}/lessons/${fileName}#${step.id}`, errors);
+        checkStepSanity(step, `${course.id}/lessons/${fileName}#${step.id}`, errors, warnings);
         return {
           ...step,
           contentHash: computeContentHash(step),
@@ -1075,12 +1359,14 @@ export function compileCurriculum(options: {
         );
       }
 
+      checkPoolHygiene(pool, `${course.id}/pools/${fileName}`, warnings);
+
       const compiledItems = pool.items.map((item) => {
         if (seenItemIds.has(item.id)) {
           errors.push(`${course.id}/pools/${fileName}: duplicate item id "${item.id}".`);
         }
         seenItemIds.add(item.id);
-        checkStepSanity(item, `${course.id}/pools/${fileName}#${item.id}`, errors);
+        checkStepSanity(item, `${course.id}/pools/${fileName}#${item.id}`, errors, warnings);
         return {
           ...item,
           contentHash: computeContentHash(item),
@@ -1112,7 +1398,7 @@ export function compileCurriculum(options: {
   checkLedger(ledger, seenConceptIds, seenLessonIds, errors);
 
   if (errors.length > 0) {
-    return { ok: false, errors };
+    return { ok: false, errors, warnings };
   }
 
   const rawBundle = {
@@ -1125,6 +1411,7 @@ export function compileCurriculum(options: {
     return {
       ok: false,
       errors: formatZodIssues('compiled course.json', parsedBundle.error),
+      warnings,
     };
   }
 
@@ -1133,22 +1420,23 @@ export function compileCurriculum(options: {
     writeFileSync(outputPath, `${JSON.stringify(canonicalize(parsedBundle.data), null, 2)}\n`, 'utf8');
   }
 
-  return { ok: true, bundle: parsedBundle.data };
+  return { ok: true, bundle: parsedBundle.data, warnings };
 }
 
 export function checkCurriculumFile(filePath: string): CheckCurriculumFileResult {
   const resolvedPath = path.resolve(filePath);
+  const warnings: string[] = [];
   if (!existsSync(resolvedPath)) {
-    return { ok: false, errors: [`File not found: ${resolvedPath}`] };
+    return { ok: false, errors: [`File not found: ${resolvedPath}`], warnings };
   }
   if (!resolvedPath.endsWith('.yaml')) {
-    return { ok: false, errors: [`${resolvedPath}: expected a .yaml file.`] };
+    return { ok: false, errors: [`${resolvedPath}: expected a .yaml file.`], warnings };
   }
 
   const errors: string[] = [];
   const raw = readYamlFile(resolvedPath, errors);
   if (raw === undefined) {
-    return { ok: false, errors };
+    return { ok: false, errors, warnings };
   }
 
   const label = path.relative(process.cwd(), resolvedPath) || resolvedPath;
@@ -1185,6 +1473,7 @@ export function checkCurriculumFile(filePath: string): CheckCurriculumFileResult
             ...formatZodIssues(`${label} (lesson)`, lessonAttempt.error),
             ...formatZodIssues(`${label} (pool)`, poolAttempt.error),
           ],
+          warnings,
         };
       }
     }
@@ -1193,7 +1482,7 @@ export function checkCurriculumFile(filePath: string): CheckCurriculumFileResult
   if (kind === 'lesson') {
     const parsedLesson = LessonYamlSchema.safeParse(raw);
     if (!parsedLesson.success) {
-      return { ok: false, errors: formatZodIssues(label, parsedLesson.error) };
+      return { ok: false, errors: formatZodIssues(label, parsedLesson.error), warnings };
     }
 
     const lesson = parsedLesson.data;
@@ -1208,13 +1497,15 @@ export function checkCurriculumFile(filePath: string): CheckCurriculumFileResult
       }
     }
 
+    checkLessonPacing(lesson.steps, label, errors, warnings);
+
     const seenStepIds = new Set<string>();
     const compiledSteps = lesson.steps.map((step) => {
       if (seenStepIds.has(step.id)) {
         errors.push(`${label}: duplicate item id "${step.id}".`);
       }
       seenStepIds.add(step.id);
-      checkStepSanity(step, `${label}#${step.id}`, errors);
+      checkStepSanity(step, `${label}#${step.id}`, errors, warnings);
       return {
         ...step,
         contentHash: computeContentHash(step),
@@ -1222,7 +1513,7 @@ export function checkCurriculumFile(filePath: string): CheckCurriculumFileResult
     });
 
     if (errors.length > 0) {
-      return { ok: false, errors };
+      return { ok: false, errors, warnings };
     }
 
     return {
@@ -1237,12 +1528,13 @@ export function checkCurriculumFile(filePath: string): CheckCurriculumFileResult
         uses: lesson.uses,
         steps: compiledSteps,
       },
+      warnings,
     };
   }
 
   const parsedPool = ReviewPoolYamlSchema.safeParse(raw);
   if (!parsedPool.success) {
-    return { ok: false, errors: formatZodIssues(label, parsedPool.error) };
+    return { ok: false, errors: formatZodIssues(label, parsedPool.error), warnings };
   }
 
   const pool = parsedPool.data;
@@ -1250,13 +1542,15 @@ export function checkCurriculumFile(filePath: string): CheckCurriculumFileResult
     errors.push(`${label}: pool.conceptId "${pool.conceptId}" must match filename stem "${stem}".`);
   }
 
+  checkPoolHygiene(pool, label, warnings);
+
   const seenItemIds = new Set<string>();
   const compiledItems = pool.items.map((item) => {
     if (seenItemIds.has(item.id)) {
       errors.push(`${label}: duplicate item id "${item.id}".`);
     }
     seenItemIds.add(item.id);
-    checkStepSanity(item, `${label}#${item.id}`, errors);
+    checkStepSanity(item, `${label}#${item.id}`, errors, warnings);
     return {
       ...item,
       contentHash: computeContentHash(item),
@@ -1264,7 +1558,7 @@ export function checkCurriculumFile(filePath: string): CheckCurriculumFileResult
   });
 
   if (errors.length > 0) {
-    return { ok: false, errors };
+    return { ok: false, errors, warnings };
   }
 
   return {
@@ -1274,7 +1568,16 @@ export function checkCurriculumFile(filePath: string): CheckCurriculumFileResult
       conceptId: pool.conceptId,
       items: compiledItems,
     },
+    warnings,
   };
+}
+
+function printWarnings(warnings: string[]): void {
+  if (warnings.length === 0) return;
+  console.warn(`Curriculum warnings (${warnings.length}):`);
+  for (const warning of warnings) {
+    console.warn(`  - [warn] ${warning}`);
+  }
 }
 
 function main(): void {
@@ -1297,9 +1600,11 @@ function main(): void {
       for (const error of checkResult.errors) {
         console.error(`  - ${error}`);
       }
+      printWarnings(checkResult.warnings);
       process.exit(1);
     }
 
+    printWarnings(checkResult.warnings);
     if (checkResult.kind === 'lesson') {
       console.log(
         `OK lesson "${checkResult.lesson.id}" (${checkResult.lesson.steps.length} step(s)).`,
@@ -1322,9 +1627,11 @@ function main(): void {
     for (const error of result.errors) {
       console.error(`  - ${error}`);
     }
+    printWarnings(result.warnings);
     process.exit(1);
   }
 
+  printWarnings(result.warnings);
   const lessonCount = result.bundle.courses.reduce(
     (sum, course) => sum + Object.keys(course.lessons).length,
     0,
