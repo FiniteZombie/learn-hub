@@ -1,0 +1,6 @@
+date: "2026-12-30"
+timestamp: "2026-12-30T19:42:00Z"
+summary: add stage 1 interactive home map overlay prototypes under public/prototypes/home-map-overlay/, exclude prototypes/ from workbox precache and navigate fallback, and document the reusable design-review prototype workflow (awaiting owner pick on issue #48 before live src/app/ changes).
+feedbackIds:
+  - fb-myaj2k3s-b4bzqi
+placeholders: []

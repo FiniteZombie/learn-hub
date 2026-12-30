@@ -9,8 +9,10 @@ export default defineConfig({
       manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,json,webmanifest}'],
+        globIgnores: ['prototypes/**'],
         importScripts: ['./share-target-sw.js'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/\/prototypes(?:\/|$)/],
       },
     }),
   ],

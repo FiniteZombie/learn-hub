@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>home map overlay prototypes · learn-hub</title>
+  <style>
+    :root,
+    [data-theme='dark'] {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #0b0d14;
+      --surface-elevated: #121828;
+      --border: #2a3142;
+      --border-subtle: #1c2230;
+      --text: #f8fafc;
+      --text-muted: #cbd5e1;
+      --muted: #94a3b8;
+      --good: #00e5ff;
+      --good-strong: #0099c8;
+      --good-bg: rgba(0, 229, 255, 0.14);
+      --good-ink: #00131a;
+      --warn: #ffd13b;
+      --warn-bg: rgba(255, 209, 59, 0.14);
+      --neon-violet: #a855f7;
+      --grid-line: rgba(59, 130, 246, 0.11);
+    }
+
+    [data-theme='light'] {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-elevated: #f1f5f9;
+      --border: #cbd5e1;
+      --border-subtle: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #334155;
+      --muted: #475569;
+      --good: #0369a1;
+      --good-strong: #026aa2;
+      --good-bg: rgba(2, 132, 199, 0.12);
+      --good-ink: #ffffff;
+      --warn: #92400e;
+      --warn-bg: rgba(217, 119, 6, 0.14);
+      --neon-violet: #7c3aed;
+      --grid-line: rgba(37, 99, 235, 0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      text-transform: lowercase;
+      line-height: 1.45;
+    }
+
+    a, button {
+      font-family: inherit;
+      text-transform: lowercase;
+      color: inherit;
+      touch-action: manipulation;
+    }
+
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--good);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1 1 220px;
+    }
+
+    .kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--good);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .lead {
+      margin: 2px 0 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      min-height: 48px;
+      min-width: 48px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--good-strong);
+      border-color: var(--good);
+      color: var(--good-ink);
+      font-weight: 800;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 820px) {
+      .grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .card {
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .card:hover {
+      border-color: var(--good);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--good);
+    }
+
+    .card h2 {
+      margin: 2px 0 0;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--good);
+      background: var(--good-bg);
+      color: var(--good);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .chip-warn {
+      border-style: dashed;
+      border-color: var(--warn);
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .previews {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .shot {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .shot a {
+      display: flex;
+      min-height: 48px;
+      min-width: 48px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #000000;
+    }
+
+    .shot img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .shot figcaption {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .points {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .tradeoff {
+      margin: 0;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px dashed var(--warn);
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .card-footer {
+      margin-top: auto;
+      display: flex;
+      gap: 8px;
+    }
+
+    .card-footer .btn {
+      flex: 1 1 auto;
+    }
+
+    .panel {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--good);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    td:first-child {
+      color: var(--muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .vote-box {
+      border: 1.5px solid var(--good);
+      background: var(--good-bg);
+    }
+
+    .vote-box p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .code-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <span class="kicker">design review · issue #48 (fb-myaj2k3s-b4bzqi)</span>
+        <h1>home lesson map — full-bleed overlay prototypes</h1>
+        <p class="lead">three interactive mobile layouts expanding the 2.5d synth-city map above the untouched 4-tab bottom nav, with zero dark scrim covering tapped towers or lit roads.</p>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn" id="theme-toggle" aria-label="toggle light or dark theme">☼ light theme</button>
+        <a class="btn btn-primary" href="https://github.com/FiniteZombie/learn-hub/issues/48">open issue #48 ↗</a>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="prototype options">
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <span class="card-tag">option a</span>
+            <h2>floating glass telemetry + bottom action bar</h2>
+          </div>
+        </div>
+        <div class="chips">
+          <span class="chip">~70% open</span>
+          <span class="chip">no scrim</span>
+          <span class="chip-warn chip">sec 01 ▾</span>
+        </div>
+        <div class="previews">
+          <figure class="shot">
+            <a href="./option-a.html?clean=1"><img src="./previews/option-a-rest.png" alt="option a resting home map view" /></a>
+            <figcaption>resting</figcaption>
+          </figure>
+          <figure class="shot">
+            <a href="./option-a.html?clean=1"><img src="./previews/option-a-selected.png" alt="option a selected tower with non-occluding bottom action bar" /></a>
+            <figcaption>node tapped</figcaption>
+          </figure>
+        </div>
+        <ul class="points">
+          <li>translucent top telemetry pill (<span class="code-inline">♥ 5 · 72 xp · 12/30 · 4d</span> + <span class="code-inline">i</span> popover) plus compact review pill.</li>
+          <li>collapsible <span class="code-inline">sec 01 ▾</span> pill keeps the sector strip hidden until needed.</li>
+          <li>node tap auto-pans into the clear upper window and swaps the dock for a slim action bar with on-demand <span class="code-inline">prereqs ▴</span>.</li>
+        </ul>
+        <p class="tradeoff">trade-off: jumping across sectors takes 2 taps instead of 1.</p>
+        <div class="card-footer">
+          <a class="btn btn-primary" href="./option-a.html">open option a →</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <span class="card-tag">option b</span>
+            <h2>unified command strip + opposite-half inspector</h2>
+          </div>
+        </div>
+        <div class="chips">
+          <span class="chip">~72% open</span>
+          <span class="chip">dodge tap</span>
+          <span class="chip">01–05 live</span>
+        </div>
+        <div class="previews">
+          <figure class="shot">
+            <a href="./option-b.html?clean=1"><img src="./previews/option-b-rest.png" alt="option b resting home map view" /></a>
+            <figcaption>resting</figcaption>
+          </figure>
+          <figure class="shot">
+            <a href="./option-b.html?clean=1"><img src="./previews/option-b-selected.png" alt="option b selected tower with opposite-half floating inspector" /></a>
+            <figcaption>node tapped</figcaption>
+          </figure>
+        </div>
+        <ul class="points">
+          <li>single unified top command row merges stats with the review/weak-spots button.</li>
+          <li>floating glass <span class="code-inline">01–05</span> chips sit directly over the diamond street grid (zero opaque header bar).</li>
+          <li>inspector anchors on the <strong>opposite half</strong> of the map from the tapped tower so connected roads and rails never get covered.</li>
+        </ul>
+        <p class="tradeoff">trade-off: card flips top vs bottom depending on where you tap.</p>
+        <div class="card-footer">
+          <a class="btn btn-primary" href="./option-b.html">open option b →</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <span class="card-tag">option c</span>
+            <h2>max canvas gps + two-stage peek bar</h2>
+          </div>
+        </div>
+        <div class="chips">
+          <span class="chip">~79% open</span>
+          <span class="chip">thumb zone</span>
+          <span class="chip">2-stage</span>
+        </div>
+        <div class="previews">
+          <figure class="shot">
+            <a href="./option-c.html?clean=1"><img src="./previews/option-c-rest.png" alt="option c resting maximum canvas home map view" /></a>
+            <figcaption>resting</figcaption>
+          </figure>
+          <figure class="shot">
+            <a href="./option-c.html?clean=1"><img src="./previews/option-c-selected.png" alt="option c selected tower with slim two-stage peek bar" /></a>
+            <figcaption>node tapped</figcaption>
+          </figure>
+        </div>
+        <ul class="points">
+          <li>only two floating corner pills at top with a mini circular daily-xp ring and open glowing city sky between them.</li>
+          <li><span class="code-inline">01–05</span> switcher, <span class="code-inline">◎</span> recenter, and adaptive primary cta all sit in the one-handed bottom thumb zone.</li>
+          <li>node tap shows a slim peek bar first; summary, prereq jump chips, and replay expand only when tapping <span class="code-inline">details ▴</span>.</li>
+        </ul>
+        <p class="tradeoff">trade-off: prereqs and replay sit one extra tap inside details.</p>
+        <div class="card-footer">
+          <a class="btn btn-primary" href="./option-c.html">open option c →</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="comparison matrix">
+      <h2>quick comparison</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>dimension</th>
+              <th>option a</th>
+              <th>option b</th>
+              <th>option c</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>resting map open</td>
+              <td>~70% (vs ~41% live)</td>
+              <td>~72% (open grid between chips)</td>
+              <td>~79% (max canvas gps feel)</td>
+            </tr>
+            <tr>
+              <td>top chrome</td>
+              <td>telemetry pill + sec/review row</td>
+              <td>1 unified bar + floating 01–05</td>
+              <td>2 corner pills only</td>
+            </tr>
+            <tr>
+              <td>sector nav</td>
+              <td>collapsible <span class="code-inline">sec 01 ▾</span></td>
+              <td>1-tap floating top chips</td>
+              <td>1-tap bottom thumb rail + <span class="code-inline">◎</span></td>
+            </tr>
+            <tr>
+              <td>tap occlusion fix</td>
+              <td>auto-pan + slim bottom bar</td>
+              <td>opposite-half dock (zero jump)</td>
+              <td>auto-pan + slim peek bar</td>
+            </tr>
+            <tr>
+              <td>best fit</td>
+              <td>clean balance + familiar flow</td>
+              <td>fast scanning + direct map chaining</td>
+              <td>one-handed thumb play + maximum city</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel vote-box" aria-label="how to pick">
+      <h2>how to pick</h2>
+      <p>reply on <strong>issue #48</strong> with <span class="code-inline">"option A"</span>, <span class="code-inline">"option B"</span>, <span class="code-inline">"option C"</span>, reply <span class="code-inline">"this one"</span> on an option comment, or mix traits (for example: <span class="code-inline">"option C with B's top strip"</span>).</p>
+      <div><a class="btn btn-primary" href="https://github.com/FiniteZombie/learn-hub/issues/48">reply on issue #48 ↗</a></div>
+      <p class="note">prototype note: live app code in <span class="code-inline">src/app/</span> is untouched. these files live under <span class="code-inline">public/prototypes/home-map-overlay/</span> and are excluded from the installed pwa offline cache via <span class="code-inline">vite.config.ts</span>. tip: inside any option, open <span class="code-inline">⚙ demo</span> to flip states (<span class="code-inline">locked</span> / <span class="code-inline">ready</span> / <span class="code-inline">due + 0♥</span>) and light/dark theme.</p>
+    </section>
+  </main>
+  <script>
+    const btn = document.getElementById('theme-toggle');
+    btn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      btn.textContent = next === 'light' ? '☾ dark theme' : '☼ light theme';
+    });
+  </script>
+</body>
+</html>

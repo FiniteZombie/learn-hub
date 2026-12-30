@@ -247,6 +247,7 @@ The owner's global prefs don't reach Remote Agents, so `AGENTS.md` and `.agents/
 - **Translated:**
   - A creative choice that isn't written down (look, copy, names, layout) ships as a marked neutral placeholder and is listed in the PR's `changes/` entry. The owner corrects it through feedback.
   - Reserve `needs-you` issues strictly for genuine owner product, creative, or dependency trade-offs, with one question, a worked example, and a recommended answer.
+  - **Design-first prototypes:** when a UX change merits side-by-side owner pick before touching `src/app/`, ship standalone zero-dependency HTML pages and `previews/*.png` under `public/prototypes/<slug>/` (excluded from Workbox precache and `navigateFallback` in `vite.config.ts` and served live on GitHub Pages at `https://finitezombie.github.io/learn-hub/prototypes/<slug>/index.html`), reference the issue with `Refs #<N>`, post one review comment per option (`<!-- agent:<role> -->`), and add `needs-you`.
 - **Dependencies are allowlist only:** `react`, `zod`, `idb`, `vite`, `vite-plugin-pwa`, `yaml`, `@playwright/test`. Anything else, dev-only included, goes through a dependency request (below), and the work that depends on it waits for the owner's answer.
 
 ### Dependency requests
