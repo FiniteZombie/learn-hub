@@ -1666,4 +1666,114 @@ describe('compile-curriculum', () => {
       },
     );
   });
+
+  it('warns on blind ~2:1 half-time vs standard multiple_choice without odd-step hits or patternPreview', () => {
+    const baseOptions = [
+      { id: 'half', label: '156 bpm half-time (snare on beat 3)' },
+      { id: 'std', label: '78 bpm standard backbeat', diagnosticTag: 'half_time_double_time_confusion' },
+    ];
+    const evenOnlyTracks = {
+      kick: 'X...|....|....|..x.',
+      snare: '....|....|X...|....',
+      hat: 'x.x.|x.x.|x.x.|x.x.',
+    };
+    const oddHatTracks = {
+      kick: 'X...|....|....|..x.',
+      snare: '....|....|X...|....',
+      hat: 'x.x.|x.xx|x.x.|xxxx',
+    };
+
+    withTempCurricula(
+      {
+        lessons: {
+          'l-one': {
+            id: 'l-one',
+            title: 'octave ambiguity',
+            summary: 'warn',
+            estimatedMinutes: 4,
+            teaches: ['c-one'],
+            uses: [],
+            steps: [
+              {
+                id: 'mc-ambiguous',
+                blockType: 'multiple_choice',
+                props: {
+                  prompt: 'which framing fits this groove?',
+                  audio: { bpm: 156, swing: 0, bars: 2, kit: '808', tracks: evenOnlyTracks },
+                  options: baseOptions,
+                  correctOptionId: 'half',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'mc-odd-bar1',
+                blockType: 'multiple_choice',
+                props: {
+                  prompt: 'which framing fits this groove?',
+                  audio: { bpm: 156, swing: 0, bars: 2, kit: '808', tracks: oddHatTracks },
+                  options: baseOptions,
+                  correctOptionId: 'half',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'mc-odd-bar2',
+                blockType: 'multiple_choice',
+                props: {
+                  prompt: 'which framing fits this groove?',
+                  audio: {
+                    bpm: 156,
+                    swing: 0,
+                    bars: 2,
+                    kit: '808',
+                    tracks: evenOnlyTracks,
+                    bar2Tracks: oddHatTracks,
+                  },
+                  options: baseOptions,
+                  correctOptionId: 'half',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'mc-with-preview',
+                blockType: 'multiple_choice',
+                props: {
+                  prompt: 'which framing fits this beat strip?',
+                  audio: { bpm: 156, swing: 0, bars: 2, kit: '808', tracks: evenOnlyTracks },
+                  patternPreview: evenOnlyTracks,
+                  options: baseOptions,
+                  correctOptionId: 'half',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'mc-non-octave',
+                blockType: 'multiple_choice',
+                props: {
+                  prompt: 'which framing fits this groove?',
+                  audio: { bpm: 156, swing: 0, bars: 2, kit: '808', tracks: evenOnlyTracks },
+                  options: [
+                    { id: 'half', label: '156 bpm half-time' },
+                    { id: 'std', label: '110 bpm standard backbeat', diagnosticTag: 'tempo_too_slow' },
+                  ],
+                  correctOptionId: 'half',
+                  explanation: 'e',
+                },
+              },
+            ],
+          },
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, true, res.ok ? '' : res.errors.join('\n'));
+        if (!res.ok) return;
+        const octaveWarnings = res.warnings.filter((w) => w.includes('octave equivalence'));
+        assert.equal(octaveWarnings.length, 1, octaveWarnings.join('\n'));
+        assert.ok(octaveWarnings[0]!.includes('mc-ambiguous'));
+        assert.ok(octaveWarnings[0]!.includes('156 bpm half-time'));
+        assert.ok(octaveWarnings[0]!.includes('78 bpm standard'));
+      },
+    );
+  });
 });

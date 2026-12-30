@@ -36,10 +36,10 @@ items:
   - id: tempo-feel-framing-p2-mc
     blockType: multiple_choice
     hints:
-      - count how many snare hits land in each bar versus the hi-hat pulse.
-      - a single snare on beat 3 cuts the head-nod rate in half while the grid stays fast.
+      - spot the dense hi-hat burst on beat 4 in the 16-step preview.
+      - an 82 bpm standard grid lacks room for those rapid 16th hat rolls.
     props:
-      prompt: listen to the snare and hats. which tempo framing fits this groove?
+      prompt: why frame this slow-nod beat at 164 bpm half-time on the 16-step preview?
       audio:
         bpm: 164
         swing: 0
@@ -48,22 +48,26 @@ items:
         tracks:
           kick: "X...|....|..x.|...."
           snare: "....|....|X...|...."
-          hat: "x.x.|x.x.|x.x.|x.x."
+          hat: "x.x.|x.xx|x.x.|xxxx"
+      patternPreview:
+        kick: "X...|....|..x.|...."
+        snare: "....|....|X...|...."
+        hat: "x.x.|x.xx|x.x.|xxxx"
       options:
         - id: opt-164-half
-          label: 164 bpm half-time (snare on beat 3)
+          label: fits rapid 16th hat rolls
         - id: opt-82-std
-          label: 82 bpm standard backbeat
+          label: matches 82 bpm grid spacing
           diagnosticTag: half_time_double_time_confusion
         - id: opt-115-std
-          label: 115 bpm standard backbeat
-          diagnosticTag: tempo_too_slow
+          label: packs four backbeats per bar
+          diagnosticTag: confuses_half_time_with_double_time
         - id: opt-164-16ths
-          label: 164 bpm standard 16ths
+          label: only holds straight 8th hats
           diagnosticTag: confuses_eighths_with_sixteenths
       correctOptionId: opt-164-half
       shuffleOptions: true
-      explanation: the snare hits once per bar on beat 3, giving an 82 bpm head-nod inside a 164 bpm half-time grid while 8th-note hats stay brisk.
+      explanation: one snare on beat 3 yields an 82 bpm head-nod inside a 164 bpm half-time grid, giving 2x finer resolution for rapid 16th hat rolls and tight pickups.
     variation:
       kits:
         - "808"
@@ -71,10 +75,10 @@ items:
   - id: tempo-feel-framing-p3-mc
     blockType: multiple_choice
     hints:
-      - check which columns hold the snare hits on the 16-step preview.
+      - check which beats and offbeats hold snare hits on the 16-step preview.
       - four snare hits per bar on every & double the perceived backbeat speed.
     props:
-      prompt: hear and inspect this groove. what tempo framing and feel does it produce?
+      prompt: hear and inspect this beat strip. what framing strategy does it use?
       audio:
         bpm: 92
         swing: 0
@@ -102,7 +106,7 @@ items:
           diagnosticTag: tempo_too_fast
       correctOptionId: opt-92-double
       shuffleOptions: true
-      explanation: placing snare on every & at 92 bpm doubles the backbeat rate to four hits per bar, producing a driving 184 bpm double-time feel.
+      explanation: placing snare on every & at 92 bpm packs four backbeats into one bar for a driving 184 bpm double-time rush, trading away finer per-backbeat spacing.
     variation:
       kits:
         - "808"
@@ -112,7 +116,7 @@ items:
     judge:
       - bpm
     hints:
-      - listen to the hi-hat speed, not just the slow snare on beat 3.
+      - listen to the rapid 16th hat burst, not just the slow snare on beat 3.
       - your starting tempo sits one octave below the target grid—try the ×2 flip.
       - after flipping up with ×2, fine-tune by ±5 until both grooves lock.
     props:
@@ -120,7 +124,7 @@ items:
       tracks:
         kick: "X...|..x.|....|...."
         snare: "....|....|X...|...."
-        hat: "x.x.|x.x.|x.x.|x.x."
+        hat: "x.x.|x.xx|x.x.|xxxx"
       kit: "808"
       targetBpm: 160
       initialBpm: 80
@@ -128,7 +132,7 @@ items:
       allowOctaveFlip: true
       targetSwingPreset: straight
       initialSwingPreset: straight
-      explanation: the snare hits only on beat 3, so an 80 bpm head-nod actually lives on a 160 bpm half-time grid.
+      explanation: the snare hits only on beat 3 while rapid 16th hat bursts fill the bar, so an 80 bpm head-nod actually lives on a 160 bpm half-time grid.
     variation:
       kits:
         - "808"
@@ -156,5 +160,34 @@ items:
       initialSwingPreset: straight
       explanation: the target runs at a laid-back 95 bpm with a standard 2 & 4 backbeat, well below the 130 bpm starting point.
     variation:
+      kits:
+        - "808"
+
+  - id: tempo-feel-framing-p6-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - listen for the single slow backbeat underneath the rapid 16th hat flurry.
+      - half-time puts one snare halfway through the bar on beat 3.
+    props:
+      prompt: place the half-time snare against these rapid 16th hats.
+      bpm: 152
+      swing: 0
+      kit: "808"
+      lockedTracks:
+        - kick
+        - hat
+      initialFocusTrack: snare
+      allowPlayTarget: true
+      targetTracks:
+        kick: "X...|..x.|....|...x"
+        snare: "....|....|X...|...."
+        hat: "x.x.|x.xx|x.x.|xxxx"
+      explanation: one snare on beat 3 anchors the slow nod while the high bpm gives crisp 16th-note resolution for hat bursts and kick pickups.
+    variation:
+      bpm:
+        - 144
+        - 162
       kits:
         - "808"
