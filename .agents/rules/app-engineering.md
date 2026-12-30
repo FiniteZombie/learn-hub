@@ -41,6 +41,7 @@ Applies to `src/app/`, `src/blocks/`, `src/audio/`, `src/engine/`, `src/db/`, `s
 - Keep all gamification tuning constants in one config file under `src/engine/`.
 - Feedback uploads go to the `feedback` branch (`inbox/<date>-<id>/feedback.json` + images) via the GitHub Contents API with the owner's fine-grained PAT. Leave the "crop status bar" toggle off by default (configurable in settings).
 - Track sent -> shipped status by matching `feedbackIds` against compiled `whats-new.json`.
+- Serve design-first UX review prototypes from `public/prototypes/<slug>/` (`index.html`, `option-*.html`, `previews/*.png`), excluded from Workbox `globIgnores` and `navigateFallbackDenylist` in `vite.config.ts` so the installed PWA stays lean and GitHub Pages links (`https://finitezombie.github.io/learn-hub/prototypes/<slug>/index.html`) are never intercepted by `index.html`.
 
 ## dependencies
 
