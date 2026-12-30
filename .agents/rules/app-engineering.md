@@ -42,3 +42,8 @@ Applies to `src/app/`, `src/blocks/`, `src/audio/`, `src/engine/`, `src/db/`, `s
 ## dependencies
 
 - Install only packages listed in `.github/dependency-allowlist.json`. If a new package is needed mid-build, stop that work, open a `dep-request` PR editing only `.github/dependency-allowlist.json`, label the implementation issue `blocked`, and move to other work.
+
+## safety invariants vs. continuous improvement (kaizen)
+
+- **Non-negotiable app safety invariants:** `360×800` and `411×816` portrait layout with zero overflow and `>= 48 px` touch targets, colorblind-safe states (never red vs green alone), protected paths (`tests/smoke/**`, `playwright.config.ts`, `.github/**`), allowlist-only dependencies, spoiler-free playground fixtures/PR notes/changelogs, and green `npm run check` plus Playwright verification.
+- **Mutable workflow machinery:** playground fixtures (`#/dev/playground`), `tests/e2e/` helpers, `.agents/rules/`, skills, `scripts/workflows/*`, docs, and `roadmap/plan.yaml` may be improved **inline in the same PR** whenever you hit friction or discover a cleaner pattern—no separate `plan-update` PR required. Reserve `needs-you` issues strictly for real owner product/UX or dependency trade-offs (and keep `dep-request` PRs allowlist-only).

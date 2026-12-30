@@ -7,6 +7,7 @@ A personal, offline-first, Duolingo-style learning app for one user on an Androi
 - **Two goals, equal weight:** learn drum sequencing by practicing on the phone most days, and exercise an agentic workflow where the app improves through real use.
 - **Ship first, then give feedback.** Agents merge and deploy without the owner reviewing beforehand. The owner's job is to use the app and send feedback. The app's job is to make that feedback effortless and to show what changed because of it. Guardrails (section 9) replace up-front review.
 - **The owner never reviews lesson content.** Reading lessons in advance spoils learning, so correctness comes from compiler checks and from the owner flagging problems while playing.
+- **Continuous process improvement (kaizen).** True safety invariants (`CODEOWNERS`/allowlist, `ids.ledger.json` progress safety, Zod contract + green compilers/tests/Playwright, colorblind-safe portrait UX, spoiler-free lesson content) stay non-negotiable. Mutable workflow machinery (skills, `scripts/workflows/*`, `PEDAGOGY_PLAYBOOK.md`, compiler sanity checks, `roadmap/plan.yaml`, and this architecture doc) evolves **inline in the same PR** whenever an agent hits friction or finds a cleaner pattern—no two-PR `plan-update` gate.
 - **Courses:** drum sequencing first, followed by music theory to prove the blocks work across subjects. Later courses can be on any subject.
 - **Drum sequencing learning goals (fundamentals-first scope for curriculum & block design):**
   - **Primary aim — rock-solid fundamentals before solo DAW/hardware practice:** prioritize transferable rhythmic and step-sequencing fundamentals that a portrait phone synth teaches honestly, rather than overreaching into cheesy synth imitations of full artist productions.
@@ -38,7 +39,7 @@ A single package; no workspaces.
 
 ```text
 learn-hub/
-├── AGENTS.md                      # invariants + the ship-then-feedback principle
+├── AGENTS.md                      # safety invariants, kaizen & ship-then-feedback principle
 ├── .agents/
 │   ├── environment.json           # Remote Agent sandbox bootstrap
 │   ├── rules/
@@ -61,7 +62,8 @@ learn-hub/
 ├── scripts/
 │   ├── compile-curriculum.ts      # YAML -> course.json, all content checks
 │   ├── compile-changes.ts         # changes/*.yaml -> whats-new.json
-│   └── compile-roadmap.ts         # roadmap/plan.yaml -> public/roadmap.json + src/generated/roadmap.json
+│   ├── compile-roadmap.ts         # roadmap/plan.yaml -> public/roadmap.json + src/generated/roadmap.json
+│   └── workflows/                 # reusable agent workflow scripts (e.g. author-unit.py)
 ├── src/
 │   ├── contract/                  # Zod schemas: envelope, blocks, progress, feedback, roadmap
 │   ├── app/                       # routes, home, settings, what's new, #/dev hub
@@ -219,15 +221,16 @@ Each item auto-attaches `kind`, `source` (`flag_button` | `share_target` | `sett
   - reads the `feedback` branch inbox, splits `kind: "bug" | "feature"` (with `source: "flag_button" | "share_target" | "settings"`), archives handled items to `processed/`, decomposes bundled submissions before classification, and deduplicates against open and closed GitHub Issues;
   - applies a 3-way roadmap comparison:
     1. **already covered by planned future work** — files the issue labeled with its kind/domain + `covered-by-roadmap`, cites the exact roadmap item ID, phase, and session ID, and closes it immediately as not planned to avoid premature or duplicate work;
-    2. **changes or extends planned work** — opens a `plan-update` issue scoped to updating `roadmap/plan.yaml`, this doc, `curricula/*/blueprint.md`, RFCs, or skills (not app code);
+    2. **changes or extends planned work** — opens a `plan-update` issue capturing the planned-scope adjustment so triage does not spawn premature implementation tickets; agents fold it in inline during the relevant session or in a focused PR (pairing with `needs-you` only when an owner trade-off decision is required);
     3. **net-new actionable work** — estimates rough size (`S`/`M`/`L`), splits `L` work into independently verifiable `S`/`M` issues with explicit ordering (reserving `blocked` strictly for `dep-request` PRs), and opens actionable issues labeled `bug`, `widget-ux`, `content`, or `feature` (keeping legacy `idea` compatible), or `needs-you` with one question, a worked example, and a recommended answer;
   - links screenshots from `processed/`, writes crisp Orchestrator-ready handoffs, and maintains `blocked` issues whose `dep-request` PRs merged or closed.
-- **Structured roadmap maintenance (two-lane protocol):** `roadmap/plan.yaml` is the agent-maintained source of truth for phases, planned scope, session runbooks, and next steps (compiled by `npm run compile-roadmap` into `public/roadmap.json` and `src/generated/roadmap.json`).
-  - **Completion bookkeeping (inline in that session's PR):** only when completing a numbered roadmap session, mark that session and its covered `roadmapItems` `done`, record its PR number, advance `nextSessionId`, and run `npm run compile-roadmap`.
-  - **Mid-flight plan discoveries (never mutate future sessions inline):** whenever any agent encounters a needed change to future sessions, scope, specs, or owner workflow while doing other work, file a GitHub Issue labeled `plan-update` (plus `needs-you` with one question, a worked example, and a recommended answer if it requires an owner trade-off decision), citing affected `roadmap/plan.yaml` item/session IDs and docs, then continue the current scoped task.
-  - **Pre-session gate & applying `plan-update` issues:** open `plan-update` issues (without `needs-you`) take priority before starting the next roadmap session. Agents starting a roadmap session check `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` first and stop if any apply. Applying a `plan-update` issue updates all affected plan/doc/blueprint/RFC/session-prompt files together, runs `npm run compile-roadmap`, adds `changes/*.yaml` with zero app code, and states any change to the owner's next step.
-- **Execution agent assumption:** individual actionable GitHub Issues are scoped to one **Orchestrator (`Gemini Neon (High)` planner + `Gemini Helium (High)` executor)** session (`S`/`M`); anything larger (`L`) is split into independently verifiable PR-sized issues or routed to `plan-update`.
-- **PEDAGOGY_PLAYBOOK.md:** agents add rules distilled from feedback ("boring" and "confusing" patterns) so every future course benefits.
+- **Continuous process improvement (kaizen) & live roadmap maintenance:** `roadmap/plan.yaml` is the agent-maintained source of truth for phases, planned scope, session runbooks, and next steps (compiled by `npm run compile-roadmap` into `public/roadmap.json` and `src/generated/roadmap.json`).
+  - **Safety invariants stay locked:** protected paths (`tests/smoke/**`, `playwright.config.ts`, `.github/**`, `.github/CODEOWNERS`), allowlist-only dependencies, `ids.ledger.json` progress safety, Zod contract conformance with green compilers/tests/Playwright, colorblind-safe portrait UX, and spoiler-free lesson content are non-negotiable on every PR.
+  - **Mutable workflow machinery evolves inline (no two-PR `plan-update` gate):** skills (`.agents/skills/**`), `.agents/rules/**`, `scripts/workflows/*`, `PEDAGOGY_PLAYBOOK.md`, compiler sanity checks (`scripts/compile-*.ts`), `roadmap/plan.yaml`, blueprints, RFCs, and this architecture doc may be improved **inline in the same PR** whenever an agent completes a session, adjusts future scope, tightens a check, or finds a cleaner pattern.
+  - **Optional `plan-update` issues:** open `plan-update` issues (for example, filed by `feedback-triage`) are folded directly into the relevant session PR or applied standalone when convenient—there is no hard pre-session stop gate. `needs-you` is reserved strictly for genuine owner product, creative, or dependency trade-offs.
+  - **End-of-session kaizen habit:** before finalizing a PR, fix any small harness, skill, compiler-check, doc, or roadmap friction hit during the task inline in the same PR (keeping `npm run check` green), or file a focused `S`/`M` GitHub Issue if the improvement is larger or out of scope.
+- **Execution agent assumption:** individual actionable GitHub Issues are scoped to one **Orchestrator (`Gemini Neon (High)` planner + `Gemini Helium (High)` executor)** session (`S`/`M`); anything larger (`L`) is split into independently verifiable PR-sized issues or routed to a roadmap/plan update.
+- **PEDAGOGY_PLAYBOOK.md:** agents add rules distilled from feedback ("boring" and "confusing" patterns) or authoring/QA discoveries inline so every future course benefits.
 
 ### Owner conventions for agents
 The owner's global prefs don't reach Remote Agents, so `AGENTS.md` and `.agents/rules/` carry a version adapted for agents working unattended. Laptop sessions load both layers, and the project's rules win.
@@ -238,7 +241,7 @@ The owner's global prefs don't reach Remote Agents, so `AGENTS.md` and `.agents/
   - Docs describe what's true now.
 - **Translated:**
   - A creative choice that isn't written down (look, copy, names, layout) ships as a marked neutral placeholder and is listed in the PR's `changes/` entry. The owner corrects it through feedback.
-  - A decision that needs the owner becomes a `needs-you` issue with one question, a worked example and a recommended answer.
+  - Reserve `needs-you` issues strictly for genuine owner product, creative, or dependency trade-offs, with one question, a worked example, and a recommended answer.
 - **Dependencies are allowlist only:** `react`, `zod`, `idb`, `vite`, `vite-plugin-pwa`, `yaml`, `@playwright/test`. Anything else, dev-only included, goes through a dependency request (below), and the work that depends on it waits for the owner's answer.
 
 ### Dependency requests
@@ -264,7 +267,8 @@ The owner's global prefs don't reach Remote Agents, so `AGENTS.md` and `.agents/
 **Every agent PR auto-merges when CI is green.**
 
 ### Guardrails
-- **CI** runs typecheck, unit tests, the curriculum compiler and the smoke tests, requires a `changes/` entry and fails if `package.json` adds a dependency outside the allowlist. The allowlist lives in `.github/dependency-allowlist.json`, so the CODEOWNERS rule below covers it and agents can't widen it themselves.
+- **CI** runs typecheck, unit tests, the curriculum/changes/roadmap compilers and the smoke tests, requires a `changes/` entry and fails if `package.json` adds a dependency outside the allowlist. The allowlist lives in `.github/dependency-allowlist.json`, so the CODEOWNERS rule below covers it and agents can't widen it themselves.
+- **Data & UX invariants:** `ids.ledger.json` protects stored learner progress across renames and retirements, UI preserves colorblind-safe portrait ergonomics (`360–411 px`, zero overflow, `>= 48 px` targets), and PR descriptions, `changes/` summaries, and owner notes stay spoiler-free.
 - **Protected smoke tests** (`tests/smoke/`, Playwright) check that:
   - the app boots offline from the service worker;
   - a lesson plays to completion;
