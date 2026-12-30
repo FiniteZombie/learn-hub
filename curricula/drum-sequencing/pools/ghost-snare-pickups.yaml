@@ -1,0 +1,182 @@
+conceptId: ghost-snare-pickups
+items:
+  - id: ghost-snare-pickups-p1-ab
+    blockType: audio_ab_compare
+    tags:
+      - ghost_note
+    hints:
+      - listen right before beat 4 and the return to beat 1.
+      - one clip stays bare between backbeats while the other slips quiet snare taps onto 3a and 4a.
+    variation:
+      bpm: [86, 108]
+      swing: [0, 0.3]
+      kits: ["808"]
+    props:
+      prompt: which clip adds quiet ghost snare pickups into beats 4 and 1?
+      focusTag: ghost_note
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|..x.|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+          bpm: 96
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|..x.|X...|...."
+            snare: "....|X...|...g|X..g"
+            hat: "x.x.|x.x.|x.x.|x.x."
+          bpm: 96
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: B
+      explanation: clip b tucks quiet ghost snares on 3a and 4a right before beats 4 and 1, giving the backbeat forward roll without crowding the kick.
+
+  - id: ghost-snare-pickups-p2-mc
+    blockType: multiple_choice
+    tags:
+      - ghost_note
+    hints:
+      - compare the snare hits right before beat 4 and beat 1 across bar 1 and bar 2.
+      - the snare stays on the exact same steps in bar 2, so listen for volume and sharpness instead of timing.
+    variation:
+      bpm: [84, 104]
+      swing: [0, 0.25]
+      kits: ["808"]
+    props:
+      prompt: in this 2-bar clip, why does bar 2 lose the rolling snare pocket?
+      audio:
+        tracks:
+          kick: "X...|..x.|....|...."
+          snare: "....|X...|...g|X..g"
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X...|..x.|....|...."
+          snare: "....|X...|...X|X..X"
+          hat: "x.x.|x.x.|x.x.|x.x."
+        resolveDownbeat: false
+        bpm: 90
+        swing: 0
+        bars: 2
+        kit: "808"
+      shuffleOptions: true
+      options:
+        - id: ghosts-became-accents
+          label: the 3a and 4a ghosts became full X hits
+        - id: ghosts-moved-downbeat
+          label: ghosts moved onto beat 1
+          diagnosticTag: places_ghost_on_downbeat
+        - id: pickups-shifted-late
+          label: pickups shifted one 16th late
+          diagnosticTag: shift_off_by_one_16th
+        - id: backbeat-flipped-1-3
+          label: backbeat flipped to 1 and 3
+          diagnosticTag: backbeat_on_1_and_3
+      correctOptionId: ghosts-became-accents
+      explanation: bar 1 keeps 3a and 4a quiet as g pickups so beats 2 and 4 stay dominant; bar 2 turns them into loud X accents that steal backbeat weight.
+
+  - id: ghost-snare-pickups-p3-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - compare play target and play mine right before each main snare on beats 2 and 4.
+      - each backbeat gets a soft lead-in one 16th step earlier, on the a subdivision.
+      - long-press 1a and 3a on snare to place g ghost hits.
+    variation:
+      bpm: [86, 108]
+      swing: [0, 0.35]
+      kits: ["808"]
+    props:
+      prompt: add quiet g snare pickups before beats 2 and 4 to match target
+      bpm: 98
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "...g|X...|...g|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      starterTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      lockedTracks:
+        - kick
+        - hat
+      initialFocusTrack: snare
+      allowPlayTarget: true
+      explanation: placing g snares on 1a and 3a creates soft lead-ins straight into the beats 2 and 4 backbeats while keeping both accents in charge.
+
+  - id: ghost-snare-pickups-p4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - listen to beats 3 and 4 for soft snare bounces tucked between the syncopated kicks.
+      - the first ghost lands right before the 3& kick, and the second leads back into beat 1.
+      - long-press 3e and 4a on snare to set both hits to g.
+    variation:
+      bpm: [84, 104]
+      swing: [0, 0.3]
+      kits: ["808"]
+    props:
+      prompt: insert the two quiet g snare pickups on beats 3 and 4
+      bpm: 88
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|..x.|..x.|...."
+        snare: "....|X...|.g..|X..g"
+        hat: "X.x.|X.x.|X.x.|X.x."
+      starterTracks:
+        kick: "X...|..x.|..x.|...."
+        snare: "....|X...|....|X..."
+        hat: "X.x.|X.x.|X.x.|X.x."
+      lockedTracks:
+        - kick
+        - hat
+      initialFocusTrack: snare
+      allowPlayTarget: true
+      explanation: ghost snares on 3e and 4a weave around the 3& kick and launch back into beat 1 without masking the low end.
+
+  - id: ghost-snare-pickups-p5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - start low with X kicks on 1 and 3 plus an x bounce on 3&.
+      - add steady x 8th-note hats on every beat and &, then X snares on beats 2 and 4.
+      - finish with two quiet g snare pickups on 2a and 3a.
+    variation:
+      bpm: [84, 106]
+      swing: [0, 0.3]
+      kits: ["808"]
+    props:
+      prompt: transcribe the full groove with accented downbeats, backbeats, and g snare pickups
+      bpm: 95
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X.x.|...."
+        snare: "....|X..g|...g|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: accented downbeat kicks and backbeat snares anchor the bar while 2a and 3a ghost snares stitch beat 2 into 3 and 3 into 4.

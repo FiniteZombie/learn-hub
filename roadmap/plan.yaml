@@ -1,7 +1,7 @@
 version: 1
 updatedAt: "2026-12-30"
 currentPhase: "phase 3 — drum units 2–5 & daily practice"
-nextSessionId: session-9
+nextSessionId: session-10
 defaultExecutionAgent: "Orchestrator (Gemini Neon High + Gemini Helium High)"
 
 operatingRules:
@@ -299,13 +299,15 @@ roadmapItems:
   - id: p3-drum-unit-2
     title: "phase 3: drum unit 2 — syncopation, dynamics & pocket"
     phase: "phase 3"
-    status: planned
+    status: done
     summary: "author Unit 2 (5 lessons + pools) via scripts/workflows/author-unit.py covering kick anticipations, velocity hierarchy, ghost snares, 16th swing, and tresillo/clave pulses."
     scope:
       - "5 unit-2-syncopation-pocket lessons and review pools"
       - "kick anticipation, X/x/g velocity hierarchy, ghost-snare pickups, 16th swing pocket, 3+3+2 tresillo & clave"
       - "blind pedagogy QA + full CI auto-merge"
     sessionId: session-9
+    prNumbers:
+      - 46
     docsRefs:
       - "curricula/drum-sequencing/blueprint.md"
 
@@ -609,11 +611,14 @@ sessions:
     number: 9
     title: "phase 3: author drum unit 2 (syncopation, dynamics & pocket)"
     phase: "phase 3"
-    status: next
+    status: done
     summary: "run scripts/workflows/author-unit.py for Drum Sequencing Unit 2 (5 lessons + review pools) with blind pedagogy QA."
     where: "laptop (d:\\Dev\\Git\\learn-hub, pull main first)"
     model: "Gemini Neon (High)"
     command: "/run-workflow"
+    completedAt: "2026-12-30"
+    prNumbers:
+      - 46
     coversRoadmapIds:
       - p3-drum-unit-2
     prompt: |
@@ -627,7 +632,7 @@ sessions:
     number: 10
     title: "phase 3: author drum unit 3 (2-bar phrasing, variations & fills)"
     phase: "phase 3"
-    status: planned
+    status: next
     summary: "run scripts/workflows/author-unit.py for Drum Sequencing Unit 3 (4 lessons + review pools) with blind pedagogy QA."
     where: "laptop (d:\\Dev\\Git\\learn-hub, pull main first)"
     model: "Gemini Neon (High)"

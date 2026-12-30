@@ -1,0 +1,165 @@
+conceptId: tresillo-clave-pulse
+items:
+  - id: tresillo-clave-pulse-p1-ab
+    blockType: audio_ab_compare
+    hints:
+      - listen to the gap between the first and second woody rim click in each half-bar.
+      - true 3+3+2 tresillo waits for 1a and 3a instead of jumping early onto 1& and 3&.
+    variation:
+      bpm: [94, 116]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which clip locks the true 3+3+2 tresillo rim spacing?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            rim: "X..X|..X.|X..X|..X."
+          bpm: 110
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            rim: "X.X.|..X.|X.X.|..X."
+          bpm: 110
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: A
+      explanation: clip a spaces each half-bar rim cycle as 3+3+2 (1, 1a, 2& and 3, 3a, 4&), while clip b pulls the middle hit early onto 1& and 3&.
+
+  - id: tresillo-clave-pulse-p2-mc
+    blockType: multiple_choice
+    hints:
+      - count the rim hits in beats 1–2 and beats 3–4 on the 16-step preview.
+      - beats 1–2 hold the two-hit side, answered by the three-hit side on beats 3–4.
+    variation:
+      bpm: [92, 116]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: listen and check the 16-step preview. which clave direction drives this groove?
+      audio:
+        tracks:
+          kick: "X...|X...|X...|X..."
+          rim: "..X.|X...|X..X|..X."
+        bpm: 108
+        swing: 0
+        bars: 2
+        kit: "808"
+      patternPreview:
+        kick: "X...|X...|X...|X..."
+        rim: "..X.|X...|X..X|..X."
+      shuffleOptions: true
+      options:
+        - id: opt-2-3-son
+          label: 2-3 son clave
+        - id: opt-3-2-son
+          label: 3-2 son clave
+          diagnosticTag: flips_3_2_and_2_3_clave
+        - id: opt-square-quarters
+          label: square quarter-note onbeats
+          diagnosticTag: tresillo_squared_to_onbeats
+        - id: opt-shifted-tresillo
+          label: shifted off-by-one tresillo
+          diagnosticTag: shift_off_by_one_16th
+      correctOptionId: opt-2-3-son
+      explanation: the 16-step preview opens with the 2-hit side on 1& and 2, then answers with the 3-hit 3+3+2 side on 3, 3a, and 4&—that is 2-3 son clave.
+
+  - id: tresillo-clave-pulse-p3-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - listen to the woody rim clicks against the locked kick and accented 8th hats.
+      - the first half carries two rim hits on 1& and beat 2.
+      - finish beats 3 and 4 with the 3+3+2 tresillo hits on 3, 3a, and 4&.
+    variation:
+      bpm: [92, 116]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: transcribe the 2-3 son clave rim over locked kick and hats
+      bpm: 108
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X.x.|...."
+        hat: "X.x.|X.x.|X.x.|X.x."
+        rim: "..X.|X...|X..X|..X."
+      starterTracks:
+        kick: "X...|....|X.x.|...."
+        hat: "X.x.|X.x.|X.x.|X.x."
+        rim: "....|....|....|...."
+      lockedTracks:
+        - kick
+        - hat
+      initialFocusTrack: rim
+      allowPlayTarget: true
+      explanation: 2-3 son clave opens with two rim hits on 1& and 2, then locks the 3+3+2 tresillo cycle across beats 3 and 4 (3, 3a, 4&) around the 3& kick.
+
+  - id: tresillo-clave-pulse-p4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - keep the rim downbeats on beats 1 and 3, then clear the square beats 2 and 4.
+      - in each half-bar, shift the second rim hit onto the a slot (1a and 3a).
+      - finish each 3+3+2 group by placing the third rim hit on 2& and 4&.
+    variation:
+      bpm: [92, 114]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: transform the square quarter-note rim into a full 3+3+2 tresillo
+      bpm: 98
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        rim: "X..X|..X.|X..X|..X."
+      starterTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        rim: "X...|X...|X...|X..."
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: rim
+      allowPlayTarget: true
+      explanation: replacing the square beat 2 and 4 rim hits with 1a, 2&, 3a, and 4& bends a flat pulse into a rolling 3+3+2 cross-rhythm over the backbeat.
+
+  - id: tresillo-clave-pulse-p5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - "transcribe the low kick pulse first: each half-bar hits the downbeat and the & of the next beat."
+      - kick lands on 1, 2&, 3, and 4&, giving the bar a swaying two-beat lilt.
+      - "switch to rim and build 3-2 son clave: 1, 1a, 2& in the first half, then 3& and 4."
+    variation:
+      bpm: [94, 116]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: transcribe both the swaying kick and 3-2 son clave rim
+      bpm: 112
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|..x.|X...|..x."
+        rim: "X..X|..X.|..X.|X..."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: the swaying kick (1, 2&, 3, 4&) shares 2& with the 3-side of 3-2 son clave, while rim hits on 1a, 3&, and 4 create crisp syncopated counterpoint.

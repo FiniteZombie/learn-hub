@@ -20,6 +20,21 @@ concepts:
   - id: three-pass-transcription
     title: three-pass transcription
     summary: transcribe straight multi-track grooves by ear in three locked-feel passes (kick, snare, hats).
+  - id: kick-anticipation
+    title: kick anticipation
+    summary: drop beat 3 and anticipate kicks on 2&, 2a, or 4a pickups to create forward rhythmic pull.
+  - id: velocity-hierarchy
+    title: velocity hierarchy
+    summary: shape dynamic pulse inside dense grids by contrasting X accents, x normal hits, and g ghost notes.
+  - id: ghost-snare-pickups
+    title: ghost-snare pickups
+    summary: place quiet g ghost snares on weak 16ths (2a, 3e, 4a) for rolling pocket motion under dominant 2 & 4 backbeats.
+  - id: sixteenth-swing-pocket
+    title: 16th-note swing pocket
+    summary: hear and lock straight vs. swung 16th pocket by delaying weak e/a subdivisions before transcribing on the grid.
+  - id: tresillo-clave-pulse
+    title: tresillo & son clave
+    summary: internalize additive 3+3+2 tresillo cross-rhythms and 3-2 / 2-3 son clave inside a 4/4 grid.
 units:
   - id: unit-1-grid-pulse
     title: pulse, backbeat & the 16-step grid
@@ -31,11 +46,16 @@ units:
       - u1-open-hat-choke
       - u1-tempo-feel-framing
       - u1-straight-grid-transcription
-upcomingUnits:
   - id: unit-2-syncopation-pocket
     title: syncopation, dynamics & pocket
-    summary: kick anticipations, X/x/g velocity hierarchy, ghost snares, 16th swing, and 3+3+2 tresillo & clave.
-    lessonCount: 5
+    summary: break rigid downbeat patterns with kick anticipations, X/x/g velocity hierarchy, ghost-snare pickups, 16th-note swing pocket, and 3+3+2 tresillo & son clave.
+    lessonIds:
+      - u2-kick-syncopation
+      - u2-velocity-hierarchy
+      - u2-ghost-snare-pickups
+      - u2-swing-and-pocket
+      - u2-tresillo-and-clave
+upcomingUnits:
   - id: unit-3-phrasing-fills
     title: 2-bar phrasing, variations & fills
     summary: bar 1 to bar 2 call-and-response, space & dropouts, turnaround fills, and staged 2-bar transcription.

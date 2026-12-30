@@ -125,7 +125,8 @@ test.describe('2.5D synth-city lesson map on Home and #/dev/map gallery', () => 
     await expect(page.getByTestId('course-map-viewport')).toBeVisible();
     await expect(page.getByTestId('map-sector-strip')).toBeVisible();
     await expect(page.getByTestId('home-lesson-dock')).toBeVisible();
-    await expect(page.getByTestId('map-upcoming-unit-2-syncopation-pocket')).toBeAttached();
+    await expect(page.getByTestId('map-node-u2-kick-syncopation')).toBeAttached();
+    await expect(page.getByTestId('map-upcoming-unit-3-phrasing-fills')).toBeAttached();
     await assertMapErgonomics(page);
 
     // Resize to short 411x740 portrait viewport and verify zero overflow.

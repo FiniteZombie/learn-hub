@@ -1,0 +1,161 @@
+conceptId: kick-anticipation
+items:
+  - id: kick-anticipation-p1-ab
+    blockType: audio_ab_compare
+    hints:
+      - listen right at the end of each bar, just before beat 1 returns.
+      - one clip drops an extra low kick on 4a that launches into the downbeat.
+    props:
+      prompt: which clip adds a late 4a kick pickup pushing into beat 1?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          bpm: 106
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.xx|x.x.|x.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 106
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...x"
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.xx|x.x.|x.x."
+      correctChoice: B
+      explanation: clip b adds a kick on 4a—the last 16th of the bar—creating an urgent pickup into beat 1, while clip a stays square on beats 1 and 3.
+    variation:
+      bpm: [90, 114]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: kick-anticipation-p2-mc
+    blockType: multiple_choice
+    hints:
+      - keep your ear on the snare first—beats 2 and 4 never move between bar 1 and bar 2.
+      - in bar 2, beat 3's kick disappears—listen for two late offbeat kicks pulling right before beat 3 and bar 1.
+    props:
+      prompt: in this 2-bar clip, why does bar 2 pull forward more than bar 1?
+      audio:
+        bpm: 102
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: "808"
+        tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X...|...x|....|..x."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: opt-kick-2a-4and
+          label: kick anticipates on 2a and 4&
+        - id: opt-kick-downbeats
+          label: kick fills all four downbeats
+          diagnosticTag: syncopated_kick_pulled_to_downbeat
+        - id: opt-kick-off-by-16th
+          label: kick shifts onto 2e and 4e
+          diagnosticTag: shift_off_by_one_16th
+        - id: opt-snare-flips
+          label: snare moves to 1 and 3
+          diagnosticTag: backbeat_on_1_and_3
+      correctOptionId: opt-kick-2a-4and
+      shuffleOptions: true
+      explanation: bar 2 drops the square beat 3 kick and shifts weight onto 2a and 4&, borrowing gravity from the silent beat 3 and upcoming downbeat.
+    variation:
+      bpm: [88, 112]
+      swing: [0, 0.15]
+      kits: ["808"]
+
+  - id: kick-anticipation-p3-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - alternate play target and play mine—beat 1 stays anchored, while beat 3's downbeat disappears.
+      - listen for two offbeat kicks landing on & right after beat 2 and beat 3.
+      - clear beat 3 on kick, then place hits on 2& and 3&.
+    props:
+      prompt: shift the beat 3 kick off the downbeat to match the double offbeat syncopation.
+      bpm: 104
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|..x.|..x.|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      starterTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      lockedTracks: [snare, hat]
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: clearing beat 3 and placing kicks on 2& and 3& replaces square rock weight with a bouncy double-offbeat syncopation.
+    variation:
+      bpm: [88, 114]
+      swing: [0, 0.2]
+      kits: ["808"]
+
+  - id: kick-anticipation-p4-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - track only the low thump—beat 3 stays completely open on kick.
+      - beat 1 doubles up on 1 and 1&, beat 2 anticipates on 2&, and beat 4 ends with a late pickup.
+      - place kick on 1, 1&, 2&, and 4a (last 16th of beat 4).
+    props:
+      prompt: transcribe the syncopated kick pattern against the locked snare and hats.
+      bpm: 90
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X.x.|..x.|....|...x"
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      starterTracks:
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      lockedTracks: [snare, hat]
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: doubling beat 1 (1 and 1&) before anticipating beat 3 on 2& and grabbing 4a builds classic funk and hip-hop forward momentum.
+    variation:
+      bpm: [86, 108]
+      swing: [0, 0.2]
+      kits: ["808"]
+
+  - id: kick-anticipation-p5-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - "work low to high: snare anchors beats 2 and 4 while kick skips beat 3 completely."
+      - kick lands on 1, 2&, and 4&, pulling into both beat 3 and bar 1.
+      - hats play straight 8ths across all four beats, plus an extra 16th on 2a.
+    props:
+      prompt: "transcribe all three tracks: syncopated kick, backbeat snare, and broken hats."
+      bpm: 108
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|..x.|....|..x."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.xx|x.x.|x.x."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: with snare grounding beats 2 and 4 and a quick 2a hat flourish, the 2& and 4& kicks pull across both halves of the bar without touching beat 3.
+    variation:
+      bpm: [92, 114]
+      swing: [0, 0]
+      kits: ["808"]

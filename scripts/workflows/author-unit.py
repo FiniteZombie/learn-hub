@@ -672,6 +672,7 @@ Hard requirements:
      - FORBIDDEN: comparative wording (`"... than ..."`, `"vs"`, `"compared to"`, `"bar 2"`) on single-bar `audio` without `bar2Tracks` — use a genuine 2-bar contrast clip (`bars: 2`, `bar2Tracks !== tracks`, `resolveDownbeat: false` for side-by-side state contrasts, bar-explicit copy) or `audio_ab_compare`.
    - Lowercase for all user-facing titles, labels, prompts, option labels, and explanations (except uppercase velocity token `X` when referring to the accent symbol).
    - Colorblind-safe copy only: never rely on red vs green wording.
+   - Hint & learner-copy clarity: never leak 0-based code indexing ("odd steps") into learner-facing copy for `e`/`a` 16ths (say "weak `e`/`a` 16ths"), and never spoil answers in `hints` by naming `clip a`/`clip b` or exact winning option/preset labels.
    - Sound-before-symbol pacing (zero back-to-back `markdown_callout`, `<= 2` consecutive identical graded block types except a 2–3 step `audio_ab_compare` burst), zero spoilers/contradictions, realistic musical drum patterns, and genuinely unseen patterns in review pools.
 2. Write the file to `{target_path}` and validate ONLY this single file using:
    `node scripts/compile-curriculum.ts --check-file {target_path}`
