@@ -261,7 +261,7 @@ Tasks:
    - If Unit {UNIT} is Unit 1 and Phase 0 placeholder entries (`unit-0-placeholder`, concept `pulse-check`, lesson `placeholder-loop`) are present:
      - Replace `unit-0-placeholder` and `pulse-check` with Unit 1's real concepts and unit entry, and update the top-level course `summary` so it describes the real course (lowercase).
      - Remove the placeholder YAML files `curricula/{COURSE}/lessons/placeholder-loop.yaml` and `curricula/{COURSE}/pools/pulse-check.yaml` if they exist.
-   - If Unit {UNIT} > 1 (or earlier real units already exist): preserve all existing real concepts and units, and add Unit {UNIT}'s concepts and unit entry without modifying earlier units.
+   - If Unit {UNIT} > 1 (or earlier real units already exist): preserve all existing real concepts and units, add Unit {UNIT}'s concepts and unit entry without modifying earlier units, and remove any matching entry (same `id`) from `upcomingUnits` in `curricula/{COURSE}/course.yaml` so `compile-curriculum` passes without collision errors.
 3. Update `curricula/ids.ledger.json`:
    - If `pulse-check` or `placeholder-loop` are currently in active `concepts` / `lessons` and are being retired by Unit 1: move `pulse-check` into `retired.concepts` and `placeholder-loop` into `retired.lessons` (never delete or reuse them).
    - Add every new Unit {UNIT} `conceptId` to `concepts` and every new Unit {UNIT} `lessonId` to `lessons` (no duplicates).

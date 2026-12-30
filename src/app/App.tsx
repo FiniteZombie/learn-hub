@@ -43,6 +43,7 @@ import {
   UNLOCK_MIN_BOX,
   advanceLessonSession,
   advanceReviewSession,
+  buildCourseMapModel,
   buildItemAttemptsMap,
   countDueReviews,
   createDefaultSettings,
@@ -73,7 +74,11 @@ import {
 } from './curriculumData.ts';
 import { SandboxView } from '../sandbox/index.ts';
 import { CELEBRATION_DURATION_MS, CelebrationOverlay } from './CelebrationOverlay.tsx';
+import { CourseMapView } from './CourseMapView.tsx';
+import type { CourseMapScrollRequest } from './CourseMapView.tsx';
 import { DevHubScreen } from './DevHubScreen.tsx';
+import { LessonMapFixture } from './LessonMapFixture.tsx';
+import { NodeInspectorSheet } from './NodeInspectorSheet.tsx';
 import { formatWhatsNewTimestamp } from './whatsNew.ts';
 import { ReviewScreen } from './ReviewScreen.tsx';
 import { parseHashRoute, routeToHash } from './router.ts';
@@ -125,6 +130,9 @@ export function App() {
   const [lessonSession, setLessonSession] = useState<LessonSession | null>(null);
   const [reviewSession, setReviewSession] = useState<ReviewSession | null>(null);
   const [clockNow, setClockNow] = useState<Date>(() => new Date());
+  const [inspectedLessonId, setInspectedLessonId] = useState<string | null>(null);
+  const [mapScrollRequest, setMapScrollRequest] = useState<CourseMapScrollRequest | null>(null);
+  const mapScrollSeqRef = useRef(0);
 
   const routeRef = useRef<AppRoute>(route);
   routeRef.current = route;
@@ -401,6 +409,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    setInspectedLessonId(null);
+  }, [route.name]);
+
+  useEffect(() => {
     if (route.name !== 'review' && route.name !== 'practice') {
       reviewSessionKeyRef.current = null;
       setReviewSession(null);
@@ -418,7 +430,7 @@ export function App() {
     const routeKey =
       route.name === 'practice'
         ? `practice:${(route.conceptIds ?? []).join(',')}`
-        : 'review';
+        : `review:${(route.conceptIds ?? []).join(',')}`;
     if (reviewSessionKeyRef.current === routeKey) {
       return;
     }
@@ -430,7 +442,10 @@ export function App() {
             ...(route.conceptIds ? { conceptIds: route.conceptIds } : {}),
             nowIso,
           })
-        : createReviewSession(course, progress, { nowIso }),
+        : createReviewSession(course, progress, {
+            ...(route.conceptIds ? { conceptIds: route.conceptIds } : {}),
+            nowIso,
+          }),
     );
   }, [hydrated, route, progress]);
 
@@ -662,6 +677,20 @@ export function App() {
   const lessonBlocked = Boolean(
     homeSelection && (!homeSelection.unlocked || homeSelection.blockedByZeroHearts),
   );
+  const courseMapModel = useMemo(
+    () =>
+      primaryCourse
+        ? buildCourseMapModel(primaryCourse, progress, { now: clockNow })
+        : undefined,
+    [clockNow, primaryCourse, progress],
+  );
+  const inspectedNode = useMemo(
+    () =>
+      inspectedLessonId && courseMapModel
+        ? (courseMapModel.nodes.find((node) => node.lessonId === inspectedLessonId) ?? null)
+        : null,
+    [courseMapModel, inspectedLessonId],
+  );
 
   const activeLessonInfo = route.name === 'lesson' ? findLesson(route.lessonId) : undefined;
   const activeStep =
@@ -721,7 +750,9 @@ export function App() {
           : 'home';
 
   return (
-    <div className={`app-shell${showBottomNav ? ' app-shell-with-nav' : ''}`}>
+    <div
+      className={`app-shell${showBottomNav ? ' app-shell-with-nav' : ''}${route.name === 'dev-map' ? ' app-shell-map-fixture' : ''}`}
+    >
       {updateAvailable && (
         <div className="update-banner" data-testid="pwa-update-banner" role="alert">
           <p className="update-banner-text">! update available — reload when you finish this step</p>
@@ -751,201 +782,191 @@ export function App() {
       )}
 
       {route.name === 'home' || route.name === 'feedback-share' ? (
-        <main className="screen screen-with-nav" data-testid="home-screen">
-          <header className="app-header">
-            <h1 className="app-title">ready to drum</h1>
-            <span className="badge">{`v${WHATS_NEW.appVersion}`}</span>
-          </header>
+        <main className="screen screen-with-nav home-map-screen" data-testid="home-screen">
+          <div className="home-map-hud">
+            <header className="app-header">
+              <h1 className="app-title">ready to drum</h1>
+              <span className="badge">{`v${WHATS_NEW.appVersion}`}</span>
+            </header>
 
-          <section className="stats-row" aria-label="practice stats">
-            <div className="stat-card">
-              <span
-                className={`stat-value ${progress.hearts > 0 ? 'stat-value-good' : 'stat-value-bad'}`}
+            <section className="map-stats-bar" aria-label="practice stats">
+              <div
+                className={`map-stat-chip ${progress.hearts > 0 ? 'map-stat-chip-good' : 'map-stat-chip-bad'}`}
               >
-                {progress.hearts > 0 ? `♥ ${progress.hearts}` : `× 0`}
-              </span>
-              <span className="stat-label">{`hearts / ${MAX_HEARTS}`}</span>
-            </div>
-            <div className="stat-card">
-              <span className="stat-value stat-value-good">{progress.xp}</span>
-              <span className="stat-label" data-testid="home-daily-goal">
+                {progress.hearts > 0 ? `♥ ${progress.hearts}/${MAX_HEARTS}` : `× 0/${MAX_HEARTS}`}
+              </div>
+              <div className="map-stat-chip map-stat-chip-good">{`${progress.xp} xp`}</div>
+              <div className="map-stat-chip" data-testid="home-daily-goal">
                 {dailyGoal.reached
                   ? `✓ ${dailyGoal.earnedXp}/${dailyGoal.goalXp} xp`
                   : `xp (${dailyGoal.earnedXp}/${dailyGoal.goalXp})`}
-              </span>
-            </div>
-            <div className="stat-card">
-              <span className="stat-value">{progress.streakDays}</span>
-              <span className="stat-label">streak days</span>
-            </div>
-          </section>
-
-          {hasUnreadWhatsNew && (
-            <button
-              type="button"
-              className="card-action-link card-action-link-warn"
-              onClick={() => navigate({ name: 'whats-new' })}
-            >
-              <span>{`! what's new in v${WHATS_NEW.appVersion}`}</span>
-              <span aria-hidden="true">›</span>
-            </button>
-          )}
-
-          {exportNudge && (
-            <section className="card backup-nudge" data-testid="home-backup-nudge" aria-label="progress backup reminder">
-              <p className="backup-nudge-text">! weekly backup due — save your progress json</p>
-              <div className="backup-nudge-actions">
-                <button
-                  type="button"
-                  className="btn btn-warn"
-                  data-testid="home-backup-export-btn"
-                  onClick={() => void handleExportProgress()}
-                >
-                  export json
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  data-testid="home-backup-dismiss-btn"
-                  onClick={() => void handleDismissBackupNudge()}
-                >
-                  later
-                </button>
               </div>
-              {backupError && (
-                <p className="status-message status-message-bad">{`× ${backupError}`}</p>
-              )}
+              <div className="map-stat-chip">{`${progress.streakDays}d`}</div>
             </section>
-          )}
 
-          <section className="card" data-testid="home-reviews-card" aria-label="reviews">
-            <div className="reviews-card-header">
-              <h2 className="card-title">{`reviews due (${dueReviewCount})`}</h2>
+            {hasUnreadWhatsNew && (
+              <button
+                type="button"
+                className="card-action-link card-action-link-warn map-compact-banner"
+                onClick={() => navigate({ name: 'whats-new' })}
+              >
+                <span>{`! what's new in v${WHATS_NEW.appVersion}`}</span>
+                <span aria-hidden="true">›</span>
+              </button>
+            )}
+
+            {exportNudge && (
+              <section
+                className="card backup-nudge map-backup-nudge"
+                data-testid="home-backup-nudge"
+                aria-label="progress backup reminder"
+              >
+                <p className="backup-nudge-text">! weekly backup due — save your progress json</p>
+                <div className="backup-nudge-actions">
+                  <button
+                    type="button"
+                    className="btn btn-warn"
+                    data-testid="home-backup-export-btn"
+                    onClick={() => void handleExportProgress()}
+                  >
+                    export json
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    data-testid="home-backup-dismiss-btn"
+                    onClick={() => void handleDismissBackupNudge()}
+                  >
+                    later
+                  </button>
+                </div>
+                {backupError && (
+                  <p className="status-message status-message-bad">{`× ${backupError}`}</p>
+                )}
+              </section>
+            )}
+
+            <section className="map-reviews-strip" data-testid="home-reviews-card" aria-label="reviews">
+              <div className="map-reviews-meta">
+                <h2 className="map-reviews-title">{`reviews due (${dueReviewCount})`}</h2>
+                {dueReviewCount > 0 ? (
+                  <p className="map-reviews-status map-reviews-status-good">● ready</p>
+                ) : blockingWaitingPrereqs[0]?.dueAt ? (
+                  <p className="map-reviews-status map-reviews-status-warn">
+                    {`◷ ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)}`}
+                  </p>
+                ) : nextUpcoming ? (
+                  <p className="map-reviews-status">
+                    {`◷ ${formatReviewDueLabel(nextUpcoming.dueAt, clockNow)}`}
+                  </p>
+                ) : (
+                  <p className="map-reviews-status">all caught up</p>
+                )}
+              </div>
               {dueReviewCount > 0 ? (
-                <span className="badge badge-good">● ready</span>
-              ) : blockingWaitingPrereqs[0]?.dueAt ? (
-                <span className="badge badge-warn">
-                  {`◷ ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)}`}
-                </span>
-              ) : nextUpcoming ? (
-                <span className="badge">
-                  {`◷ ${formatReviewDueLabel(nextUpcoming.dueAt, clockNow)}`}
-                </span>
-              ) : null}
-            </div>
-            <p className="card-subtitle">
-              {dueReviewCount > 0
-                ? blockingDuePrereqs.length === 1
-                  ? `pass ${blockingDuePrereqs[0]!.title.toLowerCase()} review to reach box 2 and unlock the next lesson.`
-                  : blockingDuePrereqs.length > 1
-                    ? `pass ${blockingDuePrereqs.length} due prerequisite reviews to unlock the next lesson.`
-                    : progress.hearts === 0
-                      ? 'pass a review to earn ♥ back.'
-                      : 'short leitner review before your next lesson.'
-                : blockingWaitingPrereqs[0]?.dueAt
-                  ? `review opens ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)} — drill now without changing boxes.`
-                  : progress.hearts === 0 && canPractice
-                    ? 'no reviews due — complete a practice drill to earn +1 ♥ back.'
-                    : nextUpcoming
-                      ? `all caught up — next review (${nextUpcoming.title.toLowerCase()}) ${formatReviewDueLabel(nextUpcoming.dueAt, clockNow)}.`
-                      : 'all caught up — no reviews due right now.'}
-            </p>
-            {dueReviewCount > 0 ? (
-              <button
-                type="button"
-                className={lessonBlocked ? 'btn btn-primary btn-block' : 'btn btn-secondary btn-block'}
-                data-testid="start-review-cta"
-                onClick={() => navigate({ name: 'review' })}
-              >
-                {`start reviews (${dueReviewCount})`}
-              </button>
-            ) : canPractice ? (
-              <button
-                type="button"
-                className={lessonBlocked ? 'btn btn-primary btn-block' : 'btn btn-secondary btn-block'}
-                data-testid="start-practice-cta"
-                onClick={() =>
-                  navigate({
-                    name: 'practice',
-                    ...(practiceTargetIds ? { conceptIds: practiceTargetIds } : {}),
-                  })
-                }
-              >
-                {blockingWaitingPrereqs.length > 0
-                  ? '◇ practice weak spots'
-                  : progress.hearts === 0
+                <button
+                  type="button"
+                  className={lessonBlocked ? 'btn btn-primary map-reviews-cta' : 'btn btn-secondary map-reviews-cta'}
+                  data-testid="start-review-cta"
+                  onClick={() => navigate({ name: 'review' })}
+                >
+                  {`start reviews (${dueReviewCount})`}
+                </button>
+              ) : canPractice ? (
+                <button
+                  type="button"
+                  className={lessonBlocked ? 'btn btn-primary map-reviews-cta' : 'btn btn-secondary map-reviews-cta'}
+                  data-testid="start-practice-cta"
+                  onClick={() =>
+                    navigate({
+                      name: 'practice',
+                      ...(practiceTargetIds ? { conceptIds: practiceTargetIds } : {}),
+                    })
+                  }
+                >
+                  {progress.hearts === 0
                     ? '◇ practice to earn ♥'
-                    : '◇ extra practice'}
-              </button>
-            ) : null}
-          </section>
-
-          {primaryCourse && homeSelection && primaryLesson && (
-            <section
-              className={`card ${homeSelection.unlocked ? 'card-highlight' : 'card-warn'}`}
-              aria-label="current lesson"
-            >
-              <div className="change-meta">
-                <span className="badge badge-good">{primaryCourse.title.toLowerCase()}</span>
-                <span className="badge">{`${primaryLesson.estimatedMinutes} min`}</span>
-                {homeSelection.completed && (
-                  <span className="badge badge-good">✓ completed</span>
-                )}
-                {!homeSelection.unlocked && (
-                  <span className="badge badge-warn">! locked</span>
-                )}
-              </div>
-              <h2 className="card-title">{primaryLesson.title.toLowerCase()}</h2>
-              <p className="card-subtitle">{primaryLesson.summary.toLowerCase()}</p>
-              {!homeSelection.unlocked && missingPrereqs.length > 0 && (
-                <ul className="prereq-list" data-testid="home-prereq-list">
-                  {missingPrereqs.map((prereq) => (
-                    <li className="prereq-row" key={prereq.conceptId}>
-                      <div className="prereq-row-top">
-                        <span className="prereq-name">{prereq.title.toLowerCase()}</span>
-                        <span
-                          className={`badge ${
-                            prereq.isDueNow
-                              ? 'badge-good'
-                              : prereq.dueAt !== undefined
-                                ? 'badge-warn'
-                                : ''
-                          }`}
-                        >
-                          {`box ${prereq.box}/${prereq.requiredBox}`}
-                        </span>
-                      </div>
-                      <div className="prereq-row-bottom">
-                        <span
-                          className={`prereq-meta ${
-                            prereq.isDueNow
-                              ? 'prereq-meta-good'
-                              : prereq.dueAt !== undefined
-                                ? 'prereq-meta-warn'
-                                : ''
-                          }`}
-                        >
-                          {prereq.isDueNow
-                            ? '● due now'
-                            : prereq.dueAt !== undefined
-                              ? `◷ ${formatReviewDueLabel(prereq.dueAt, clockNow)}`
-                              : '○ lesson not started'}
-                        </span>
-                        {prereq.practicedToday && (
-                          <span className="prereq-meta prereq-meta-good">✓ drilled today</span>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                    : blockingWaitingPrereqs.length > 0
+                      ? '◇ practice weak spots'
+                      : '◇ extra practice'}
+                </button>
+              ) : null}
             </section>
+          </div>
+
+          {courseMapModel && (
+            <CourseMapView
+              model={courseMapModel}
+              resolvedTheme={resolvedTheme}
+              inspectedLessonId={inspectedLessonId}
+              hydrated={hydrated}
+              onSelectTower={setInspectedLessonId}
+              scrollRequest={mapScrollRequest}
+            />
           )}
 
-          <div className="bottom-cta-wrap">
+          <section className="home-lesson-dock" data-testid="home-lesson-dock" aria-label="current lesson">
+            {primaryLesson && homeSelection && (
+              <div className="home-dock-header">
+                <h2 className="home-dock-title">{primaryLesson.title.toLowerCase()}</h2>
+                {homeSelection.completed ? (
+                  <span className="badge badge-good">✓ completed</span>
+                ) : !homeSelection.unlocked ? (
+                  <span className="badge badge-warn">! locked</span>
+                ) : homeSelection.blockedByZeroHearts ? (
+                  <span className="badge badge-bad">× 0♥</span>
+                ) : (
+                  <span className="badge badge-good">▶ ready</span>
+                )}
+              </div>
+            )}
+
+            {homeSelection && !homeSelection.unlocked && missingPrereqs.length > 0 && (
+              <ul className="prereq-list home-dock-prereqs" data-testid="home-prereq-list">
+                {missingPrereqs.map((prereq) => (
+                  <li className="prereq-row" key={prereq.conceptId}>
+                    <div className="prereq-row-top">
+                      <span className="prereq-name">{prereq.title.toLowerCase()}</span>
+                      <span
+                        className={`badge ${
+                          prereq.isDueNow
+                            ? 'badge-good'
+                            : prereq.dueAt !== undefined
+                              ? 'badge-warn'
+                              : ''
+                        }`}
+                      >
+                        {`box ${prereq.box}/${prereq.requiredBox}`}
+                      </span>
+                    </div>
+                    <div className="prereq-row-bottom">
+                      <span
+                        className={`prereq-meta ${
+                          prereq.isDueNow
+                            ? 'prereq-meta-good'
+                            : prereq.dueAt !== undefined
+                              ? 'prereq-meta-warn'
+                              : ''
+                        }`}
+                      >
+                        {prereq.isDueNow
+                          ? '● due now'
+                          : prereq.dueAt !== undefined
+                            ? `◷ ${formatReviewDueLabel(prereq.dueAt, clockNow)}`
+                            : '○ lesson not started'}
+                      </span>
+                      {prereq.practicedToday && (
+                        <span className="prereq-meta prereq-meta-good">✓ drilled today</span>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
             {homeSelection && !homeSelection.unlocked && (
               <p
-                className="status-message status-message-warn"
+                className="status-message status-message-warn home-dock-status"
                 data-testid="home-lock-reason"
               >
                 {blockingDuePrereqs.length > 0
@@ -955,8 +976,9 @@ export function App() {
                     : '! locked — reach box 2 in prerequisites first'}
               </p>
             )}
+
             {homeSelection && homeSelection.unlocked && homeSelection.blockedByZeroHearts && (
-              <p className="status-message status-message-bad">
+              <p className="status-message status-message-bad home-dock-status">
                 {dueReviewCount > 0
                   ? '× 0 hearts left — pass a review to earn ♥ back'
                   : canPractice
@@ -964,21 +986,37 @@ export function App() {
                     : '× 0 hearts left — hearts refill daily'}
               </p>
             )}
+
             <button
               type="button"
-              className="btn btn-primary btn-block"
+              className="btn btn-primary btn-block home-dock-cta"
               data-testid="start-lesson-cta"
               disabled={lessonBlocked}
               onClick={() =>
                 navigate({
                   name: 'lesson',
-                  lessonId: primaryLesson?.id ?? 'placeholder-loop',
+                  lessonId: primaryLesson?.id ?? 'u1-pulse-and-grid',
                 })
               }
             >
               start lesson
             </button>
-          </div>
+          </section>
+
+          {inspectedNode && courseMapModel && (
+            <NodeInspectorSheet
+              node={inspectedNode}
+              allNodes={courseMapModel.nodes}
+              dueReviewCount={dueReviewCount}
+              onClose={() => setInspectedLessonId(null)}
+              onJumpToTower={(lessonId) => {
+                setInspectedLessonId(lessonId);
+                mapScrollSeqRef.current += 1;
+                setMapScrollRequest({ lessonId, seq: mapScrollSeqRef.current });
+              }}
+              onNavigate={navigate}
+            />
+          )}
         </main>
       ) : null}
 
@@ -1171,54 +1209,85 @@ export function App() {
             stopAudio={stopPatternAudio}
           />
         ) : (
-          <main className="screen" data-testid="review-screen">
-            <header className="lesson-topbar">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                data-testid="review-exit-button"
-                onClick={() => navigate({ name: 'home' })}
-              >
-                × back
-              </button>
-            </header>
-            <section className="card">
-              <h1 className="card-title">
-                {route.name === 'practice' ? 'extra practice' : 'reviews due (0)'}
-              </h1>
-              <p className="card-subtitle">
-                {route.name === 'practice'
-                  ? 'complete your first lesson to unlock extra practice.'
-                  : nextUpcoming
-                    ? `all caught up — next review (${nextUpcoming.title.toLowerCase()}) ${formatReviewDueLabel(nextUpcoming.dueAt, clockNow)}.`
-                    : 'all caught up — no reviews due right now.'}
-              </p>
-            </section>
-            <div className="bottom-cta-wrap">
-              {route.name === 'review' && canPractice && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-block"
-                  data-testid="empty-review-practice-cta"
-                  onClick={() =>
-                    navigate({
-                      name: 'practice',
-                      ...(practiceTargetIds ? { conceptIds: practiceTargetIds } : {}),
-                    })
-                  }
-                >
-                  ◇ start extra practice
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn btn-primary btn-block"
-                onClick={() => navigate({ name: 'home' })}
-              >
-                back to home
-              </button>
-            </div>
-          </main>
+          (() => {
+            const scopedReviewIds =
+              route.name === 'review' && route.conceptIds && route.conceptIds.length > 0
+                ? route.conceptIds
+                : undefined;
+            const conceptTitles = new Map(
+              primaryCourse?.concepts.map((c) => [c.id, c.title.toLowerCase()]) ?? [],
+            );
+            const scopedNames = scopedReviewIds
+              ? scopedReviewIds.map((id) => conceptTitles.get(id) ?? id).join(', ')
+              : '';
+            const scopedDueDates = scopedReviewIds
+              ? scopedReviewIds
+                  .map((id) => progress.concepts[id]?.dueAt)
+                  .filter((dueAt): dueAt is string => dueAt !== undefined)
+                  .sort()
+              : [];
+            const scopedPracticeIds = scopedReviewIds?.filter(
+              (id) => (primaryCourse?.pools[id]?.items.length ?? 0) > 0,
+            );
+            const emptyPracticeTargetIds =
+              scopedPracticeIds && scopedPracticeIds.length > 0
+                ? scopedPracticeIds
+                : practiceTargetIds;
+            return (
+              <main className="screen" data-testid="review-screen">
+                <header className="lesson-topbar">
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    data-testid="review-exit-button"
+                    onClick={() => navigate({ name: 'home' })}
+                  >
+                    × back
+                  </button>
+                </header>
+                <section className="card">
+                  <h1 className="card-title">
+                    {route.name === 'practice' ? 'extra practice' : 'reviews due (0)'}
+                  </h1>
+                  <p className="card-subtitle">
+                    {route.name === 'practice'
+                      ? 'complete your first lesson to unlock extra practice.'
+                      : scopedReviewIds
+                        ? scopedDueDates[0]
+                          ? `${scopedNames} is not due yet — next review ${formatReviewDueLabel(scopedDueDates[0], clockNow)}.`
+                          : `no review is due right now for ${scopedNames}.`
+                        : nextUpcoming
+                          ? `all caught up — next review (${nextUpcoming.title.toLowerCase()}) ${formatReviewDueLabel(nextUpcoming.dueAt, clockNow)}.`
+                          : 'all caught up — no reviews due right now.'}
+                  </p>
+                </section>
+                <div className="bottom-cta-wrap">
+                  {route.name === 'review' && canPractice && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-block"
+                      data-testid="empty-review-practice-cta"
+                      onClick={() =>
+                        navigate({
+                          name: 'practice',
+                          ...(emptyPracticeTargetIds ? { conceptIds: emptyPracticeTargetIds } : {}),
+                        })
+                      }
+                    >
+                      ◇ start extra practice
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-block"
+                    onClick={() => navigate({ name: 'home' })}
+                  >
+                    back to home
+                  </button>
+                </div>
+              </main>
+            );
+          })()
         )
       ) : null}
 
@@ -1528,6 +1597,13 @@ export function App() {
             navigate({ name: target });
           }}
           onOpenFeedback={openSettingsFeedback}
+        />
+      ) : null}
+
+      {route.name === 'dev-map' ? (
+        <LessonMapFixture
+          resolvedTheme={resolvedTheme}
+          onBack={() => navigate({ name: 'dev' })}
         />
       ) : null}
 

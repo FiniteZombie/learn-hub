@@ -31,3 +31,20 @@ units:
       - u1-open-hat-choke
       - u1-tempo-feel-framing
       - u1-straight-grid-transcription
+upcomingUnits:
+  - id: unit-2-syncopation-pocket
+    title: syncopation, dynamics & pocket
+    summary: kick anticipations, X/x/g velocity hierarchy, ghost snares, 16th swing, and 3+3+2 tresillo & clave.
+    lessonCount: 5
+  - id: unit-3-phrasing-fills
+    title: 2-bar phrasing, variations & fills
+    summary: bar 1 to bar 2 call-and-response, space & dropouts, turnaround fills, and staged 2-bar transcription.
+    lessonCount: 4
+  - id: unit-4-boom-bap-breakbeat
+    title: "applied lenses: boom-bap, punk & breakbeats"
+    summary: boom-bap/lofi pocket, skank & d-beat, amen & think skeletons, and 4-beat cell rearrangement.
+    lessonCount: 4
+  - id: unit-5-latin-live-remix
+    title: "applied lenses: latin grooves & live transfer"
+    summary: dembow, psychedelic electronic cumbia, cross-genre ear transcription, and live layer-shifting.
+    lessonCount: 3

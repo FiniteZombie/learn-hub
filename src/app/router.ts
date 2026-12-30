@@ -1,16 +1,32 @@
 export type AppRoute =
   | { name: 'home' }
   | { name: 'lesson'; lessonId: string }
-  | { name: 'review' }
+  | { name: 'review'; conceptIds?: string[] }
   | { name: 'practice'; conceptIds?: string[] }
   | { name: 'sandbox' }
   | { name: 'settings' }
   | { name: 'whats-new' }
   | { name: 'dev' }
+  | { name: 'dev-map' }
   | { name: 'playground' }
   | { name: 'feedback-share' };
 
 const CONCEPT_SLUG_RE = /^[a-z0-9][a-z0-9-_]{1,63}$/;
+
+function parseConceptIdsQuery(rawQuery: string): string[] {
+  const params = new URLSearchParams(rawQuery);
+  const conceptsParam = params.get('concepts') ?? '';
+  const seen = new Set<string>();
+  const conceptIds: string[] = [];
+  for (const part of conceptsParam.split(',')) {
+    const trimmed = part.trim();
+    if (CONCEPT_SLUG_RE.test(trimmed) && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      conceptIds.push(trimmed);
+    }
+  }
+  return conceptIds;
+}
 
 export function parseHashRoute(hash: string): AppRoute {
   const normalized = hash.startsWith('#') ? hash.slice(1) : hash;
@@ -21,15 +37,11 @@ export function parseHashRoute(hash: string): AppRoute {
     return { name: 'home' };
   }
   if (cleanPath === '/review') {
-    return { name: 'review' };
+    const conceptIds = parseConceptIdsQuery(rawQuery);
+    return conceptIds.length > 0 ? { name: 'review', conceptIds } : { name: 'review' };
   }
   if (cleanPath === '/practice') {
-    const params = new URLSearchParams(rawQuery);
-    const conceptsParam = params.get('concepts') ?? '';
-    const conceptIds = conceptsParam
-      .split(',')
-      .map((part) => part.trim())
-      .filter((part) => CONCEPT_SLUG_RE.test(part));
+    const conceptIds = parseConceptIdsQuery(rawQuery);
     return conceptIds.length > 0 ? { name: 'practice', conceptIds } : { name: 'practice' };
   }
   if (cleanPath === '/sandbox') {
@@ -43,6 +55,9 @@ export function parseHashRoute(hash: string): AppRoute {
   }
   if (cleanPath === '/dev') {
     return { name: 'dev' };
+  }
+  if (cleanPath === '/dev/map') {
+    return { name: 'dev-map' };
   }
   if (cleanPath === '/dev/playground') {
     return { name: 'playground' };
@@ -66,7 +81,9 @@ export function routeToHash(route: AppRoute): string {
     case 'lesson':
       return `#/lesson/${route.lessonId}`;
     case 'review':
-      return '#/review';
+      return route.conceptIds && route.conceptIds.length > 0
+        ? `#/review?concepts=${route.conceptIds.map(encodeURIComponent).join(',')}`
+        : '#/review';
     case 'practice':
       return route.conceptIds && route.conceptIds.length > 0
         ? `#/practice?concepts=${route.conceptIds.map(encodeURIComponent).join(',')}`
@@ -79,6 +96,8 @@ export function routeToHash(route: AppRoute): string {
       return '#/whats-new';
     case 'dev':
       return '#/dev';
+    case 'dev-map':
+      return '#/dev/map';
     case 'playground':
       return '#/dev/playground';
     case 'feedback-share':

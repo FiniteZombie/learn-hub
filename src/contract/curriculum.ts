@@ -40,6 +40,20 @@ export const UnitDefinitionSchema = z
   })
   .describe('Ordered group of lessons inside a course.');
 
+export const UpcomingUnitDefinitionSchema = z
+  .object({
+    id: UnitIdSchema,
+    title: z.string().min(1).describe('Short lowercase upcoming unit label.'),
+    summary: z.string().min(1).describe('One-line spoiler-free focus summary for the upcoming unit.'),
+    lessonCount: z
+      .number()
+      .int()
+      .min(1)
+      .max(20)
+      .describe('Planned number of lessons in this upcoming unit.'),
+  })
+  .describe('Planned future unit rendered as a dimmed horizon district block on the lesson map until authored.');
+
 export const CourseYamlSchema = z
   .object({
     id: CourseIdSchema,
@@ -53,6 +67,10 @@ export const CourseYamlSchema = z
       .array(UnitDefinitionSchema)
       .min(1)
       .describe('Ordered course units.'),
+    upcomingUnits: z
+      .array(UpcomingUnitDefinitionSchema)
+      .default([])
+      .describe('Ordered unauthored future units displayed as dimmed horizon blocks.'),
   })
   .describe('Top-level course manifest stored at curricula/<courseId>/course.yaml.');
 
@@ -139,6 +157,7 @@ export const CompiledCourseSchema = z.object({
   summary: z.string().min(1),
   concepts: z.array(ConceptDefinitionSchema).min(1),
   units: z.array(UnitDefinitionSchema).min(1),
+  upcomingUnits: z.array(UpcomingUnitDefinitionSchema).default([]),
   lessons: z.record(LessonIdSchema, CompiledLessonSchema),
   pools: z.record(ConceptIdSchema, CompiledReviewPoolSchema),
 });
@@ -153,6 +172,7 @@ export const CompiledCurriculumBundleSchema = z
 
 export type ConceptDefinition = z.infer<typeof ConceptDefinitionSchema>;
 export type UnitDefinition = z.infer<typeof UnitDefinitionSchema>;
+export type UpcomingUnitDefinition = z.infer<typeof UpcomingUnitDefinitionSchema>;
 export type CourseYaml = z.infer<typeof CourseYamlSchema>;
 export type LessonYaml = z.infer<typeof LessonYamlSchema>;
 export type ReviewPoolItem = z.infer<typeof ReviewPoolItemSchema>;

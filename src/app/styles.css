@@ -52,6 +52,20 @@
   --playhead-ring: #f8fafc;
   --disabled-bg: #1c2230;
   --disabled-border: #2a3142;
+  --map-rooftop: #0c1324;
+  --map-rooftop-hi: #111b33;
+  --map-rooftop-dim: #070b14;
+  --map-wall-front: #0a1328;
+  --map-wall-front-dim: #060a14;
+  --map-wall-side: #050a18;
+  --map-wall-side-dim: #04070e;
+  --map-subblock: #060a14;
+  --map-subblock-edge: #17233f;
+  --map-road-deck: #090f1d;
+  --map-road-shadow: rgba(0, 0, 0, 0.78);
+  --map-iso-line: rgba(59, 130, 246, 0.16);
+  --map-iso-major: rgba(0, 229, 255, 0.13);
+  --map-backdrop: rgba(0, 0, 0, 0.64);
 }
 
 [data-theme='light'] {
@@ -105,6 +119,20 @@
   --playhead-ring: #0f172a;
   --disabled-bg: #e2e8f0;
   --disabled-border: #cbd5e1;
+  --map-rooftop: #ffffff;
+  --map-rooftop-hi: #f5faff;
+  --map-rooftop-dim: #f1f5f9;
+  --map-wall-front: #d6e4f4;
+  --map-wall-front-dim: #e2e8f0;
+  --map-wall-side: #b6cbe3;
+  --map-wall-side-dim: #cbd5e1;
+  --map-subblock: #e6eef7;
+  --map-subblock-edge: #cbd5e1;
+  --map-road-deck: #d3deec;
+  --map-road-shadow: rgba(15, 23, 42, 0.15);
+  --map-iso-line: rgba(37, 99, 235, 0.10);
+  --map-iso-major: rgba(3, 105, 161, 0.12);
+  --map-backdrop: rgba(15, 23, 42, 0.38);
 }
 
 :root {
@@ -1088,5 +1116,600 @@ textarea:focus-visible {
   .celebration-overlay-lesson .celebration-glow {
     animation: none;
     opacity: 0.65;
+  }
+
+  .floor-pulse,
+  .traffic-a,
+  .traffic-b,
+  .barrier-flow,
+  .beacon-float,
+  .due-radar,
+  .street-pulse {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* 2.5D Cyberpunk Synth-City Lesson Map */
+
+.app-shell-map-fixture {
+  height: var(--app-height);
+  max-height: var(--app-height);
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.app-shell-with-nav > .home-map-screen,
+.app-shell-map-fixture > .home-map-screen {
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-map-hud {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px 6px;
+  background-color: var(--bg);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.home-map-hud .app-title {
+  font-size: 1.08rem;
+  line-height: 1.2;
+}
+
+.home-map-hud .badge {
+  padding: 2px 8px;
+  font-size: 0.75rem;
+}
+
+.map-stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.map-stat-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-stat-chip-good {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 38%, var(--border-subtle));
+}
+
+.map-stat-chip-bad {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 50%, var(--border-subtle));
+}
+
+.map-compact-banner {
+  padding: 6px 12px;
+  min-height: 48px;
+  font-size: 0.85rem;
+}
+
+.map-backup-nudge {
+  padding: 6px 10px;
+  gap: 6px;
+}
+
+.map-backup-nudge .backup-nudge-text {
+  font-size: 0.8rem;
+}
+
+.map-backup-nudge .btn {
+  padding: 6px 12px;
+  font-size: 0.875rem;
+}
+
+.map-reviews-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  min-width: 0;
+}
+
+.map-reviews-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.map-reviews-title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.map-reviews-status {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-reviews-status-good {
+  color: var(--good);
+}
+
+.map-reviews-status-warn {
+  color: var(--warn);
+}
+
+.map-reviews-cta {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  min-height: 48px;
+  white-space: nowrap;
+}
+
+.map-sector-strip {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 6px;
+  padding: 5px 12px 6px;
+  background-color: var(--bg);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+
+.map-sector-btn {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 4px 6px;
+  border-radius: 9px;
+  border: 1.5px solid var(--good);
+  background-color: var(--good-bg);
+  color: var(--good);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.map-sector-btn-upcoming {
+  border-style: dashed;
+  border-width: 1px;
+  border-color: var(--border);
+  background-color: var(--surface);
+  color: var(--muted);
+}
+
+.map-sector-due-dot {
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.course-map-stage {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 120px;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--bg);
+}
+
+.course-map-viewport {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+.course-map-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.course-map-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.course-map-hit-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.map-node-hit {
+  position: absolute;
+  pointer-events: auto;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  border-radius: 8px;
+  min-width: 48px;
+  min-height: 48px;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+.map-node-hit:focus-visible {
+  outline: 2.5px solid var(--good);
+  outline-offset: 2px;
+}
+
+.map-recenter-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 10;
+  min-height: 48px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  border-color: var(--good);
+  color: var(--good);
+  background-color: var(--bg);
+  box-shadow: var(--shadow-pop);
+}
+
+.home-lesson-dock {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px 8px;
+  border-top: 1px solid var(--border);
+  background-color: var(--surface-alt);
+}
+
+.home-dock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.home-dock-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.home-dock-header .badge {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+}
+
+.home-dock-prereqs {
+  max-height: 92px;
+  overflow-y: auto;
+  margin-top: 0;
+}
+
+.home-dock-prereqs .prereq-row {
+  padding: 5px 8px;
+}
+
+.home-dock-status {
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+.home-dock-cta {
+  padding: 10px 14px;
+  min-height: 48px;
+}
+
+/* Node Inspector Sheet */
+
+.map-sheet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.map-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: var(--map-backdrop);
+}
+
+.map-sheet-panel {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 82dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+  border: 1.5px solid var(--good);
+  border-bottom: none;
+  background-color: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.map-sheet-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.map-sheet-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.map-sheet-close {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+}
+
+.map-sheet-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-sheet-section-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.map-sheet-prereqs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-prereq-chip {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background-color: var(--surface-elevated);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+.map-prereq-chip-good {
+  border-color: var(--good);
+  background-color: var(--good-bg);
+  color: var(--good);
+}
+
+.map-prereq-chip-warn {
+  border-style: dashed;
+  border-color: var(--warn);
+  background-color: var(--warn-bg);
+  color: var(--warn);
+}
+
+.map-prereq-chip-box {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.map-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Lesson Map State Gallery Fixture (#/dev/map) */
+
+.map-fixture-back {
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  flex: 0 0 auto;
+}
+
+.map-fixture-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.map-preset-pill {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 4px 4px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.map-preset-pill-active {
+  border: 2px solid var(--good);
+  background-color: var(--good-bg);
+  color: var(--good);
+}
+
+.map-fixture-status {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  color: var(--good);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Ambient ~124 BPM map keyframes */
+
+.floor-pulse {
+  animation: floorPulse 968ms ease-in-out infinite;
+}
+
+.traffic-a {
+  animation: trafficRunA 1.4s linear infinite;
+}
+
+.traffic-b {
+  animation: trafficRunB 1.65s linear infinite;
+}
+
+.barrier-flow {
+  animation: barrierScroll 1.15s linear infinite;
+}
+
+.beacon-float {
+  animation: beaconFloat 1.45s ease-in-out infinite;
+}
+
+.due-radar {
+  animation: dueRadar 1.45s ease-in-out infinite;
+}
+
+.street-pulse {
+  animation: streetPulse 1.93s ease-in-out infinite;
+}
+
+@keyframes floorPulse {
+  0% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.82;
+  }
+}
+
+@keyframes trafficRunA {
+  from {
+    stroke-dashoffset: 140;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes trafficRunB {
+  from {
+    stroke-dashoffset: 168;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes barrierScroll {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes beaconFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes dueRadar {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 0.52;
+  }
+}
+
+@keyframes streetPulse {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.42;
   }
 }
