@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28",
+  "updatedAt": "2026-12-30",
   "currentPhase": "phase 3 — drum units 2–5 & daily practice",
-  "nextSessionId": "session-8",
+  "nextSessionId": "session-9",
   "defaultExecutionAgent": "Orchestrator (Gemini Neon High + Gemini Helium High)",
   "operatingRules": {
     "summary": "unsupervised ship-first workflow. docs/personal_learning_engine_architecture_workflow_plan.md is the spec so sessions skip /grill-me and /plan.",
@@ -111,11 +111,11 @@
       "title": "phase 0b: feedback capture, share target & outbox",
       "phase": "phase 0",
       "status": "done",
-      "summary": "in-app flag button, Android screenshot share target, default-on status-bar cropper, offline outbox, and feedback-branch uploader.",
+      "summary": "in-app flag button, Android screenshot share target, optional status-bar cropper, offline outbox, and feedback-branch uploader.",
       "scope": [
         "flag button on every step with quick tags, note, and optional image picker",
         "Android share_target image receiver wired into the feedback form",
-        "default-on canvas crop status bar toggle",
+        "optional canvas crop status bar toggle (default off, configurable in settings)",
         "auto-attached diagnostics (version, route, lesson/step ID, attempts, viewport, DPR, safe-area insets)",
         "IndexedDB outbox uploading inbox/<date>-<id>/ to unprotected feedback branch via GitHub Contents API",
         "sent -> shipped status matching whats-new.json feedbackIds"
@@ -339,7 +339,8 @@
         ".agents/skills/feedback-triage/SKILL.md"
       ],
       "prNumbers": [
-        12
+        12,
+        13
       ]
     },
     {
@@ -375,6 +376,7 @@
         "kick anticipation, X/x/g velocity hierarchy, ghost-snare pickups, 16th swing pocket, 3+3+2 tresillo & clave",
         "blind pedagogy QA + full CI auto-merge"
       ],
+      "sessionId": "session-9",
       "docsRefs": [
         "curricula/drum-sequencing/blueprint.md"
       ]
@@ -390,6 +392,7 @@
         "2-bar read-only groove -> editable variation/fill drills",
         "capstone two-stage transcription using feel_matcher + step_sequencer_16"
       ],
+      "sessionId": "session-10",
       "docsRefs": [
         "curricula/drum-sequencing/blueprint.md"
       ]
@@ -404,6 +407,7 @@
         "4 unit-4-boom-bap-breakbeat lessons and review pools",
         "honest scope callouts for unquantized micro-timing and 32nd/64th tracker stutters"
       ],
+      "sessionId": "session-11",
       "docsRefs": [
         "curricula/drum-sequencing/blueprint.md"
       ]
@@ -418,6 +422,7 @@
         "3 unit-5-latin-live-remix lessons and review pools",
         "dembow interlock, electronic cumbia offbeats, and cross-genre groove transfer capstone"
       ],
+      "sessionId": "session-12",
       "docsRefs": [
         "curricula/drum-sequencing/blueprint.md"
       ]
@@ -729,6 +734,78 @@
         23
       ],
       "completedAt": "2026-12-28"
+    },
+    {
+      "id": "session-9",
+      "number": 9,
+      "title": "phase 3: author drum unit 2 (syncopation, dynamics & pocket)",
+      "phase": "phase 3",
+      "status": "next",
+      "summary": "run scripts/workflows/author-unit.py for Drum Sequencing Unit 2 (5 lessons + review pools) with blind pedagogy QA.",
+      "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
+      "model": "Gemini Neon (High)",
+      "command": "/run-workflow",
+      "prompt": "First run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues affect Unit 2.\n/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 2}`.\nIn the final PR step, mark `session-9` and `p3-drum-unit-2` `done`, advance `nextSessionId` to `session-10` (setting `session-10` `status: next`), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
+      "ownerNextSteps": [
+        "open the WebAPK on your Pixel, accept the update prompt, and practice Unit 2 (syncopation, dynamics & pocket)."
+      ],
+      "coversRoadmapIds": [
+        "p3-drum-unit-2"
+      ]
+    },
+    {
+      "id": "session-10",
+      "number": 10,
+      "title": "phase 3: author drum unit 3 (2-bar phrasing, variations & fills)",
+      "phase": "phase 3",
+      "status": "planned",
+      "summary": "run scripts/workflows/author-unit.py for Drum Sequencing Unit 3 (4 lessons + review pools) with blind pedagogy QA.",
+      "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
+      "model": "Gemini Neon (High)",
+      "command": "/run-workflow",
+      "prompt": "First run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues affect Unit 3.\n/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 3}`.\nIn the final PR step, mark `session-10` and `p3-drum-unit-3` `done`, advance `nextSessionId` to `session-11` (setting `session-11` `status: next`), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
+      "ownerNextSteps": [
+        "open the WebAPK on your Pixel, accept the update prompt, and practice Unit 3 (2-bar phrasing, variations & fills)."
+      ],
+      "coversRoadmapIds": [
+        "p3-drum-unit-3"
+      ]
+    },
+    {
+      "id": "session-11",
+      "number": 11,
+      "title": "phase 3: author drum unit 4 (boom-bap, punk & breakbeats)",
+      "phase": "phase 3",
+      "status": "planned",
+      "summary": "run scripts/workflows/author-unit.py for Drum Sequencing Unit 4 (4 lessons + review pools) with blind pedagogy QA.",
+      "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
+      "model": "Gemini Neon (High)",
+      "command": "/run-workflow",
+      "prompt": "First run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues affect Unit 4.\n/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 4}`.\nIn the final PR step, mark `session-11` and `p3-drum-unit-4` `done`, advance `nextSessionId` to `session-12` (setting `session-12` `status: next`), run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
+      "ownerNextSteps": [
+        "open the WebAPK on your Pixel, accept the update prompt, and practice Unit 4 (boom-bap, punk & breakbeats)."
+      ],
+      "coversRoadmapIds": [
+        "p3-drum-unit-4"
+      ]
+    },
+    {
+      "id": "session-12",
+      "number": 12,
+      "title": "phase 3: author drum unit 5 (latin grooves & live transfer)",
+      "phase": "phase 3",
+      "status": "planned",
+      "summary": "run scripts/workflows/author-unit.py for Drum Sequencing Unit 5 (3 lessons + review pools) with blind pedagogy QA.",
+      "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
+      "model": "Gemini Neon (High)",
+      "command": "/run-workflow",
+      "prompt": "First run `gh issue list -R FiniteZombie/learn-hub --label plan-update --state open` and stop/report if any open `plan-update` issues affect Unit 5.\n/run-workflow Run `scripts/workflows/author-unit.py` with Args `{\"course\": \"drum-sequencing\", \"unit\": 5}`.\nIn the final PR step, mark `session-12` and `p3-drum-unit-5` `done`, run `npm run compile-roadmap`, and commit `roadmap/plan.yaml` + `public/roadmap.json`.\n",
+      "ownerNextSteps": [
+        "open the WebAPK on your Pixel, accept the update prompt, and practice Unit 5 (latin grooves & live transfer)."
+      ],
+      "coversRoadmapIds": [
+        "p3-drum-unit-5"
+      ]
     }
   ],
   "steadyState": [
@@ -773,7 +850,7 @@
     {
       "id": "unlock-drum-units",
       "title": "unlock drum units 2–5",
-      "description": "run when you are a couple lessons from finishing the current unit. repeat with unit 3, 4, and 5.",
+      "description": "run when you are a couple lessons from finishing the current unit. repeat with unit 3, 4, and 5 (also tracked as Sessions 9–12 in the Sessions tab).",
       "where": "laptop (d:\\Dev\\Git\\learn-hub, pull main first)",
       "model": "Gemini Neon (High)",
       "command": "/run-workflow",

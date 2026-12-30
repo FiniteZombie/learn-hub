@@ -223,7 +223,7 @@ test('nav-sandbox opens 7-voice sandbox with presets, steps, 2-bar toggle, bpm/t
   await expect(playToggle).toContainText(/play/i);
 });
 
-test('roadmap.html loads roadmap.json, selects session-8 next, and switches tabs without overflow', async ({
+test('roadmap.html loads roadmap.json, selects session-9 next, and switches tabs without overflow', async ({
   page,
 }) => {
   await page.route('https://api.github.com/repos/FiniteZombie/learn-hub/issues*', async (route) => {
@@ -238,7 +238,7 @@ test('roadmap.html loads roadmap.json, selects session-8 next, and switches tabs
 
   await expect(page.getByTestId('roadmap-plan-updates-banner')).toHaveCount(0);
   await expect(page.getByTestId('roadmap-needs-you-banner')).toHaveCount(0);
-  await expect(page.locator('.detail-title')).toContainText(/session 8/i);
+  await expect(page.locator('.detail-title')).toContainText(/session 9/i);
   await expect(page.locator('.detail-card')).toContainText(/next/i);
   await expect(page.locator('.detail-card')).toContainText(/where/i);
   await expect(page.locator('.detail-card')).toContainText(/model/i);
