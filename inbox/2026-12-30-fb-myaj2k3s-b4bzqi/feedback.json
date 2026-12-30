@@ -1,0 +1,83 @@
+{
+  "id": "fb-myaj2k3s-b4bzqi",
+  "createdAt": "2026-12-30T19:28:23.368Z",
+  "kind": "feature",
+  "source": "share_target",
+  "tags": [
+    "ux_improvement"
+  ],
+  "note": "The map home screen is starting to look real crowded. I like the map itself a lot, but everything around it takes up a lot of space despite all of it being relatively important. I'd like to expand the map to actually take up the whole screen (leaving the bottom navigation row alone), with everything else pulled into pills or cards sitting neatly on top. Really consider design hierarchy here, so that we can declutter a bit, still present what's needed, but give the eye a clear order/hierarchy to follow. Also, when tapping a node, the popup covers up visual changes in the map, defeating its purpose. \nI think before doing real work changing things, dev agent(s) should first post comments to this github issue with a few different ideas as prototypes (maybe links to interactive html pages that work while looking at the github repo online? Or something similar, whatever is easiest for agents to do while giving me a way to review each idea and pick one. Would be good to pick a good spot for these prototypes to live in, since we may want to use this workflow in the future). Make sure there's a clear way for me to pick one, something as simple as just me leaving a comment saying \"this one\" is fine, although i may leave comments with more feedback to refine things.",
+  "attachments": [
+    {
+      "filename": "01-screenshot_20261230-111834.png",
+      "mimeType": "image/png",
+      "croppedStatusBar": false
+    },
+    {
+      "filename": "02-screenshot_20261230-111821.png",
+      "mimeType": "image/png",
+      "croppedStatusBar": false
+    }
+  ],
+  "diagnostics": {
+    "appVersion": "0.1.36",
+    "route": "#/feedback-share",
+    "itemAttempts": {
+      "placeholder-step-intro": 0,
+      "placeholder-step-ab": 1,
+      "placeholder-step-mc": 1,
+      "u1-pulse-and-grid-s1-ab": 1,
+      "u1-pulse-and-grid-s2-callout": 0,
+      "u1-pulse-and-grid-s3-mc": 1,
+      "u1-pulse-and-grid-s4-seq": 1,
+      "u1-pulse-and-grid-s5-seq": 1,
+      "u1-pulse-and-grid-s6-mc": 1,
+      "u1-backbeat-gravity-s1-ab": 1,
+      "u1-backbeat-gravity-s2-callout": 0,
+      "u1-backbeat-gravity-s3-mc": 1,
+      "u1-backbeat-gravity-s4-seq": 1,
+      "u1-backbeat-gravity-s5-seq": 1,
+      "u1-backbeat-gravity-s6-ab": 1,
+      "u1-backbeat-gravity-s7-seq": 1,
+      "u1-hat-subdivisions-s1-ab": 1,
+      "u1-hat-subdivisions-s2-callout": 0,
+      "u1-hat-subdivisions-s3-seq": 1,
+      "u1-hat-subdivisions-s4-seq": 1,
+      "u1-hat-subdivisions-s5-mc": 1,
+      "u1-hat-subdivisions-s6-seq": 1,
+      "u1-hat-subdivisions-s7-seq": 1,
+      "u1-open-hat-choke-s1-ab": 1,
+      "u1-open-hat-choke-s2-callout": 0,
+      "u1-open-hat-choke-s3-mc": 1,
+      "u1-open-hat-choke-s4-seq": 1,
+      "u1-open-hat-choke-s5-seq": 1,
+      "u1-open-hat-choke-s6-ab": 1,
+      "u1-tempo-feel-framing-s1-ab": 1,
+      "u1-tempo-feel-framing-s2-callout": 0,
+      "u1-tempo-feel-framing-s3-ab": 2,
+      "u1-tempo-feel-framing-s4-mc": 3,
+      "u1-tempo-feel-framing-s5-mc": 1,
+      "u1-tempo-feel-framing-s6-feel": 1,
+      "u1-tempo-feel-framing-s7-feel": 1,
+      "backbeat-gravity-p3-seq": 1,
+      "backbeat-gravity-p5-seq": 1,
+      "backbeat-gravity-p2-mc": 2,
+      "tempo-feel-framing-p3-mc": 1,
+      "tempo-feel-framing-p2-mc": 2,
+      "tempo-feel-framing-p4-feel": 1
+    },
+    "viewport": {
+      "width": 411,
+      "height": 816
+    },
+    "dpr": 2.625,
+    "safeAreaInsets": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "standalone": true
+  }
+}
