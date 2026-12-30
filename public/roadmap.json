@@ -380,6 +380,9 @@
       "sessionId": "session-9",
       "docsRefs": [
         "curricula/drum-sequencing/blueprint.md"
+      ],
+      "prNumbers": [
+        46
       ]
     },
     {
@@ -752,6 +755,9 @@
       ],
       "coversRoadmapIds": [
         "p3-drum-unit-2"
+      ],
+      "prNumbers": [
+        46
       ],
       "completedAt": "2026-12-30"
     },

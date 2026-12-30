@@ -306,6 +306,8 @@ roadmapItems:
       - "kick anticipation, X/x/g velocity hierarchy, ghost-snare pickups, 16th swing pocket, 3+3+2 tresillo & clave"
       - "blind pedagogy QA + full CI auto-merge"
     sessionId: session-9
+    prNumbers:
+      - 46
     docsRefs:
       - "curricula/drum-sequencing/blueprint.md"
 
@@ -615,6 +617,8 @@ sessions:
     model: "Gemini Neon (High)"
     command: "/run-workflow"
     completedAt: "2026-12-30"
+    prNumbers:
+      - 46
     coversRoadmapIds:
       - p3-drum-unit-2
     prompt: |
