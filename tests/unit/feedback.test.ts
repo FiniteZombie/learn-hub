@@ -730,6 +730,8 @@ describe('antigravityJob prompt and deep link builders', () => {
     assert.match(dev, /needs-you/);
     assert.match(dev, /blocked/);
     assert.match(dev, /plan-update/);
+    assert.match(dev, /kaizen/);
+    assert.equal(dev.includes('without mixing them with app code'), false);
     assert.match(dev, /changes\/<slug>\.yaml/);
     assert.match(dev, /gh pr merge --auto --squash --delete-branch/);
 
@@ -738,6 +740,8 @@ describe('antigravityJob prompt and deep link builders', () => {
     assert.match(both, /\.agents\/skills\/feedback-triage\/SKILL\.md/);
     assert.match(both, /processed\//);
     assert.match(both, /FiniteZombie\/learn-hub/);
+    assert.match(both, /kaizen/);
+    assert.equal(both.includes('without mixing them with app code'), false);
     assert.match(both, /@verifier/);
     assert.match(both, /fb-9/);
   });

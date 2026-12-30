@@ -4,7 +4,7 @@ Runs via Antigravity's `run_workflow` tool with Args such as:
     {"course": "drum-sequencing", "unit": 1}
 
 Phases:
-    0. pre-session-gate  - Stop if any open `plan-update` GitHub issues exist.
+    0. plan-update-notes - Check open `plan-update` GitHub issues as advisory context (no hard stop gate).
     1. plan-unit         - Update course.yaml + ids.ledger.json and return per-file briefs.
     2. author-yamls      - Parallel fresh agents author & single-file validate each YAML.
     3. blind-pedagogy-qa - Combined compile + budgeted blind flash critics + targeted fixes.
@@ -85,15 +85,24 @@ def write_yaml_file(rel_path: str, content: str) -> Path:
     return target
 
 
+def has_needs_you_label(item: dict) -> bool:
+    for lbl in item.get("labels") or []:
+        name = lbl.get("name", "") if isinstance(lbl, dict) else str(lbl)
+        if name == "needs-you":
+            return True
+    return False
+
+
 # ---------------------------------------------------------------------------
-# Phase 0: Pre-session gate
+# Phase 0: Plan-update advisory notes
 # ---------------------------------------------------------------------------
-phase("pre-session-gate")
+phase("plan-update-notes")
 log(f"Authoring course='{COURSE}', unit={UNIT} in {REPO_ROOT}")
 
 if not BLUEPRINT_PATH.exists():
     raise RuntimeError(f"Missing course blueprint: {BLUEPRINT_PATH}")
 
+PLAN_UPDATE_CONTEXT = "(none)"
 if not SKIP_GATE:
     if shutil.which("gh"):
         gate_proc = run_cmd(
@@ -108,7 +117,7 @@ if not SKIP_GATE:
                 "--state",
                 "open",
                 "--json",
-                "number,title,url",
+                "number,title,url,labels",
             ]
         )
         open_plan_updates = json.loads(gate_proc.stdout or "[]")
@@ -118,35 +127,64 @@ if not SKIP_GATE:
             "type": "array",
             "items": {
                 "type": "object",
-                "required": ["number", "title", "url"],
+                "required": ["number", "title", "url", "labels"],
                 "properties": {
                     "number": {"type": "integer"},
                     "title": {"type": "string"},
                     "url": {"type": "string"},
+                    "labels": {
+                        "type": "array",
+                        "items": {
+                            "anyOf": [
+                                {
+                                    "type": "object",
+                                    "required": ["name"],
+                                    "properties": {"name": {"type": "string"}},
+                                },
+                                {"type": "string"},
+                            ]
+                        },
+                    },
                 },
             },
         }
         open_plan_updates = await agent(
-            f"Run `gh issue list -R {GITHUB_REPO} --label plan-update --state open --json number,title,url` "
+            f"Run `gh issue list -R {GITHUB_REPO} --label plan-update --state open --json number,title,url,labels` "
             "and return the parsed JSON array (empty array `[]` if none) via `finish`.",
             schema=gate_schema,
-            role="Check plan-update gate",
+            role="Check plan-update notes",
             model="flash_lite",
         )
+    actionable_plan_updates = [
+        item for item in open_plan_updates if not has_needs_you_label(item)
+    ]
+    waiting_plan_updates = [
+        item for item in open_plan_updates if has_needs_you_label(item)
+    ]
     if open_plan_updates:
-        lines = [
-            f"  - #{item['number']}: {item['title']} ({item['url']})"
-            for item in open_plan_updates
-        ]
-        summary = "\n".join(lines)
-        log("BLOCKED by open plan-update issue(s):\n" + summary)
-        raise RuntimeError(
-            "Pre-session gate blocked: open plan-update issues exist. "
-            "Resolve or apply them before authoring this unit:\n" + summary
-        )
-    log("Pre-session gate passed: 0 open plan-update issues.")
+        context_parts = []
+        if actionable_plan_updates:
+            lines = [
+                f"  - #{item['number']}: {item['title']} ({item['url']})"
+                for item in actionable_plan_updates
+            ]
+            context_parts.append(
+                "Actionable (fold relevant items in inline):\n" + "\n".join(lines)
+            )
+        if waiting_plan_updates:
+            lines = [
+                f"  - #{item['number']}: {item['title']} ({item['url']})"
+                for item in waiting_plan_updates
+            ]
+            context_parts.append(
+                "Waiting on owner (needs-you — skip):\n" + "\n".join(lines)
+            )
+        PLAN_UPDATE_CONTEXT = "\n".join(context_parts)
+        log("Open plan-update issue(s) (advisory, non-blocking):\n" + PLAN_UPDATE_CONTEXT)
+    else:
+        log("No open plan-update issues.")
 else:
-    log("Pre-session gate skipped via Args['skipGate']=True.")
+    log("Plan-update advisory check skipped via Args['skipGate']=True.")
 
 RESEARCH_FILES = list_research_files()
 RESEARCH_HINT = (
@@ -205,6 +243,8 @@ PLAN_SCHEMA = {
 
 plan_prompt = f"""Plan Unit {UNIT} for course `{COURSE}` in learn-hub and prepare course metadata + ID ledger.
 
+Open plan-update issues (advisory — fold relevant actionable items in inline; skip needs-you): {PLAN_UPDATE_CONTEXT}
+
 Read these files first:
 - `curricula/{COURSE}/blueprint.md`
 - Research files: {RESEARCH_HINT}
@@ -216,16 +256,17 @@ Read these files first:
 - `curricula/ids.ledger.json`
 
 Tasks:
-1. Update `curricula/{COURSE}/course.yaml` for Unit {UNIT} strictly following `blueprint.md`:
+1. If any actionable open `plan-update` issues are listed above, inspect each relevant one via `gh issue view <N> -R {GITHUB_REPO} --comments` and incorporate relevant adjustments inline into this unit's plan, `course.yaml`, blueprint/docs, or per-file briefs (skip `needs-you` issues).
+2. Update `curricula/{COURSE}/course.yaml` for Unit {UNIT} strictly following `blueprint.md`:
    - If Unit {UNIT} is Unit 1 and Phase 0 placeholder entries (`unit-0-placeholder`, concept `pulse-check`, lesson `placeholder-loop`) are present:
      - Replace `unit-0-placeholder` and `pulse-check` with Unit 1's real concepts and unit entry, and update the top-level course `summary` so it describes the real course (lowercase).
      - Remove the placeholder YAML files `curricula/{COURSE}/lessons/placeholder-loop.yaml` and `curricula/{COURSE}/pools/pulse-check.yaml` if they exist.
    - If Unit {UNIT} > 1 (or earlier real units already exist): preserve all existing real concepts and units, and add Unit {UNIT}'s concepts and unit entry without modifying earlier units.
-2. Update `curricula/ids.ledger.json`:
+3. Update `curricula/ids.ledger.json`:
    - If `pulse-check` or `placeholder-loop` are currently in active `concepts` / `lessons` and are being retired by Unit 1: move `pulse-check` into `retired.concepts` and `placeholder-loop` into `retired.lessons` (never delete or reuse them).
    - Add every new Unit {UNIT} `conceptId` to `concepts` and every new Unit {UNIT} `lessonId` to `lessons` (no duplicates).
-3. Do NOT author the lesson YAML or pool YAML files yet (Phase 2 authors them in parallel).
-4. Return a complete, self-contained plan via `finish` matching the schema:
+4. Do NOT author the lesson YAML or pool YAML files yet (Phase 2 authors them in parallel).
+5. Return a complete, self-contained plan via `finish` matching the schema:
    - `path` values MUST be repo-relative POSIX paths:
      - lessons: `curricula/{COURSE}/lessons/<lessonId>.yaml`
      - pools: `curricula/{COURSE}/pools/<conceptId>.yaml`
@@ -579,19 +620,21 @@ Context:
 - Changes file to write: `{changes_path}`
 - Suggested branch name: `{default_branch}`
 - DRY_RUN_PR: `{DRY_RUN_PR}`
+- Open plan-update issues (advisory): {PLAN_UPDATE_CONTEXT}
 
 Hard guardrails:
 - NEVER modify CODEOWNERS-protected paths (`tests/smoke/**`, `playwright.config.ts`, `.github/**`, `.github/CODEOWNERS`).
 - Never spoil lesson answers or pattern details in the PR body or `changes/` summary (owner plays lessons unspoiled).
 
 Steps:
-1. Write `{changes_path}` matching `ChangeEntryYamlSchema` (`src/contract/changes.ts`):
+1. Inline kaizen: if the session hit any small friction in `scripts/workflows/author-unit.py`, `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`, skills, compiler sanity checks (`scripts/compile-*.ts`), or docs, fix it inline in this same PR (keeping `npm run check` green and never touching protected paths).
+2. Write `{changes_path}` matching `ChangeEntryYamlSchema` (`src/contract/changes.ts`):
    - `date: "{today_str}"`
    - `timestamp: "{timestamp_str}"`
-   - `summary`: concise lowercase summary of shipping `{COURSE}` unit {UNIT} (and saving reusable `scripts/workflows/author-unit.py` if present/modified).
+   - `summary`: concise lowercase summary of shipping `{COURSE}` unit {UNIT} (and saving reusable `scripts/workflows/author-unit.py` or inline kaizen improvements if present/modified).
    - `feedbackIds: []`
    - `placeholders: []`
-2. Update `roadmap/plan.yaml` and run `npm run compile-roadmap`:
+3. Update `roadmap/plan.yaml` and run `npm run compile-roadmap`:
    - Read `roadmap/plan.yaml` and `scripts/compile-roadmap.ts`.
    - Find the `roadmapItems` entry covering `{COURSE}` Unit {UNIT} (e.g. `p3-drum-unit-1` for `drum-sequencing` unit 1, or matching unit item) and set `status: done`.
    - If a numbered session in `sessions` covers that roadmap item (e.g. `session-8` for `drum-sequencing` unit 1):
@@ -599,20 +642,20 @@ Steps:
      - If another incomplete session exists after it, set that next session's `status: next` and update `nextSessionId` to it; if ALL sessions are now `done`, leave `nextSessionId` pointing to that completed last session so `compile-roadmap` passes validation.
    - Update `updatedAt: "{today_str}"` and update `currentPhase` cleanly.
    - Run `npm run compile-roadmap` (this generates `public/roadmap.json` and `src/generated/roadmap.json`).
-3. Run full CI verification:
+4. Run full CI verification:
    - `npm run check` (allowlist, curriculum/changes/roadmap compilers, `tsc --noEmit`, unit tests)
    - `npm run build`
    - `npm run test:smoke` (Playwright smoke + e2e on both `pixel-11-pro` and `narrow-360`)
    - IMPORTANT: When retiring Phase 0's `placeholder-loop` / `pulse-check` on Unit 1, check if any UNPROTECTED tests (`tests/unit/**` or `tests/e2e/**`) fail ONLY because they hardcoded `placeholder-loop` or `pulse-check`. If so, update those unprotected tests to resolve the first active lesson/concept dynamically from `curricula/` or `src/generated/course.json` (matching the pattern in `tests/smoke/phase0.spec.ts`), then re-run `npm run check`, `npm run build`, and `npm run test:smoke` until 100% green. NEVER edit `tests/smoke/**`, `playwright.config.ts`, or `.github/**`.
-4. If `DRY_RUN_PR` is False:
+5. If `DRY_RUN_PR` is False:
    - Create branch `{default_branch}` from current HEAD (if already on a non-main branch, keep it; if `{default_branch}` already exists, append `-2`).
-   - Stage all intended files (`scripts/workflows/author-unit.py` if present/modified, `curricula/`, `{changes_path}`, `roadmap/plan.yaml`, `public/roadmap.json`, and any updated unprotected `tests/unit/` or `tests/e2e/` files).
+   - Stage all intended files (`scripts/workflows/author-unit.py` if present/modified, any inline kaizen edits to skills/docs/compiler checks, `curricula/`, `{changes_path}`, `roadmap/plan.yaml`, `public/roadmap.json`, and any updated unprotected `tests/unit/` or `tests/e2e/` files).
    - Verify `git diff --cached --name-only` contains ZERO protected paths (`tests/smoke/`, `playwright.config.ts`, `.github/`).
    - Commit and push: `git push -u origin <branch>`.
-   - Open a PR to `main` via `gh pr create --base main --title "..." --body "..."` (keep PR body spoiler-free: mention unit title, lesson/pool count, blind QA pass, CI/Playwright pass, and roadmap/ledger bookkeeping, without spoiling individual answers).
+   - Open a PR to `main` via `gh pr create --base main --title "..." --body "..."` (keep PR body spoiler-free: mention unit title, lesson/pool count, blind QA pass, CI/Playwright pass, roadmap/ledger bookkeeping, and include `Closes #<N>` for any actionable `plan-update` issue fully addressed by this PR, without spoiling individual answers).
    - Record the new PR number under `prNumbers` on the completed roadmap item (and its covering session, if any) in `roadmap/plan.yaml`, run `npm run compile-roadmap`, re-run `npm run check`, commit `roadmap/plan.yaml` + `public/roadmap.json`, and push.
    - Enable auto-merge: run `gh pr merge <prNumber> --auto --squash --delete-branch` (if `--delete-branch` fails because repo auto-deletes branches, fall back to `gh pr merge <prNumber> --auto --squash`).
-5. Return `{{"branch": ..., "prNumber": ..., "prUrl": ..., "autoMergeEnabled": ..., "checksSummary": ...}}` via `finish`."""
+6. Return `{{"branch": ..., "prNumber": ..., "prUrl": ..., "autoMergeEnabled": ..., "checksSummary": ...}}` via `finish`."""
 
 ship_result = await agent(
     ship_prompt,

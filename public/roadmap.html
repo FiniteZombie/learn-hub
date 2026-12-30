@@ -1124,11 +1124,11 @@
                 ' until the owner answers the needs-you question.'
               : '';
           return (
-            'Apply pending plan-update GitHub issue(s) ' +
+            'Apply open plan-update GitHub issue(s) ' +
             issueRefs +
-            ' in one zero-app-code PR before starting the next roadmap session.' +
+            ' (standalone or folded into the next related PR).' +
             waitingNote +
-            ' Update roadmap/plan.yaml and all affected docs/blueprints/RFCs/session prompts together, run npm run compile-roadmap (commit roadmap/plan.yaml + public/roadmap.json), add changes/<slug>.yaml, run npm run check, open a PR to main closing ' +
+            ' Update roadmap/plan.yaml and all affected docs/blueprints/RFCs/session prompts/skills/workflow scripts together, run npm run compile-roadmap (commit roadmap/plan.yaml + public/roadmap.json), add changes/<slug>.yaml, run npm run check, open a PR to main closing ' +
             issueRefs +
             ', enable gh pr merge --auto --squash --delete-branch, and state any change to the owner next step.'
           );
@@ -1174,7 +1174,7 @@
             esc(count) +
             ' ' +
             noun +
-            ' pending — apply before next session</h2>' +
+            ' open — fold into next PR or apply standalone</h2>' +
             '    <button type="button" class="btn ' +
             (copied ? 'btn-copied' : 'btn-warn') +
             '" data-testid="copy-plan-updates-prompt" data-copy-plan-updates>' +

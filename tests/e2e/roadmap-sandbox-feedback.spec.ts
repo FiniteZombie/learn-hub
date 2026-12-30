@@ -307,7 +307,7 @@ test('roadmap.html displays plan-update warning banner above next-up when open i
   await expect(banner).toBeVisible();
   await expect(nextBanner).toBeVisible();
 
-  await expect(banner).toContainText('! 2 plan updates pending — apply before next session');
+  await expect(banner).toContainText('! 2 plan updates open — fold into next PR or apply standalone');
   const link42 = banner.locator('a[href="https://github.com/FiniteZombie/learn-hub/issues/42"]');
   const link43 = banner.locator('a[href="https://github.com/FiniteZombie/learn-hub/issues/43"]');
   await expect(link42).toBeVisible();
