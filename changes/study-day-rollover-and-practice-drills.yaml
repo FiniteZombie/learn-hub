@@ -1,0 +1,5 @@
+date: "2026-12-30"
+timestamp: "2026-12-30T05:10:52Z"
+summary: switch leitner scheduling to a 4:00 am local study-day rollover with a 6-hour consolidation floor, guard same-day lesson replays from inflating boxes, surface blocking prerequisites and next review times on home, and add unscheduled extra-practice drills (#/practice) that never alter leitner scheduling.
+feedbackIds: []
+placeholders: []

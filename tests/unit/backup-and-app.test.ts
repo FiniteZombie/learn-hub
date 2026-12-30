@@ -207,11 +207,26 @@ describe('shareOrDownloadProgressBackup', () => {
   });
 });
 
-describe('router #/review support', () => {
-  it('parses and formats #/review route cleanly', () => {
+describe('router #/review and #/practice support', () => {
+  it('parses and formats #/review and #/practice routes cleanly', () => {
     assert.deepEqual(parseHashRoute('#/review'), { name: 'review' });
     assert.deepEqual(parseHashRoute('#/review?source=home'), { name: 'review' });
     assert.equal(routeToHash({ name: 'review' }), '#/review');
+    assert.deepEqual(parseHashRoute('#/practice'), { name: 'practice' });
+    assert.deepEqual(
+      parseHashRoute('#/practice?concepts=quarter-note-pulse,backbeat-gravity'),
+      { name: 'practice', conceptIds: ['quarter-note-pulse', 'backbeat-gravity'] },
+    );
+    assert.deepEqual(
+      parseHashRoute('#/practice?concepts=BAD!,quarter-note-pulse,../evil'),
+      { name: 'practice', conceptIds: ['quarter-note-pulse'] },
+    );
+    assert.deepEqual(parseHashRoute('#/practice?concepts=BAD!'), { name: 'practice' });
+    assert.equal(routeToHash({ name: 'practice' }), '#/practice');
+    assert.equal(
+      routeToHash({ name: 'practice', conceptIds: ['quarter-note-pulse', 'backbeat-gravity'] }),
+      '#/practice?concepts=quarter-note-pulse,backbeat-gravity',
+    );
     assert.deepEqual(parseHashRoute('#/settings'), { name: 'settings' });
     assert.deepEqual(parseHashRoute('#/'), { name: 'home' });
   });

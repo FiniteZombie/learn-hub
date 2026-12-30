@@ -15,9 +15,16 @@ import {
   LEITNER_BOX_DAYS,
   MAX_HEARTS,
   MAX_REVIEW_SESSION_ITEMS,
+  PRACTICE_COMPLETION_HEART_GAIN,
+  PRACTICE_PASS_XP,
+  PRACTICE_SESSION_MAX_ITEMS,
+  PRACTICE_TARGET_ITEMS_PER_CONCEPT,
   REVIEW_PASS_XP,
 } from './config.ts';
-import { addDaysIso, getPreviousDateString, toLocalDateString } from './runner.ts';
+import { getPreviousDateString, toLocalDateString } from './runner.ts';
+import { scheduleStudyDayDueAt } from './schedule.ts';
+
+export type ReviewSessionMode = 'due' | 'practice';
 
 export interface ReviewSessionItem {
   conceptId: string;
@@ -38,6 +45,8 @@ export interface ReviewOutcome {
 }
 
 export interface ReviewSession {
+  mode: ReviewSessionMode;
+  targetConceptIds?: string[];
   items: ReviewSessionItem[];
   index: number;
   completed: boolean;
@@ -53,6 +62,14 @@ export interface CreateReviewSessionOptions {
   nowIso?: string;
   rng?: () => number;
   maxItems?: number;
+}
+
+export interface CreatePracticeSessionOptions {
+  conceptIds?: string[];
+  nowIso?: string;
+  rng?: () => number;
+  maxItems?: number;
+  itemsPerConcept?: number;
 }
 
 function clampRng(rng: () => number): number {
@@ -277,6 +294,171 @@ export function createReviewSession(
   }
 
   return {
+    mode: 'due',
+    items,
+    index: 0,
+    completed: items.length === 0,
+    outcomes: [],
+    passedCount: 0,
+    failedCount: 0,
+    skippedCount: 0,
+    xpEarned: 0,
+    heartsEarned: 0,
+  };
+}
+
+function shuffleWithRng<T>(input: readonly T[], rng: () => number): T[] {
+  const copy = [...input];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(clampRng(rng) * (i + 1));
+    const tmp = copy[i]!;
+    copy[i] = copy[j]!;
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+export function getPracticeConceptCandidates(
+  progress: ProgressState,
+  course: CompiledCourse,
+  options: { prioritizeConceptIds?: string[] } = {},
+): string[] {
+  const priorityOrder = new Map<string, number>();
+  for (const conceptId of options.prioritizeConceptIds ?? []) {
+    if (!priorityOrder.has(conceptId)) {
+      priorityOrder.set(conceptId, priorityOrder.size);
+    }
+  }
+
+  const candidates: Array<{
+    id: string;
+    priority: number;
+    box: number;
+    failCount: number;
+    dueAt: string;
+  }> = [];
+
+  for (const [conceptId, concept] of Object.entries(progress.concepts)) {
+    const pool = course.pools[conceptId];
+    if (!pool || pool.items.length === 0) {
+      continue;
+    }
+    candidates.push({
+      id: conceptId,
+      priority: priorityOrder.get(conceptId) ?? Number.POSITIVE_INFINITY,
+      box: concept.box,
+      failCount: concept.failCount,
+      dueAt: concept.dueAt,
+    });
+  }
+
+  candidates.sort((a, b) => {
+    if (a.priority !== b.priority) {
+      return a.priority - b.priority;
+    }
+    if (a.box !== b.box) {
+      return a.box - b.box;
+    }
+    if (a.failCount !== b.failCount) {
+      return b.failCount - a.failCount;
+    }
+    if (a.dueAt !== b.dueAt) {
+      return a.dueAt < b.dueAt ? -1 : 1;
+    }
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+
+  return candidates.map((entry) => entry.id);
+}
+
+export function hasPracticeableConcepts(
+  progress: ProgressState,
+  course: CompiledCourse,
+): boolean {
+  return getPracticeConceptCandidates(progress, course).length > 0;
+}
+
+export function createPracticeSession(
+  course: CompiledCourse,
+  progress: ProgressState,
+  options: CreatePracticeSessionOptions = {},
+): ReviewSession {
+  const rng = options.rng ?? Math.random;
+  const maxItems = Math.max(0, options.maxItems ?? PRACTICE_SESSION_MAX_ITEMS);
+  const itemsPerConcept = Math.max(
+    1,
+    options.itemsPerConcept ?? PRACTICE_TARGET_ITEMS_PER_CONCEPT,
+  );
+
+  const requestedIds: string[] = [];
+  const seenRequested = new Set<string>();
+  for (const conceptId of options.conceptIds ?? []) {
+    if (seenRequested.has(conceptId)) {
+      continue;
+    }
+    seenRequested.add(conceptId);
+    const pool = course.pools[conceptId];
+    if (pool && pool.items.length > 0) {
+      requestedIds.push(conceptId);
+    }
+  }
+
+  const targetConceptIds =
+    requestedIds.length > 0
+      ? requestedIds
+      : getPracticeConceptCandidates(progress, course);
+
+  const queues = targetConceptIds.map((conceptId) => {
+    const pool = course.pools[conceptId]!;
+    const unskipped = pool.items.filter(
+      (candidate) => progress.items[candidate.id]?.skippedContentHash !== candidate.contentHash,
+    );
+    const candidates = unskipped.length > 0 ? unskipped : pool.items;
+    return {
+      conceptId,
+      shuffled: shuffleWithRng(candidates, rng),
+      taken: 0,
+      cursor: 0,
+    };
+  });
+
+  const items: ReviewSessionItem[] = [];
+  const usedItemIds = new Set<string>();
+
+  // Interleave round-robin across target concepts without repeating an item inside one drill.
+  let madeProgress = true;
+  while (items.length < maxItems && madeProgress) {
+    madeProgress = false;
+    for (const queue of queues) {
+      if (items.length >= maxItems) {
+        break;
+      }
+      if (queue.taken >= itemsPerConcept) {
+        continue;
+      }
+      while (queue.cursor < queue.shuffled.length) {
+        const candidate = queue.shuffled[queue.cursor]!;
+        queue.cursor += 1;
+        if (usedItemIds.has(candidate.id)) {
+          continue;
+        }
+        usedItemIds.add(candidate.id);
+        queue.taken += 1;
+        madeProgress = true;
+        items.push({
+          conceptId: queue.conceptId,
+          item: applyReviewVariation(candidate, rng),
+          originalItemId: candidate.id,
+          contentHash: candidate.contentHash,
+        });
+        break;
+      }
+    }
+  }
+
+  return {
+    mode: 'practice',
+    ...(targetConceptIds.length > 0 ? { targetConceptIds } : {}),
     items,
     index: 0,
     completed: items.length === 0,
@@ -302,6 +484,7 @@ export function advanceReviewSession(
 
   const nowIso = now.toISOString();
   const today = toLocalDateString(now);
+  const isPractice = session.mode === 'practice';
 
   const prevItem = progress.items[current.originalItemId] ?? {
     attempts: 0,
@@ -319,18 +502,15 @@ export function advanceReviewSession(
   };
 
   const prevConcept = progress.concepts[current.conceptId];
-  const fromBox = prevConcept?.box ?? 1;
-  const toBox = result.passed ? Math.min(5, fromBox + 1) : Math.max(1, fromBox - 1);
-  const intervalDays = LEITNER_BOX_DAYS[toBox - 1] ?? 1;
-  const nextDueAt = addDaysIso(nowIso, intervalDays);
+  const nextIndex = session.index + 1;
+  const completed = nextIndex >= session.items.length;
+  const nextPassedCount = session.passedCount + (result.passed ? 1 : 0);
+  const nextFailedCount = session.failedCount + (result.passed ? 0 : 1);
 
-  const nextConcept: ConceptProgress = {
-    box: toBox,
-    dueAt: nextDueAt,
-    lastReviewedAt: nowIso,
-    passCount: (prevConcept?.passCount ?? 0) + (result.passed ? 1 : 0),
-    failCount: (prevConcept?.failCount ?? 0) + (result.passed ? 0 : 1),
-  };
+  let nextConcepts = progress.concepts;
+  let fromBox = prevConcept?.box ?? 1;
+  let toBox = fromBox;
+  let nextDueAt = prevConcept?.dueAt ?? '';
 
   let nextHearts = progress.hearts;
   let heartGain = 0;
@@ -341,25 +521,80 @@ export function advanceReviewSession(
   let nextStreakDays = progress.streakDays;
   let nextLastPracticeDate = progress.lastPracticeDate;
 
-  if (result.passed) {
-    nextHearts = Math.min(MAX_HEARTS, progress.hearts + HEART_EARNED_PER_PASSED_REVIEW);
-    heartGain = nextHearts - progress.hearts;
-    xpGain = REVIEW_PASS_XP;
-    nextXp = progress.xp + REVIEW_PASS_XP;
-    nextDailyXp =
-      progress.dailyXpDate === today ? progress.dailyXp + REVIEW_PASS_XP : REVIEW_PASS_XP;
-    nextDailyXpDate = today;
-
-    if (progress.lastPracticeDate === today) {
-      nextStreakDays = Math.max(1, progress.streakDays);
-    } else if (progress.lastPracticeDate === getPreviousDateString(today)) {
-      nextStreakDays = progress.streakDays + 1;
-    } else {
-      nextStreakDays = 1;
+  if (isPractice) {
+    // Unscheduled practice (Reschedule: off) never alters Leitner boxes, dueAt, or review counts.
+    if (prevConcept) {
+      nextConcepts = {
+        ...progress.concepts,
+        [current.conceptId]: {
+          ...prevConcept,
+          lastPracticedAt: nowIso,
+        },
+      };
     }
-    nextLastPracticeDate = today;
+
+    if (result.passed) {
+      xpGain = PRACTICE_PASS_XP;
+      nextXp = progress.xp + PRACTICE_PASS_XP;
+      nextDailyXp =
+        progress.dailyXpDate === today ? progress.dailyXp + PRACTICE_PASS_XP : PRACTICE_PASS_XP;
+      nextDailyXpDate = today;
+
+      if (progress.lastPracticeDate === today) {
+        nextStreakDays = Math.max(1, progress.streakDays);
+      } else if (progress.lastPracticeDate === getPreviousDateString(today)) {
+        nextStreakDays = progress.streakDays + 1;
+      } else {
+        nextStreakDays = 1;
+      }
+      nextLastPracticeDate = today;
+    }
+
+    if (completed && nextPassedCount > 0 && progress.hearts < MAX_HEARTS) {
+      nextHearts = Math.min(MAX_HEARTS, progress.hearts + PRACTICE_COMPLETION_HEART_GAIN);
+      heartGain = nextHearts - progress.hearts;
+    }
   } else {
-    nextHearts = Math.max(0, progress.hearts - 1);
+    fromBox = prevConcept?.box ?? 1;
+    toBox = result.passed ? Math.min(5, fromBox + 1) : Math.max(1, fromBox - 1);
+    const intervalDays = LEITNER_BOX_DAYS[toBox - 1] ?? 1;
+    nextDueAt = scheduleStudyDayDueAt(now, intervalDays);
+
+    const nextConcept: ConceptProgress = {
+      box: toBox,
+      dueAt: nextDueAt,
+      lastReviewedAt: nowIso,
+      ...(prevConcept?.lastPracticedAt !== undefined
+        ? { lastPracticedAt: prevConcept.lastPracticedAt }
+        : {}),
+      passCount: (prevConcept?.passCount ?? 0) + (result.passed ? 1 : 0),
+      failCount: (prevConcept?.failCount ?? 0) + (result.passed ? 0 : 1),
+    };
+    nextConcepts = {
+      ...progress.concepts,
+      [current.conceptId]: nextConcept,
+    };
+
+    if (result.passed) {
+      nextHearts = Math.min(MAX_HEARTS, progress.hearts + HEART_EARNED_PER_PASSED_REVIEW);
+      heartGain = nextHearts - progress.hearts;
+      xpGain = REVIEW_PASS_XP;
+      nextXp = progress.xp + REVIEW_PASS_XP;
+      nextDailyXp =
+        progress.dailyXpDate === today ? progress.dailyXp + REVIEW_PASS_XP : REVIEW_PASS_XP;
+      nextDailyXpDate = today;
+
+      if (progress.lastPracticeDate === today) {
+        nextStreakDays = Math.max(1, progress.streakDays);
+      } else if (progress.lastPracticeDate === getPreviousDateString(today)) {
+        nextStreakDays = progress.streakDays + 1;
+      } else {
+        nextStreakDays = 1;
+      }
+      nextLastPracticeDate = today;
+    } else {
+      nextHearts = Math.max(0, progress.hearts - 1);
+    }
   }
 
   const outcome: ReviewOutcome = {
@@ -373,26 +608,20 @@ export function advanceReviewSession(
     ...(result.diagnosticTag !== undefined ? { diagnosticTag: result.diagnosticTag } : {}),
   };
 
-  const nextIndex = session.index + 1;
-  const completed = nextIndex >= session.items.length;
-
   return {
     session: {
       ...session,
       index: nextIndex,
       completed,
       outcomes: [...session.outcomes, outcome],
-      passedCount: session.passedCount + (result.passed ? 1 : 0),
-      failedCount: session.failedCount + (result.passed ? 0 : 1),
+      passedCount: nextPassedCount,
+      failedCount: nextFailedCount,
       xpEarned: session.xpEarned + xpGain,
       heartsEarned: session.heartsEarned + heartGain,
     },
     progress: {
       ...progress,
-      concepts: {
-        ...progress.concepts,
-        [current.conceptId]: nextConcept,
-      },
+      concepts: nextConcepts,
       items: {
         ...progress.items,
         [current.originalItemId]: nextItem,

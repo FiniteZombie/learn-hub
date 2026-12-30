@@ -83,6 +83,12 @@ Progress learners from high support to independent recall, fading scaffolds as m
   - Calibrate desirable difficulty: open with a quick perceptual win to establish the anchor, then end with a clean transfer twist (changed tempo, stripped reference voice, or high-contrast distractor) so passing without failed items (straight to Leitner box 2) feels earned.
 - **Honest prerequisite graphs:** list in `uses:` only concepts the lesson actively relies on, keeping the graph acyclic so Leitner box-2 unlocks gate difficulty naturally without artificial grind.
 
+### spaced consolidation & same-day remediation
+
+- **4:00 AM study-day rollover + 6-hour consolidation floor:** temporal-rhythm and auditory sequence learning consolidates overnight across sleep (not on an exact 24-hour stopwatch). Schedule Leitner day intervals against a **4:00 AM local study-day rollover** so evening sessions stay due the next morning without drifting later each day, paired with a **6-hour minimum consolidation floor** so late-night sessions (e.g., 3:55 AM) cannot bypass sleep by exploiting the rollover boundary.
+- **Separate spaced verification from same-day remediation (Bjork vs. Bloom):** immediate retries, same-day lesson replays, and unscheduled practice drills (`Reschedule: off`) reflect working-memory retrieval strength, never durable storage strength—they must **never** promote Leitner boxes or extend `dueAt`. Route motivated learners into low-stakes corrective practice using varied pool items while requiring a spaced post-sleep retrieval to promote Box 1 → Box 2.
+- **Transparent mastery gates & 3-try calibration:** keep Box ≥ 2 prerequisite locks (failing a step requires exhausting all 3 tries, making Box 1 a real mastery signal). Always name every blocking concept and its next spaced-review window on locked screens, and maintain 4–6 distinct varied items per pool so a 3-item corrective drill and the next morning's spaced review never repeat the exact same prompt verbatim.
+
 ## pre-ship authoring check
 
 Before running `npm run compile-curriculum`, confirm every lesson and pool satisfies:

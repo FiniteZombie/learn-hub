@@ -22,6 +22,9 @@ import {
   MAX_HEARTS,
   UNLOCK_MIN_BOX,
 } from './config.ts';
+import { scheduleStudyDayDueAt, toLocalDateString, toStudyDateString } from './schedule.ts';
+
+export { toLocalDateString };
 
 export interface LessonSession {
   lesson: CompiledLesson;
@@ -41,18 +44,29 @@ export interface HomeLessonSelection {
   blockedByZeroHearts: boolean;
 }
 
+export interface MissingPrereqDetail {
+  conceptId: string;
+  title: string;
+  box: number;
+  requiredBox: number;
+  dueAt?: string;
+  isDueNow: boolean;
+  practicedToday: boolean;
+  teachingLessonId?: string;
+}
+
+export interface UpcomingReviewInfo {
+  conceptId: string;
+  title: string;
+  box: number;
+  dueAt: string;
+}
+
 export interface DailyGoalProgress {
   earnedXp: number;
   goalXp: number;
   reached: boolean;
   ratio: number;
-}
-
-export function toLocalDateString(date: Date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
 }
 
 export function getPreviousDateString(dateStr: string): string {
@@ -115,10 +129,17 @@ function mergeConceptProgress(a: ConceptProgress, b: ConceptProgress): ConceptPr
         ? a.lastReviewedAt
         : b.lastReviewedAt
       : (a.lastReviewedAt ?? b.lastReviewedAt);
+  const lastPracticedAt =
+    a.lastPracticedAt && b.lastPracticedAt
+      ? a.lastPracticedAt >= b.lastPracticedAt
+        ? a.lastPracticedAt
+        : b.lastPracticedAt
+      : (a.lastPracticedAt ?? b.lastPracticedAt);
   return {
     box: Math.max(a.box, b.box),
     dueAt: a.dueAt >= b.dueAt ? a.dueAt : b.dueAt,
     ...(lastReviewedAt !== undefined ? { lastReviewedAt } : {}),
+    ...(lastPracticedAt !== undefined ? { lastPracticedAt } : {}),
     passCount: a.passCount + b.passCount,
     failCount: a.failCount + b.failCount,
   };
@@ -338,17 +359,68 @@ export function completeLesson(
 
   for (const conceptId of lesson.teaches) {
     const prevConcept = nextConcepts[conceptId];
-    const targetBox = hadFailures
-      ? INITIAL_TEACH_FAIL_BOX
-      : Math.max(prevConcept?.box ?? 0, INITIAL_TEACH_CLEAN_BOX);
-    const intervalDays = LEITNER_BOX_DAYS[targetBox - 1] ?? 1;
-    nextConcepts[conceptId] = {
-      box: targetBox,
-      dueAt: addDaysIso(nowIso, intervalDays),
-      lastReviewedAt: nowIso,
-      passCount: (prevConcept?.passCount ?? 0) + (hadFailures ? 0 : 1),
-      failCount: (prevConcept?.failCount ?? 0) + (hadFailures ? 1 : 0),
-    };
+    if (hadFailures) {
+      const targetBox = INITIAL_TEACH_FAIL_BOX;
+      const intervalDays = LEITNER_BOX_DAYS[targetBox - 1] ?? 1;
+      nextConcepts[conceptId] = {
+        box: targetBox,
+        dueAt: scheduleStudyDayDueAt(now, intervalDays),
+        lastReviewedAt: nowIso,
+        ...(prevConcept?.lastPracticedAt !== undefined
+          ? { lastPracticedAt: prevConcept.lastPracticedAt }
+          : {}),
+        passCount: prevConcept?.passCount ?? 0,
+        failCount: (prevConcept?.failCount ?? 0) + 1,
+      };
+    } else if (!prevConcept) {
+      const targetBox = INITIAL_TEACH_CLEAN_BOX;
+      const intervalDays = LEITNER_BOX_DAYS[targetBox - 1] ?? 3;
+      nextConcepts[conceptId] = {
+        box: targetBox,
+        dueAt: scheduleStudyDayDueAt(now, intervalDays),
+        lastReviewedAt: nowIso,
+        passCount: 1,
+        failCount: 0,
+      };
+    } else if (prevConcept.box < INITIAL_TEACH_CLEAN_BOX) {
+      if (prevConcept.dueAt > nowIso) {
+        // Same-day clean replay before consolidation cannot bypass Leitner spacing to unlock box 2.
+        nextConcepts[conceptId] = {
+          ...prevConcept,
+          lastPracticedAt: nowIso,
+        };
+      } else {
+        const targetBox = INITIAL_TEACH_CLEAN_BOX;
+        const intervalDays = LEITNER_BOX_DAYS[targetBox - 1] ?? 3;
+        nextConcepts[conceptId] = {
+          box: targetBox,
+          dueAt: scheduleStudyDayDueAt(now, intervalDays),
+          lastReviewedAt: nowIso,
+          ...(prevConcept.lastPracticedAt !== undefined
+            ? { lastPracticedAt: prevConcept.lastPracticedAt }
+            : {}),
+          passCount: prevConcept.passCount + 1,
+          failCount: prevConcept.failCount,
+        };
+      }
+    } else if (prevConcept.dueAt > nowIso) {
+      nextConcepts[conceptId] = {
+        ...prevConcept,
+        lastPracticedAt: nowIso,
+      };
+    } else {
+      const intervalDays = LEITNER_BOX_DAYS[prevConcept.box - 1] ?? 3;
+      nextConcepts[conceptId] = {
+        box: prevConcept.box,
+        dueAt: scheduleStudyDayDueAt(now, intervalDays),
+        lastReviewedAt: nowIso,
+        ...(prevConcept.lastPracticedAt !== undefined
+          ? { lastPracticedAt: prevConcept.lastPracticedAt }
+          : {}),
+        passCount: prevConcept.passCount + 1,
+        failCount: prevConcept.failCount,
+      };
+    }
   }
 
   const dailyXp =
@@ -528,6 +600,121 @@ export function countDueReviews(
     }
   }
   return count;
+}
+
+export function getMissingPrereqDetails(
+  course: CompiledCourse,
+  progress: ProgressState,
+  lesson: CompiledLesson,
+  now: Date = new Date(),
+): MissingPrereqDetail[] {
+  const safeNow = Number.isFinite(now.getTime()) ? now : new Date();
+  const nowIso = safeNow.toISOString();
+  const todayStudy = toStudyDateString(safeNow);
+  const conceptTitles = new Map(course.concepts.map((c) => [c.id, c.title]));
+  const orderedLessons = getOrderedCourseLessons(course);
+  const teachingLessonByConcept = new Map<string, string>();
+  for (const candidate of orderedLessons) {
+    for (const taughtId of candidate.teaches) {
+      if (!teachingLessonByConcept.has(taughtId)) {
+        teachingLessonByConcept.set(taughtId, candidate.id);
+      }
+    }
+  }
+
+  const missing: MissingPrereqDetail[] = [];
+  const seen = new Set<string>();
+  for (const conceptId of lesson.uses) {
+    if (seen.has(conceptId)) {
+      continue;
+    }
+    seen.add(conceptId);
+    const entry = progress.concepts[conceptId];
+    const box = entry?.box ?? 0;
+    if (box >= UNLOCK_MIN_BOX) {
+      continue;
+    }
+    const practicedAtDate = entry?.lastPracticedAt ? new Date(entry.lastPracticedAt) : null;
+    const practicedToday = Boolean(
+      practicedAtDate &&
+        Number.isFinite(practicedAtDate.getTime()) &&
+        toStudyDateString(practicedAtDate) === todayStudy,
+    );
+    const teachingLessonId = teachingLessonByConcept.get(conceptId);
+    missing.push({
+      conceptId,
+      title: conceptTitles.get(conceptId) ?? conceptId,
+      box,
+      requiredBox: UNLOCK_MIN_BOX,
+      ...(entry?.dueAt !== undefined ? { dueAt: entry.dueAt } : {}),
+      isDueNow: Boolean(entry && entry.dueAt <= nowIso),
+      practicedToday,
+      ...(teachingLessonId !== undefined ? { teachingLessonId } : {}),
+    });
+  }
+
+  missing.sort((a, b) => {
+    if (a.isDueNow !== b.isDueNow) {
+      return a.isDueNow ? -1 : 1;
+    }
+    if (a.dueAt !== undefined && b.dueAt !== undefined && a.dueAt !== b.dueAt) {
+      return a.dueAt < b.dueAt ? -1 : 1;
+    }
+    if (a.dueAt !== undefined && b.dueAt === undefined) {
+      return -1;
+    }
+    if (a.dueAt === undefined && b.dueAt !== undefined) {
+      return 1;
+    }
+    return a.conceptId < b.conceptId ? -1 : a.conceptId > b.conceptId ? 1 : 0;
+  });
+
+  return missing;
+}
+
+export function getNextUpcomingReview(
+  progress: ProgressState,
+  course?: CompiledCourse,
+  nowIso: string = new Date().toISOString(),
+): UpcomingReviewInfo | undefined {
+  const conceptTitles = course ? new Map(course.concepts.map((c) => [c.id, c.title])) : undefined;
+  let best: UpcomingReviewInfo | undefined;
+
+  for (const [conceptId, concept] of Object.entries(progress.concepts)) {
+    if (course && course.pools[conceptId] === undefined) {
+      continue;
+    }
+    if (concept.dueAt <= nowIso) {
+      continue;
+    }
+    const candidate: UpcomingReviewInfo = {
+      conceptId,
+      title: conceptTitles?.get(conceptId) ?? conceptId,
+      box: concept.box,
+      dueAt: concept.dueAt,
+    };
+    if (!best) {
+      best = candidate;
+      continue;
+    }
+    if (candidate.dueAt !== best.dueAt) {
+      if (candidate.dueAt < best.dueAt) {
+        best = candidate;
+      }
+      continue;
+    }
+    if (candidate.box !== best.box) {
+      if (candidate.box < best.box) {
+        best = candidate;
+      }
+      continue;
+    }
+    if (candidate.conceptId < best.conceptId) {
+      best = candidate;
+    }
+  }
+
+  return best;
 }
 
 export function getDailyGoalProgress(

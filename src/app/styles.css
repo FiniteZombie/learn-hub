@@ -611,12 +611,14 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
 .change-meta .badge {
   max-width: 100%;
+  font-size: 0.75rem;
+  padding: 3px 8px;
 }
 
 .change-items {
@@ -689,7 +691,75 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.reviews-card-header .card-title {
+  white-space: nowrap;
+}
+
+.reviews-card-header .badge {
+  font-size: 0.75rem;
+  padding: 3px 8px;
+}
+
+.prereq-list {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prereq-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface);
+  font-size: 0.85rem;
+  min-width: 0;
+}
+
+.prereq-row-top,
+.prereq-row-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  min-width: 0;
+}
+
+.prereq-name {
+  color: var(--text);
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.prereq-meta {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.prereq-meta-good {
+  color: var(--good);
+}
+
+.prereq-meta-warn {
+  color: var(--warn);
+}
+
+.prereq-row-top .badge {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  flex: 0 0 auto;
 }
 
 .goal-pill-row {

@@ -18,7 +18,13 @@ import {
   MAX_HEARTS,
   MAX_REVIEW_SESSION_ITEMS,
   MAX_STEP_ATTEMPTS,
+  MIN_SPACED_CONSOLIDATION_HOURS,
+  PRACTICE_COMPLETION_HEART_GAIN,
+  PRACTICE_PASS_XP,
+  PRACTICE_SESSION_MAX_ITEMS,
+  PRACTICE_TARGET_ITEMS_PER_CONCEPT,
   REVIEW_PASS_XP,
+  STUDY_DAY_ROLLOVER_HOUR,
   UNLOCK_MIN_BOX,
   advanceLessonSession,
   advanceReviewSession,
@@ -39,6 +45,7 @@ import {
   migrateProgressWithLedger,
   refillDailyHearts,
   refundWrongAnswerHeart,
+  scheduleStudyDayDueAt,
   selectHomeLesson,
   shouldNudgeExport,
   skipCurrentLessonStep,
@@ -225,6 +232,12 @@ describe('gamification & Leitner config', () => {
     assert.equal(DEFAULT_DAILY_GOAL_XP, 30);
     assert.deepEqual(DAILY_GOAL_OPTIONS, [15, 30, 50]);
     assert.equal(EXPORT_NUDGE_DAYS, 7);
+    assert.equal(STUDY_DAY_ROLLOVER_HOUR, 4);
+    assert.equal(MIN_SPACED_CONSOLIDATION_HOURS, 6);
+    assert.equal(PRACTICE_PASS_XP, 2);
+    assert.equal(PRACTICE_SESSION_MAX_ITEMS, 5);
+    assert.equal(PRACTICE_TARGET_ITEMS_PER_CONCEPT, 3);
+    assert.equal(PRACTICE_COMPLETION_HEART_GAIN, 1);
   });
 });
 
@@ -705,7 +718,7 @@ describe('Leitner reviews, unlocks, hearts, and re-locking', () => {
       assert.equal(progress.concepts['concept-a']?.box, expectedBox);
       assert.equal(
         progress.concepts['concept-a']?.dueAt,
-        new Date(currentTime.getTime() + expectedDays[i]! * 86_400_000).toISOString(),
+        scheduleStudyDayDueAt(currentTime, expectedDays[i]!),
       );
       assert.equal(step.session.xpEarned, REVIEW_PASS_XP);
       currentTime = new Date(currentTime.getTime() + 86_400_000);

@@ -125,23 +125,28 @@ Feedback items do not live on `main`. They go to a separate unprotected `feedbac
 
 ## 5. Learning engine
 
-- **Session order:** the home screen shows "reviews due (n)" first, as a short separate session, then the next available lesson. Lessons play as authored; reviews never get mixed into them.
+- **Session order:** the home screen shows `"reviews due (n)"` first as a short separate session when due. When 0 reviews are due and learned concepts exist, the card surfaces the next spaced-review window plus an unscheduled extra-practice drill (`#/practice`, prioritizing blocking Box 1 prerequisites or weakest learned concepts). The next lesson appears below; lessons play as authored and reviews never mix into them.
 - **Grading:**
   - Deterministic grading only: each item lists what's judged (`judge: [hits]`, `[hits, velocity]`, plus tolerance-checked `swing` / `bpm` on dedicated feel-matching steps when relevant). Avoid open-ended rule/constraint DSLs that reject valid musical fills or make 3-try answer reveals ambiguous.
   - Variation and fill intuition is taught through deterministic ear-driven partial/blank 2-bar completions paired with diagnostic listening comparisons (`audio_ab_compare` / `multiple_choice`).
   - Wrong answers are marked by shape: missing = dashed outline, extra = ×.
   - After 3 tries the answer is revealed and the item counts as failed.
-- **Reviews:** scheduled per concept with Leitner boxes at 1/3/7/16/35 days. Pass moves a concept up a box, fail moves it down.
+- **Reviews (study-day rollover + consolidation floor):** scheduled per concept with Leitner boxes at `1/3/7/16/35` **study days**, rolling over at **4:00 AM local time** with a **6-hour minimum consolidation floor** so overnight sleep unlocks reviews without evening drift or late-night rollover exploits. Pass moves a concept up a box, fail moves it down.
   - Review items come from the concept's pool (4–6 authored items). Each item declares variation ranges (tempo, kit, swing) that the engine randomizes, so reviews aren't memorized by shape.
   - Code-based pattern generators wait until pools prove too thin.
+- **Unscheduled practice drills (`#/practice`, `Reschedule: off`):** same-day extra practice gives motivated learners constructive, low-stakes remediation without faking spaced retrieval.
+  - Draws up to 3 distinct varied items for a blocking concept (up to 5 interleaved across learned concepts), with zero heart penalty and modest XP (`PRACTICE_PASS_XP`).
+  - **Never** modifies Leitner `box`, `dueAt`, `lastReviewedAt`, `passCount`, or `failCount` (records `lastPracticedAt` only).
+  - Completing a drill with at least 1 pass restores `+1 ♥` when below `MAX_HEARTS`, preventing a dead-end at 0 hearts and 0 due reviews.
 - **Unlocks follow the concept graph.**
   - A lesson opens when every concept in its `uses:` is in box 2 or higher.
-  - Finishing a teaching lesson with no failed items puts its concepts straight into box 2; failures start them in box 1.
-  - A failed review can re-lock lessons.
+  - Finishing a teaching lesson cleanly for the first time puts its concepts straight into box 2; 1+ failed steps (after 3 tries) start them in box 1.
+  - Same-day lesson replay while `box < 2` and `dueAt > now` records `lastPracticedAt` without promoting to box 2 (likewise, clean replay of a box ≥ 2 concept before `dueAt` leaves `box` and `dueAt` intact). Spaced retrieval after `dueAt` promotes normally.
+  - A failed review can re-lock lessons. Locked lessons transparently list each blocking concept, its current box, and when its spaced review opens.
 - **Gamification:** XP, streak and daily goal, plus hearts.
-  - A heart is lost only when an item ends failed. At 0 hearts, new lessons are blocked, but reviews stay open and each passed review earns a heart back.
+  - A heart is lost only when a graded lesson or due-review item ends failed (never during unscheduled practice). At 0 hearts, new lessons are blocked, while due reviews and unscheduled practice stay open to earn hearts back.
   - Hearts refill daily. An item flagged "answer seems wrong" refunds its heart and is skipped until its content hash changes.
-  - All numbers live in one config file.
+  - All numbers live in one config file (`src/engine/config.ts`).
 - **Visual style** is a marked neutral placeholder until the owner chooses one.
 - **Colors:** never use red vs green as the only difference between states (the owner is red/green colorblind). Use blue/cyan = good, red = bad, yellow = warning, and show state by shape, size or brightness as well.
 
