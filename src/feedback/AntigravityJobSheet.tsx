@@ -244,7 +244,7 @@ export function AntigravityJobSheet({
         flexDirection: 'column',
         width: '100%',
         maxWidth: '100%',
-        height: '100dvh',
+        height: 'var(--app-height, 100dvh)',
         boxSizing: 'border-box',
         overflowX: 'hidden',
         background: COLORS.bg,
