@@ -1,0 +1,73 @@
+{
+  "id": "fb-myai9qnc-d9ozyh",
+  "createdAt": "2026-12-30T19:05:58.825Z",
+  "kind": "bug",
+  "source": "flag_button",
+  "tags": [
+    "too_hard"
+  ],
+  "note": "The double time/half time tempo lessons are cool, and i want to understand this better, but they're really tough since e.g. 120 half time can sound like 60 normal (or 120 normal vs 60 double time). Since I'm still learning, you should take this critique with a grain of salt, it may just be that i need more practice. But it could help if i got some more concrete or hands on explanations/practice/examples of why I'd pick different tempo strategies. It's seeming like it's mostly about whether i want my hats on 8th or 16th notes, and how much space i want to play inside and around that, but my understanding is feeling a little muddy.",
+  "attachments": [],
+  "diagnostics": {
+    "appVersion": "0.1.36",
+    "route": "#/practice?concepts=tempo-feel-framing",
+    "courseId": "drum-sequencing",
+    "stepId": "tempo-feel-framing-p2-mc",
+    "itemContentHash": "10a133ad2355bf7eb7c6e66574d372dbbef637ab518b4d69d8e897a19984f177",
+    "itemAttempts": {
+      "placeholder-step-intro": 0,
+      "placeholder-step-ab": 1,
+      "placeholder-step-mc": 1,
+      "u1-pulse-and-grid-s1-ab": 1,
+      "u1-pulse-and-grid-s2-callout": 0,
+      "u1-pulse-and-grid-s3-mc": 1,
+      "u1-pulse-and-grid-s4-seq": 1,
+      "u1-pulse-and-grid-s5-seq": 1,
+      "u1-pulse-and-grid-s6-mc": 1,
+      "u1-backbeat-gravity-s1-ab": 1,
+      "u1-backbeat-gravity-s2-callout": 0,
+      "u1-backbeat-gravity-s3-mc": 1,
+      "u1-backbeat-gravity-s4-seq": 1,
+      "u1-backbeat-gravity-s5-seq": 1,
+      "u1-backbeat-gravity-s6-ab": 1,
+      "u1-backbeat-gravity-s7-seq": 1,
+      "u1-hat-subdivisions-s1-ab": 1,
+      "u1-hat-subdivisions-s2-callout": 0,
+      "u1-hat-subdivisions-s3-seq": 1,
+      "u1-hat-subdivisions-s4-seq": 1,
+      "u1-hat-subdivisions-s5-mc": 1,
+      "u1-hat-subdivisions-s6-seq": 1,
+      "u1-hat-subdivisions-s7-seq": 1,
+      "u1-open-hat-choke-s1-ab": 1,
+      "u1-open-hat-choke-s2-callout": 0,
+      "u1-open-hat-choke-s3-mc": 1,
+      "u1-open-hat-choke-s4-seq": 1,
+      "u1-open-hat-choke-s5-seq": 1,
+      "u1-open-hat-choke-s6-ab": 1,
+      "u1-tempo-feel-framing-s1-ab": 1,
+      "u1-tempo-feel-framing-s2-callout": 0,
+      "u1-tempo-feel-framing-s3-ab": 2,
+      "u1-tempo-feel-framing-s4-mc": 3,
+      "u1-tempo-feel-framing-s5-mc": 1,
+      "u1-tempo-feel-framing-s6-feel": 1,
+      "u1-tempo-feel-framing-s7-feel": 1,
+      "backbeat-gravity-p3-seq": 1,
+      "backbeat-gravity-p5-seq": 1,
+      "backbeat-gravity-p2-mc": 2,
+      "tempo-feel-framing-p3-mc": 1
+    },
+    "viewport": {
+      "width": 411,
+      "height": 816
+    },
+    "dpr": 2.625,
+    "safeAreaInsets": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    },
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "standalone": true
+  }
+}
