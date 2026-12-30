@@ -173,18 +173,20 @@ Every lesson below follows the playbook's **sound-before-symbol** arc (contrasti
   6. `audio_ab_compare` (`focusTag: hits`): beat-4 `&` `open_hat` turnaround lift vs. closed-only beat 4.
 - **diagnostic distractors:** `open_hat_unchoked_bleed`, `places_open_hat_on_downbeat`, `shift_off_by_one_16th`.
 
-#### 1.5 `u1-tempo-feel-framing` (`5 min`, 7 steps)
+#### 1.5 `u1-tempo-feel-framing` (`6 min`, 9 steps)
 - `teaches: [tempo-feel-framing]`, `uses: [backbeat-gravity, eighth-sixteenth-subdivisions]`
-- **theory anchor (Stage 1 ear-transcription foundation — outside `step_sequencer_16`):** separates raw BPM band from backbeat framing. `150 bpm` half-time (snare only on beat 3) shares the `75 bpm` head-nod pulse while keeping 16th-note subdivisions twice as fast; `98 bpm` double-time (snare on every `&`) creates a `196 bpm` punk/skank feel.
+- **theory anchor (Stage 1 ear-transcription foundation + hands-on grid-strategy contrast):** separates raw BPM band from backbeat framing and teaches *why* producers pick each framing on a 16-step grid: **half-time** (`~140–170 bpm`, snare on beat 3) keeps a slow `~75 bpm` nod (1 backbeat/bar) while doubling grid resolution for rapid 16th hat rolls & tight pickups; **standard** (`~80–130 bpm`, snare on `2 & 4`) balances 2 backbeats/bar with 16th detail; **double-time** (`~90–110 bpm`, snare on every `&`) packs 4 backbeats/bar (`~200 bpm` rush) with coarser spacing. Every half-time listening check pairs beat-3 snare framing with rapid 16th hat bursts (and `patternPreview` on MCs) so no blind question marks an acoustically octave-equivalent framing wrong.
 - **block sequence:**
   1. `audio_ab_compare` (`focusTag: tempo`): 88 bpm vs. 118 bpm identical groove (34% separation, well above 6–9% beginner JND).
-  2. `markdown_callout` (with `audioPreview`): introduces Stage 1 feel locking (tempo band + backbeat framing) and explains why half-time (`snare` on beat 3) and double-time (`snare` on `&`) fool beginners.
-  3. `audio_ab_compare` (`focusTag: hits`): 75 bpm standard backbeat (`2 & 4`) vs. 150 bpm half-time (`snare` on beat 3 only) — hearing the identical snare spacing against doubled hi-hat grid speed.
-  4. `multiple_choice` (with `audio`): classify a 156 bpm half-time clip (`156 bpm half-time` vs. distractors `half_time_double_time_confusion`, `tempo_too_slow`, `confuses_eighths_with_sixteenths`).
-  5. `multiple_choice` (with `audio` + `patternPreview`): identify a 100 bpm double-time skank pattern (`snare` on every `&` = 200 bpm feel) (`half_time_double_time_confusion`, `backbeat_on_1_and_3`, `tempo_too_fast`).
-  6. `feel_matcher` (`RFC-002`, `judge: [bpm]`, `allowOctaveFlip: true`, target `140 bpm` half-time, initial `90 bpm`, tolerance `±11 bpm`) *(Phase 2a fallback if RFC-002 not yet shipped: `audio_ab_compare` `focusTag: tempo` at `100` vs. `120 bpm` — keeps consecutive `multiple_choice` steps `<= 2`)*.
-  7. `feel_matcher` (`RFC-002`, `judge: [bpm]`, `allowOctaveFlip: false`, target `115 bpm`, initial `85 bpm`, tolerance `±9 bpm`) *(Phase 2a fallback: `multiple_choice` BPM-band estimation with `>= 25 bpm` spacing)*.
-- **diagnostic distractors:** `half_time_double_time_confusion`, `tempo_half_time_octave`, `tempo_double_time_octave`, `tempo_too_slow`, `tempo_too_fast`.
+  2. `markdown_callout` (with 150 bpm half-time `audioPreview` featuring rapid 16th hat burst `"x.x.|x.xx|x.x.|xxxx"`): explains the 16-step grid-resolution trade-off across half-time, standard, and double-time framing.
+  3. `audio_ab_compare` (`focusTag: hits`): 150 bpm half-time (`bars: 2`, snare on beat 3, rapid 16th hat burst `"x.x.|x.xx|x.x.|xxxx"`) vs. 75 bpm standard backbeat (`bars: 1`, snare on `2 & 4`, straight 8th hats `"x.x.|x.x.|x.x.|x.x."`).
+  4. `step_sequencer_16` (`judge: [hits]`, `allowPlayTarget: true`, 3 tracks `kick`/`hat` locked, `snare` blank, 148 bpm): hands-on half-time build placing the single beat-3 snare against rapid 16th hats.
+  5. `multiple_choice` (`shuffleOptions: true`, `audio` + `patternPreview` at 156 bpm half-time with rapid 16th hat burst): diagnose *why* to frame this slow-nod groove as 156 bpm half-time (`half_time_double_time_confusion`, `misunderstands_grid_resolution`, `confuses_eighths_with_sixteenths`).
+  6. `step_sequencer_16` (`judge: [hits]`, `allowPlayTarget: true`, 3 tracks `kick`/`hat` locked, `snare` blank, 98 bpm): hands-on double-time skank build placing snare on every `&` offbeat.
+  7. `multiple_choice` (`shuffleOptions: true`, `audio` + `patternPreview` at 100 bpm double-time skank): diagnose the trade-off of 100 bpm double-time framing (`confuses_half_time_with_double_time`, `backbeat_on_1_and_3`, `half_time_double_time_confusion`).
+  8. `feel_matcher` (`RFC-002`, `judge: [bpm]`, `allowOctaveFlip: true`, target `140 bpm` half-time with rapid 16th hat burst, initial `90 bpm`, tolerance `±11 bpm`).
+  9. `feel_matcher` (`RFC-002`, `judge: [bpm]`, `allowOctaveFlip: false`, target `115 bpm`, initial `85 bpm`, tolerance `±9 bpm`).
+- **diagnostic distractors:** `half_time_double_time_confusion`, `confuses_half_time_with_double_time`, `misunderstands_grid_resolution`, `confuses_eighths_with_sixteenths`, `backbeat_on_1_and_3`, `tempo_half_time_octave`, `tempo_double_time_octave`.
 
 #### 1.6 `u1-straight-grid-transcription` (`6 min`, 7 steps)
 - `teaches: [three-pass-transcription]`, `uses: [open-hat-choke, tempo-feel-framing]`
@@ -463,7 +465,7 @@ Every concept owns one pool file `curricula/drum-sequencing/pools/<conceptId>.ya
 | U1 | `backbeat-gravity` | 5 | 1 AB, 1 MC, 3 seq (`hits`) | `bpm: [88, 124]`, `swing: [0, 0]` |
 | U1 | `eighth-sixteenth-subdivisions` | 5 | 1 AB, 1 MC, 3 seq (`hits`) | `bpm: [86, 118]`, `swing: [0, 0]` |
 | U1 | `open-hat-choke` | 5 | 1 AB, 1 MC, 3 seq (`hits`) | `bpm: [104, 130]`, `swing: [0, 0]` |
-| U1 | `tempo-feel-framing` | 5 | 1 AB, 2 MC, 2 feel (`bpm`) | fixed per item (no BPM jitter on band checks) |
+| U1 | `tempo-feel-framing` | 6 | 1 AB, 2 MC, 2 feel (`bpm`), 1 seq (`hits`) | fixed on AB/MC/feel; `bpm: [144, 162]`, `swing: [0, 0]` on `seq` |
 | U1 | `three-pass-transcription` | 5 | 1 MC, 4 seq (`hits`, 3–4 tracks) | `bpm: [90, 122]`, `swing: [0, 0]` |
 | U2 | `kick-anticipation` | 5 | 1 AB, 1 MC, 3 seq (`hits`) | `bpm: [86, 114]`, `swing: [0, 0.2]` (straight items `[0, 0]`) |
 | U2 | `velocity-hierarchy` | 5 | 1 AB, 1 MC, 3 seq (`hits, velocity`) | `bpm: [88, 116]`, `swing: [0, 0]` |

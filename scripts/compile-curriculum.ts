@@ -55,6 +55,9 @@ const VERBAL_GRID_COORD_REGEX =
 const GRID_4X4_REGEX = /\b4\s*[x×]\s*4\b/i;
 const COMPARATIVE_MC_PROMPT_REGEX =
   /\b(?:compared\s+(?:to|with)\b|versus\b|vs(?:\.|\b)|bar\s*2\b|(?:busier|faster|slower|louder|quieter|tighter|looser|heavier|lighter|brighter|darker|wider|smoother|stiffer|more\s+\w+|less\s+\w+)\s+than\b)/i;
+const HALF_TIME_LABEL_REGEX = /\bhalf[-\s]?time\b/i;
+const STANDARD_LABEL_REGEX = /\bstandard\b/i;
+const BPM_IN_LABEL_REGEX = /\b(\d{2,3})\s*bpm\b/i;
 const LOW_MID_VOICES = new Set<DrumTrackName>(['kick', 'tom', 'rim', 'snare', 'clap']);
 const MAX_MOBILE_PROMPT_WORDS = 18;
 
@@ -281,6 +284,44 @@ function checkAudioSpec(
   }
 }
 
+function checkHalfTimeOctaveAmbiguity(
+  props: MultipleChoiceProps,
+  context: string,
+  warnings: string[],
+): void {
+  if (!props.audio || props.patternPreview !== undefined) return;
+  const hasOddHit =
+    drumPatternHasOddHit(props.audio.tracks) ||
+    (props.audio.bar2Tracks !== undefined && drumPatternHasOddHit(props.audio.bar2Tracks));
+  if (hasOddHit) return;
+
+  const halfTimeBpms: number[] = [];
+  const standardBpms: number[] = [];
+  for (const option of props.options) {
+    const bpmMatch = BPM_IN_LABEL_REGEX.exec(option.label);
+    if (!bpmMatch) continue;
+    const bpm = Number(bpmMatch[1]);
+    if (HALF_TIME_LABEL_REGEX.test(option.label)) {
+      halfTimeBpms.push(bpm);
+    } else if (STANDARD_LABEL_REGEX.test(option.label)) {
+      standardBpms.push(bpm);
+    }
+  }
+
+  for (const halfBpm of halfTimeBpms) {
+    for (const stdBpm of standardBpms) {
+      if (stdBpm <= 0) continue;
+      const ratio = halfBpm / stdBpm;
+      if (ratio >= 1.85 && ratio <= 2.15) {
+        warnings.push(
+          `${context}: blind multiple_choice pits ${halfBpm} bpm half-time against ${stdBpm} bpm standard with no patternPreview and no odd-step (e/a) 16th hits; add 16th-note subdivisions or patternPreview to disambiguate octave equivalence.`,
+        );
+        return;
+      }
+    }
+  }
+}
+
 function checkMultipleChoiceSanity(
   props: MultipleChoiceProps,
   tags: string[] | undefined,
@@ -345,6 +386,7 @@ function checkMultipleChoiceSanity(
         `${context}: comparative multiple_choice prompt uses a single-bar audio clip (no bar2Tracks); use a 2-bar contrast clip (bars: 2, bar2Tracks, resolveDownbeat: false) or audio_ab_compare.`,
       );
     }
+    checkHalfTimeOctaveAmbiguity(props, context, warnings);
   }
 
   if (props.patternPreview) {

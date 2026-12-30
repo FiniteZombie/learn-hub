@@ -1,7 +1,7 @@
 id: u1-tempo-feel-framing
 title: tempo & backbeat framing
-summary: lock bpm bands by ear and spot half-time or double-time backbeat framing before opening the grid.
-estimatedMinutes: 5
+summary: lock bpm bands by ear, weigh 16-step grid resolution across half-time, standard, and double-time framing, and build both feels hands-on.
+estimatedMinutes: 6
 teaches:
   - tempo-feel-framing
 uses:
@@ -43,16 +43,15 @@ steps:
   - id: u1-tempo-feel-framing-s2-callout
     blockType: markdown_callout
     props:
-      title: tempo vs. backbeat framing
+      title: choosing a tempo framing
       emphasis: neutral
       ctaLabel: continue
       body: |-
-        stage 1 locks **tempo band** and **backbeat framing** by ear before opening the grid.
+        pick bpm framing for the **16-step grid space** you need:
 
-        - **half-time:** snare on beat 3 (`150 bpm` nods like `75 bpm`, with twice-as-fast 16ths).
-        - **double-time:** snare on every `&` (`100 bpm` drives like `200 bpm` punk/skank).
-
-        stage 1 matches tempo and octave framing by ear with coarse steppers rather than latency-sensitive live tapping.
+        - **half-time** (`~140–170 bpm`, snare on `3`): slow `~75 bpm` nod, 1 backbeat/bar, **2x finer grid** for 16th hat rolls & tight pickups.
+        - **standard** (`~80–130 bpm`, snare on `2 & 4`): balanced 2 backbeats/bar with 16th detail.
+        - **double-time** (`~90–110 bpm`, snare on every `&`): 4 backbeats/bar (`~200 bpm` rush), coarser spacing.
       audioPreview:
         bpm: 150
         swing: 0
@@ -61,15 +60,15 @@ steps:
         tracks:
           kick: "X...|....|....|..x."
           snare: "....|....|X...|...."
-          hat: "x.x.|x.x.|x.x.|x.x."
+          hat: "x.x.|x.xx|x.x.|xxxx"
 
   - id: u1-tempo-feel-framing-s3-ab
     blockType: audio_ab_compare
     hints:
-      - ignore the snare nod for a moment and focus on how fast the closed hats tick.
-      - half-time places the snare on beat 3 at double the bpm, so its hi-hat grid runs twice as fast.
+      - ignore the slow snare nod and listen for quick 16th-note hi-hat flurries.
+      - half-time doubles the bpm, freeing 16th slots between the 8th-note hat ticks.
     props:
-      prompt: both clips share the same snare nod. which clip uses half-time framing?
+      prompt: both clips share the same snare nod. which clip uses half-time with rapid hat rolls?
       focusTag: hits
       clipA:
         label: clip a
@@ -81,7 +80,7 @@ steps:
           tracks:
             kick: "X...|....|....|..x."
             snare: "....|....|X...|...."
-            hat: "x.x.|x.x.|x.x.|x.x."
+            hat: "x.x.|x.xx|x.x.|xxxx"
       clipB:
         label: clip b
         audio:
@@ -94,15 +93,39 @@ steps:
             snare: "....|X...|....|X..."
             hat: "x.x.|x.x.|x.x.|x.x."
       correctChoice: A
-      explanation: clip a is 150 bpm half-time with the snare on beat 3. it shares clip b's 75 bpm snare spacing while doubling the hi-hat grid speed.
+      explanation: clip a is 150 bpm half-time with the snare on beat 3. it matches clip b's 75 bpm snare nod while fitting rapid 16th hat rolls impossible at 75 bpm on a 16-step grid.
 
-  - id: u1-tempo-feel-framing-s4-mc
+  - id: u1-tempo-feel-framing-s4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - compare play target and play mine to hear where the single backbeat falls.
+      - half-time halves the snare pulse to one hit halfway through the bar.
+      - place the snare on the downbeat of beat 3.
+    props:
+      prompt: place the single half-time snare to lock this 148 bpm groove.
+      bpm: 148
+      swing: 0
+      kit: "808"
+      lockedTracks:
+        - kick
+        - hat
+      initialFocusTrack: snare
+      allowPlayTarget: true
+      targetTracks:
+        kick: "X...|....|....|..x."
+        snare: "....|....|X...|...."
+        hat: "x.x.|x.xx|x.x.|xxxx"
+      explanation: one snare on beat 3 creates a 74 bpm head-nod inside a 148 bpm grid, leaving rapid 16th slots open for the hi-hat burst.
+
+  - id: u1-tempo-feel-framing-s5-mc
     blockType: multiple_choice
     hints:
-      - compare the slow snare pulse against the quick hi-hat ticks underneath.
-      - a slow snare nod paired with brisk 8th-note hats points to half-time framing on beat 3.
+      - check the dense hi-hat burst at the end of the 16-step preview.
+      - a 78 bpm standard grid runs half as fast, so those rapid ticks cannot fit.
     props:
-      prompt: listen to this groove. how should you frame it on a 16-step grid?
+      prompt: why frame this slow-nod groove as 156 bpm half-time on a 16-step grid?
       shuffleOptions: true
       audio:
         bpm: 156
@@ -112,29 +135,56 @@ steps:
         tracks:
           kick: "X...|....|....|..x."
           snare: "....|....|X...|...."
-          hat: "x.x.|x.x.|x.x.|x.x."
+          hat: "x.x.|x.xx|x.x.|xxxx"
+      patternPreview:
+        kick: "X...|....|....|..x."
+        snare: "....|....|X...|...."
+        hat: "x.x.|x.xx|x.x.|xxxx"
       options:
-        - id: half-time-156
-          label: 156 bpm half-time (snare on beat 3)
-        - id: standard-78
-          label: 78 bpm standard backbeat (snare on 2 & 4)
+        - id: room-for-hat-rolls
+          label: room for rapid 16th hat rolls
+        - id: packs-four-backbeats
+          label: packs four backbeats per bar
           diagnosticTag: half_time_double_time_confusion
-        - id: mid-tempo-110
-          label: 110 bpm mid-tempo standard groove
-          diagnosticTag: tempo_too_slow
-        - id: sixteenths-156
-          label: 156 bpm with 16th-note hats on 2 & 4
+        - id: same-as-78-grid
+          label: same grid detail as 78 bpm
+          diagnosticTag: misunderstands_grid_resolution
+        - id: only-eighths-fit
+          label: only fits straight 8th-note hats
           diagnosticTag: confuses_eighths_with_sixteenths
-      correctOptionId: half-time-156
-      explanation: the snare lands once per bar on beat 3 at 156 bpm, matching a 78 bpm head-nod while keeping fast 8th-note hats and room for 16th pickups.
+      correctOptionId: room-for-hat-rolls
+      explanation: framing a 78 bpm head-nod as 156 bpm half-time doubles 16-step grid resolution, giving room for rapid 16th hat rolls and tight pickups around beat 3.
 
-  - id: u1-tempo-feel-framing-s5-mc
+  - id: u1-tempo-feel-framing-s6-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - compare play target and play mine to hear how tightly snare alternates with kick.
+      - double-time packs four backbeats per bar onto every & offbeat.
+    props:
+      prompt: place the double-time skank snare against this 98 bpm kick.
+      bpm: 98
+      swing: 0
+      kit: "808"
+      lockedTracks:
+        - kick
+        - hat
+      initialFocusTrack: snare
+      allowPlayTarget: true
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: placing snare on every & at 98 bpm doubles the backbeat rate to four hits per bar, producing a driving 196 bpm skank/punk rush.
+
+  - id: u1-tempo-feel-framing-s7-mc
     blockType: multiple_choice
     hints:
-      - check the snare row in the grid—it hits four times per bar instead of twice.
-      - kick on beats 1 to 4 with snare on every & creates double-time punk framing at 100 bpm.
+      - count the snare hits in the 16-step preview—four land inside one bar.
+      - alternating kick on each beat with snare on every & doubles the backbeat rate.
     props:
-      prompt: listen and inspect the grid. how does this skank beat get its fast punk feel?
+      prompt: what happens when you frame this skank beat at 100 bpm double-time?
       shuffleOptions: true
       audio:
         bpm: 100
@@ -150,33 +200,33 @@ steps:
         snare: "..X.|..X.|..X.|..X."
         hat: "x.x.|x.x.|x.x.|x.x."
       options:
-        - id: double-time-100
-          label: 100 bpm double-time (snare on every &)
-        - id: standard-200
-          label: 200 bpm standard backbeat (snare on 2 & 4)
-          diagnosticTag: half_time_double_time_confusion
-        - id: inverted-100
-          label: 100 bpm inverted backbeat on beats 1 & 3
+        - id: four-backbeats-coarse
+          label: four backbeats/bar, coarser spacing
+        - id: finer-hat-rolls
+          label: twice as many slots for hat rolls
+          diagnosticTag: confuses_half_time_with_double_time
+        - id: snare-on-1-and-3
+          label: snares sit on beats 1 & 3
           diagnosticTag: backbeat_on_1_and_3
-        - id: half-time-150
-          label: 150 bpm half-time rock beat
-          diagnosticTag: tempo_too_fast
-      correctOptionId: double-time-100
-      explanation: at 100 bpm, alternating kick on every beat with snare on every & doubles the backbeat rate into a 200 bpm punk/skank feel.
+        - id: half-backbeat-rate
+          label: one slow backbeat per bar
+          diagnosticTag: half_time_double_time_confusion
+      correctOptionId: four-backbeats-coarse
+      explanation: at 100 bpm, snare on every & packs four backbeats into one bar for a 200 bpm punk feel, trading away the finer spacing available at 200 bpm.
 
-  - id: u1-tempo-feel-framing-s6-feel
+  - id: u1-tempo-feel-framing-s8-feel
     blockType: feel_matcher
     judge:
       - bpm
     hints:
-      - listen to the closed hi-hat speed as well as the slow beat-3 snare nod.
-      - if your clip feels half as fast as the target, tap ×2 and fine-tune near 140 bpm.
+      - listen to the crisp 16th hi-hat burst as well as the slow beat-3 snare nod.
+      - if your clip feels half as fast as the target, tap ×2 and fine-tune until the hat burst locks.
     props:
-      prompt: match the half-time groove's tempo by ear using the steppers or ÷2/×2.
+      prompt: match this half-time groove's tempo using steppers or ÷2/×2.
       tracks:
         kick: "X...|....|....|..x."
         snare: "....|....|X...|...."
-        hat: "x.x.|x.x.|x.x.|x.x."
+        hat: "x.x.|x.xx|x.x.|xxxx"
       kit: "808"
       targetBpm: 140
       initialBpm: 90
@@ -184,9 +234,9 @@ steps:
       allowOctaveFlip: true
       targetSwingPreset: straight
       initialSwingPreset: straight
-      explanation: 140 bpm half-time locks the beat-3 snare with brisk 8th hats, while 70 bpm sits an octave too slow.
+      explanation: 140 bpm half-time locks the beat-3 snare with crisp 16th hat bursts, while 70 bpm sits an octave too slow.
 
-  - id: u1-tempo-feel-framing-s7-feel
+  - id: u1-tempo-feel-framing-s9-feel
     blockType: feel_matcher
     judge:
       - bpm
@@ -194,7 +244,7 @@ steps:
       - switch between play target and play mine to hear whether your backbeat drags or rushes.
       - step up by +10 until the snare on beats 2 and 4 locks in, then dial in by ±5.
     props:
-      prompt: match the straight rock groove's tempo by ear before moving to the grid.
+      prompt: match the straight rock groove's tempo by ear before moving on.
       tracks:
         kick: "X...|....|X.x.|...."
         snare: "....|X...|....|X..."
