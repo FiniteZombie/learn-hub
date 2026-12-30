@@ -59,16 +59,16 @@ export function buildAntigravityJobPrompt(
 
   if (mode === 'dev') {
     return (
-      `/swarm inspect open unblocked github issues on ${targetRepo} (skip needs-you, blocked, and plan-update; report any open plan-update issues separately without mixing them with app code). ` +
-      `assign workers in share workspaces (one PR per issue or shared-component cluster, each with its own changes/<slug>.yaml). ` +
+      `/swarm inspect open unblocked github issues on ${targetRepo} (skip needs-you and blocked; actionable plan-update issues may be handled directly or folded into related PRs). ` +
+      `assign workers in share workspaces (one PR per issue or shared-component cluster, each with its own changes/<slug>.yaml; inline skill, doc, compiler-check, or roadmap kaizen improvements are welcome in the same PR). ` +
       `verify CI and Playwright with @verifier (distinct PLAYWRIGHT_PORT per workspace), and open auto-merge PRs (gh pr merge --auto --squash --delete-branch).`
     );
   }
 
   return (
     `/swarm first triage all pending items in origin/feedback inbox/ on ${targetRepo} per .agents/skills/feedback-triage/SKILL.md (read roadmap/plan.yaml from main, apply 3-way classification, archive handled items to processed/, and update blocked issues whose dep-request PRs merged/closed). ` +
-    `then inspect open unblocked github issues on ${targetRepo} (skip needs-you, blocked, and plan-update; report any plan-update or needs-you issues separately without mixing them with app code). ` +
-    `assign workers in share workspaces (one PR per issue or shared-component cluster, each with its own changes/<slug>.yaml), verify CI and Playwright with @verifier (distinct PLAYWRIGHT_PORT per workspace), and open auto-merge PRs (gh pr merge --auto --squash --delete-branch).` +
+    `then inspect open unblocked github issues on ${targetRepo} (skip needs-you and blocked; actionable plan-update issues may be handled directly or folded into related PRs). ` +
+    `assign workers in share workspaces (one PR per issue or shared-component cluster, each with its own changes/<slug>.yaml; inline skill, doc, compiler-check, or roadmap kaizen improvements are welcome in the same PR), verify CI and Playwright with @verifier (distinct PLAYWRIGHT_PORT per workspace), and open auto-merge PRs (gh pr merge --auto --squash --delete-branch).` +
     awaitingLine
   );
 }
