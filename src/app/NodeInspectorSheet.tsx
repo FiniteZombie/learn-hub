@@ -1,0 +1,316 @@
+import { useEffect, useRef } from 'react';
+import type { MapTowerNode } from '../engine/index.ts';
+import type { AppRoute } from './router.ts';
+
+export interface NodeInspectorSheetProps {
+  node: MapTowerNode;
+  allNodes: readonly MapTowerNode[];
+  dueReviewCount: number;
+  onClose: () => void;
+  onJumpToTower: (lessonId: string) => void;
+  onNavigate: (route: AppRoute) => void;
+}
+
+function getInspectorStatePill(node: MapTowerNode): { label: string; className: string } {
+  switch (node.state) {
+    case 'mastered':
+      return {
+        label: node.dueLabel ? `◆ box ${node.box}/5 · ${node.dueLabel}` : `◆ box ${node.box}/5`,
+        className: 'badge badge-good',
+      };
+    case 'solid':
+      return {
+        label: node.dueLabel ? `✓ box ${node.box}/5 · ${node.dueLabel}` : `✓ box ${node.box}/5`,
+        className: 'badge badge-good',
+      };
+    case 'due':
+      return {
+        label: `● due now · box ${node.box}/5`,
+        className: 'badge badge-good',
+      };
+    case 'consolidating':
+      return {
+        label: node.dueLabel ? `◷ box ${node.box}/5 · ${node.dueLabel}` : `◷ box ${node.box}/5`,
+        className: 'badge badge-warn',
+      };
+    case 'ready':
+      return {
+        label: `▶ unlocked · ${node.estimatedMinutes} min`,
+        className: 'badge badge-good',
+      };
+    case 'zeroHearts':
+      return {
+        label: `× 0 hearts · ${node.estimatedMinutes} min`,
+        className: 'badge badge-bad',
+      };
+    case 'locked':
+      return {
+        label: `! locked · ${node.estimatedMinutes} min`,
+        className: 'badge badge-warn',
+      };
+    case 'relocked':
+      return {
+        label: `! prereq needed · box ${node.box}/5`,
+        className: 'badge badge-warn',
+      };
+  }
+}
+
+export function NodeInspectorSheet({
+  node,
+  allNodes,
+  dueReviewCount,
+  onClose,
+  onJumpToTower,
+  onNavigate,
+}: NodeInspectorSheetProps) {
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const lastNodeIdRef = useRef<string>(node.lessonId);
+  lastNodeIdRef.current = node.lessonId;
+
+  useEffect(() => {
+    closeButtonRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof document === 'undefined') return;
+      const trigger = document.querySelector<HTMLButtonElement>(
+        `button[data-testid="map-node-${lastNodeIdRef.current}"]`,
+      );
+      trigger?.focus();
+    };
+  }, []);
+
+  const nodeById = new Map(allNodes.map((candidate) => [candidate.lessonId, candidate]));
+  const prereqNodes = node.prereqLessonIds
+    .map((id) => nodeById.get(id))
+    .filter((candidate): candidate is MapTowerNode => candidate !== undefined);
+
+  const blockerNodes = prereqNodes.filter((prereq) => prereq.box < 2);
+  const dueBlockerIds = blockerNodes.flatMap((prereq) =>
+    prereq.taughtConcepts.filter((c) => c.box < 2 && c.isDueNow).map((c) => c.conceptId),
+  );
+  const waitingBlockerIds = blockerNodes.flatMap((prereq) =>
+    prereq.taughtConcepts
+      .filter((c) => c.box < 2 && !c.isDueNow && c.dueAt !== undefined)
+      .map((c) => c.conceptId),
+  );
+  const allBlockerConceptIds = blockerNodes.flatMap((prereq) =>
+    prereq.taughtConcepts.filter((c) => c.box < 2).map((c) => c.conceptId),
+  );
+
+  const dueConceptIds = node.taughtConcepts.filter((c) => c.isDueNow).map((c) => c.conceptId);
+  const taughtConceptIds = node.taughtConcepts.map((c) => c.conceptId);
+
+  const pill = getInspectorStatePill(node);
+
+  let helperNote: string | null = null;
+  let helperTone: 'warn' | 'bad' = 'warn';
+  let primaryLabel = '';
+  let primaryDisabled = false;
+  let primaryRoute: AppRoute | null = null;
+  let secondaryLabel: string | null = null;
+  let secondaryRoute: AppRoute | null = null;
+
+  switch (node.state) {
+    case 'ready':
+      primaryLabel = `▶ start lesson (${node.estimatedMinutes} min)`;
+      primaryRoute = { name: 'lesson', lessonId: node.lessonId };
+      break;
+    case 'zeroHearts':
+      helperNote = '× 0 hearts left — clear a review or practice drill to earn ♥ back.';
+      helperTone = 'bad';
+      if (dueReviewCount > 0) {
+        primaryLabel = '● review to earn ♥';
+        primaryRoute = { name: 'review' };
+      } else {
+        primaryLabel = '◇ practice to earn ♥';
+        primaryRoute = { name: 'practice' };
+      }
+      break;
+    case 'due':
+      primaryLabel = '● review this concept';
+      primaryRoute = {
+        name: 'review',
+        conceptIds: dueConceptIds.length > 0 ? dueConceptIds : taughtConceptIds,
+      };
+      secondaryLabel = '↺ replay lesson';
+      secondaryRoute = { name: 'lesson', lessonId: node.lessonId };
+      break;
+    case 'consolidating':
+      helperNote = "replaying before 4:00 am won't advance box 1 — use practice to stay sharp.";
+      primaryLabel = '◇ drill weak spot';
+      primaryRoute = { name: 'practice', conceptIds: taughtConceptIds };
+      secondaryLabel = '↺ replay lesson';
+      secondaryRoute = { name: 'lesson', lessonId: node.lessonId };
+      break;
+    case 'solid':
+    case 'mastered':
+      primaryLabel = '◇ extra practice';
+      primaryRoute = { name: 'practice', conceptIds: taughtConceptIds };
+      secondaryLabel = '↺ replay lesson';
+      secondaryRoute = { name: 'lesson', lessonId: node.lessonId };
+      break;
+    case 'locked':
+      if (dueBlockerIds.length > 0) {
+        primaryLabel = '● review blocking concept';
+        primaryRoute = { name: 'review', conceptIds: dueBlockerIds };
+      } else if (waitingBlockerIds.length > 0) {
+        primaryLabel = '◇ practice blocking weak spots';
+        primaryRoute = { name: 'practice', conceptIds: waitingBlockerIds };
+      } else {
+        primaryLabel = '! reach box 2 in prerequisites first';
+        primaryDisabled = true;
+      }
+      break;
+    case 'relocked':
+      helperNote = 'prerequisite dropped below box 2 — review or drill blockers to re-energize.';
+      if (dueBlockerIds.length > 0) {
+        primaryLabel = '● review blocking concept';
+        primaryRoute = { name: 'review', conceptIds: dueBlockerIds };
+      } else {
+        primaryLabel = '◇ practice blocking weak spots';
+        primaryRoute = {
+          name: 'practice',
+          conceptIds:
+            allBlockerConceptIds.length > 0 ? allBlockerConceptIds : waitingBlockerIds,
+        };
+      }
+      secondaryLabel = '↺ replay lesson';
+      secondaryRoute = { name: 'lesson', lessonId: node.lessonId };
+      break;
+  }
+
+  return (
+    <div className="map-sheet-root">
+      <div className="map-sheet-backdrop" onClick={onClose} aria-hidden="true" />
+      <section
+        className="map-sheet-panel"
+        data-testid="map-node-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="map-node-sheet-title"
+      >
+        <div className="map-sheet-header">
+          <div className="map-sheet-title-wrap">
+            <h2 id="map-node-sheet-title" className="card-title">
+              {node.title}
+            </h2>
+            <div className="change-meta">
+              <span className={pill.className}>{pill.label}</span>
+              {node.drilledToday && <span className="badge badge-good">✓ drilled today</span>}
+            </div>
+          </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className="btn btn-ghost map-sheet-close"
+            data-testid="map-node-sheet-close"
+            onClick={onClose}
+          >
+            × close
+          </button>
+        </div>
+
+        <p className="card-subtitle">{node.summary}</p>
+
+        {node.taughtConcepts.length > 1 && (
+          <div className="map-sheet-section">
+            <span className="map-sheet-section-label">concepts</span>
+            <ul className="prereq-list">
+              {node.taughtConcepts.map((concept) => (
+                <li className="prereq-row" key={concept.conceptId}>
+                  <div className="prereq-row-top">
+                    <span className="prereq-name">{concept.title}</span>
+                    <span
+                      className={`badge ${
+                        concept.isDueNow || concept.box >= 2
+                          ? 'badge-good'
+                          : concept.box === 1
+                            ? 'badge-warn'
+                            : ''
+                      }`}
+                    >
+                      {`box ${concept.box}/5`}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {prereqNodes.length > 0 && (
+          <div className="map-sheet-section">
+            <span className="map-sheet-section-label">prerequisites</span>
+            <div className="map-sheet-prereqs">
+              {prereqNodes.map((prereq) => {
+                const met = prereq.box >= 2;
+                return (
+                  <button
+                    key={prereq.lessonId}
+                    type="button"
+                    className={`map-prereq-chip${met ? ' map-prereq-chip-good' : ' map-prereq-chip-warn'}`}
+                    data-testid={`map-prereq-jump-${prereq.lessonId}`}
+                    onClick={() => onJumpToTower(prereq.lessonId)}
+                  >
+                    <span>{`${met ? '✓' : '!'} ${prereq.title}`}</span>
+                    <span className="map-prereq-chip-box">{`box ${prereq.box}/2`}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {helperNote && (
+          <p
+            className={`status-message ${helperTone === 'bad' ? 'status-message-bad' : 'status-message-warn'}`}
+          >
+            {helperNote}
+          </p>
+        )}
+
+        <div className="map-sheet-actions">
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            data-testid="map-sheet-primary-cta"
+            disabled={primaryDisabled}
+            onClick={() => {
+              if (!primaryRoute || primaryDisabled) return;
+              onClose();
+              onNavigate(primaryRoute);
+            }}
+          >
+            {primaryLabel}
+          </button>
+          {secondaryLabel && secondaryRoute && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-block"
+              data-testid="map-sheet-secondary-cta"
+              onClick={() => {
+                onClose();
+                onNavigate(secondaryRoute);
+              }}
+            >
+              {secondaryLabel}
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

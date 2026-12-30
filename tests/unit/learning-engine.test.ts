@@ -206,6 +206,7 @@ function makeCourseFixture(): CompiledCourse {
         lessonIds: ['lesson-one', 'lesson-two'],
       },
     ],
+    upcomingUnits: [],
     lessons: {
       'lesson-one': lesson1,
       'lesson-two': lesson2,
@@ -983,5 +984,31 @@ describe('runner helpers, ledger retirement, daily goal, and export nudge', () =
       now,
     );
     assert.equal(afterStep1.session.stepIndex, 1);
+
+    // Scoped review session includes only requested due concepts and rejects non-due concepts.
+    const dueProgress = createInitialProgress('2026-12-15');
+    dueProgress.concepts = {
+      'concept-a': {
+        box: 2,
+        dueAt: '2026-12-14T00:00:00.000Z',
+        passCount: 1,
+        failCount: 0,
+      },
+      'concept-b': {
+        box: 1,
+        dueAt: '2026-12-16T04:00:00.000Z',
+        passCount: 0,
+        failCount: 1,
+      },
+    };
+    const scoped = createReviewSession(course, dueProgress, {
+      conceptIds: ['concept-a', 'concept-b'],
+      nowIso: now.toISOString(),
+      rng: fixedRng([0]),
+    });
+    assert.deepEqual(
+      scoped.items.map((item) => item.conceptId),
+      ['concept-a'],
+    );
   });
 });

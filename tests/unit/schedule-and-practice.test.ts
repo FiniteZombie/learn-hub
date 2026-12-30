@@ -16,6 +16,7 @@ import {
   completeLesson,
   createInitialProgress,
   createPracticeSession,
+  createReviewSession,
   formatReviewDueLabel,
   getMissingPrereqDetails,
   getNextUpcomingReview,
@@ -155,6 +156,7 @@ function makeCourseFixture(): CompiledCourse {
         lessonIds: ['lesson-one', 'lesson-two', 'lesson-three'],
       },
     ],
+    upcomingUnits: [],
     lessons: {
       'lesson-one': lesson1,
       'lesson-two': lesson2,
@@ -582,5 +584,49 @@ describe('missing prerequisite details, upcoming review, and backwards-compatibl
     const merged = migrateProgressWithLedger(withPracticed, ledger);
     assert.equal(merged.changed, true);
     assert.equal(merged.progress.concepts['new-c']?.lastPracticedAt, '2026-06-10T22:00:00.000Z');
+  });
+
+  it('scopes createReviewSession strictly to currently due requested concepts and preserves batch mode when omitted', () => {
+    const course = makeCourseFixture();
+    const now = new Date(2026, 5, 10, 10, 0);
+    const nowIso = now.toISOString();
+    const overdueIso = new Date(now.getTime() - 3_600_000).toISOString();
+    const futureIso = new Date(now.getTime() + 86_400_000).toISOString();
+
+    const progress = createInitialProgress('2026-06-10');
+    progress.concepts = {
+      'concept-a': { box: 2, dueAt: overdueIso, passCount: 1, failCount: 0 },
+      'concept-b': { box: 1, dueAt: futureIso, passCount: 0, failCount: 1 },
+      'concept-c': { box: 3, dueAt: overdueIso, passCount: 2, failCount: 0 },
+    };
+
+    const fullBatch = createReviewSession(course, progress, { nowIso, rng: fixedRng([0]) });
+    assert.equal(fullBatch.targetConceptIds, undefined);
+    assert.deepEqual(
+      fullBatch.items.map((item) => item.conceptId),
+      ['concept-a', 'concept-c'],
+    );
+
+    // Scoped to one due concept -> returns only that concept.
+    const scopedSingle = createReviewSession(course, progress, {
+      conceptIds: ['concept-c', 'concept-c'],
+      nowIso,
+      rng: fixedRng([0]),
+    });
+    assert.deepEqual(scopedSingle.targetConceptIds, ['concept-c']);
+    assert.deepEqual(
+      scopedSingle.items.map((item) => item.conceptId),
+      ['concept-c'],
+    );
+
+    // Scoped to non-due consolidating box-1 and unknown IDs -> returns empty (cannot promote early).
+    const scopedBlocked = createReviewSession(course, progress, {
+      conceptIds: ['concept-b', 'unknown-concept'],
+      nowIso,
+      rng: fixedRng([0]),
+    });
+    assert.deepEqual(scopedBlocked.targetConceptIds, ['concept-b', 'unknown-concept']);
+    assert.equal(scopedBlocked.items.length, 0);
+    assert.equal(scopedBlocked.completed, true);
   });
 });

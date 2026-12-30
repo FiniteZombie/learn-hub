@@ -1014,4 +1014,47 @@ describe('compile-curriculum', () => {
       },
     );
   });
+
+  it('compiles valid upcomingUnits and rejects duplicates or collisions with live units', () => {
+    const real = compileCurriculum({ curriculaDir: path.join(process.cwd(), 'curricula') });
+    assert.equal(real.ok, true);
+    if (real.ok) {
+      const course = real.bundle.courses.find((c) => c.id === 'drum-sequencing');
+      assert.ok(course);
+      assert.equal(course.upcomingUnits.length, 4);
+      assert.deepEqual(
+        course.upcomingUnits.map((u) => u.id),
+        [
+          'unit-2-syncopation-pocket',
+          'unit-3-phrasing-fills',
+          'unit-4-boom-bap-breakbeat',
+          'unit-5-latin-live-remix',
+        ],
+      );
+    }
+
+    withTempCurricula(
+      {
+        course: {
+          id: 'test-course',
+          title: 'test course',
+          summary: 'upcoming collision fixture',
+          concepts: [{ id: 'c-one', title: 'concept one', summary: 'first concept' }],
+          units: [{ id: 'u-one', title: 'unit one', summary: 'first unit', lessonIds: ['l-one'] }],
+          upcomingUnits: [
+            { id: 'u-one', title: 'collides', summary: 'live collision', lessonCount: 3 },
+            { id: 'u-two', title: 'dup a', summary: 'first dup', lessonCount: 4 },
+            { id: 'u-two', title: 'dup b', summary: 'second dup', lessonCount: 4 },
+          ],
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, false);
+        if (res.ok) return;
+        assert.ok(res.errors.some((e) => e.includes('collides with live unit id')));
+        assert.ok(res.errors.some((e) => e.includes('duplicate upcoming unit id "u-two"')));
+      },
+    );
+  });
 });

@@ -887,12 +887,14 @@ export function compileCurriculum(options: {
       seenConceptIds.add(concept.id);
     }
 
+    const liveUnitIds = new Set<string>();
     const referencedLessonIds = new Set<string>();
     for (const unit of course.units) {
       if (seenUnitIds.has(unit.id)) {
         errors.push(`${course.id}: duplicate unit id "${unit.id}".`);
       }
       seenUnitIds.add(unit.id);
+      liveUnitIds.add(unit.id);
 
       for (const lessonId of unit.lessonIds) {
         if (referencedLessonIds.has(lessonId)) {
@@ -900,6 +902,17 @@ export function compileCurriculum(options: {
         }
         referencedLessonIds.add(lessonId);
       }
+    }
+
+    const seenUpcomingUnitIds = new Set<string>();
+    for (const upcoming of course.upcomingUnits) {
+      if (seenUpcomingUnitIds.has(upcoming.id)) {
+        errors.push(`${course.id}: duplicate upcoming unit id "${upcoming.id}".`);
+      }
+      if (liveUnitIds.has(upcoming.id) || seenUnitIds.has(upcoming.id)) {
+        errors.push(`${course.id}: upcoming unit id "${upcoming.id}" collides with live unit id.`);
+      }
+      seenUpcomingUnitIds.add(upcoming.id);
     }
 
     const lessonsDir = path.join(courseDir, 'lessons');
@@ -1086,6 +1099,7 @@ export function compileCurriculum(options: {
       summary: course.summary,
       concepts: course.concepts,
       units: course.units,
+      upcomingUnits: course.upcomingUnits,
       lessons: compiledLessons,
       pools: compiledPools,
     });

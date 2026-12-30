@@ -59,6 +59,7 @@ export interface ReviewSession {
 }
 
 export interface CreateReviewSessionOptions {
+  conceptIds?: string[];
   nowIso?: string;
   rng?: () => number;
   maxItems?: number;
@@ -269,7 +270,21 @@ export function createReviewSession(
   const rng = options.rng ?? Math.random;
   const maxItems = options.maxItems ?? MAX_REVIEW_SESSION_ITEMS;
 
-  const dueIds = getDueConceptIds(progress, course, nowIso).slice(0, Math.max(0, maxItems));
+  const requestedIds: string[] = [];
+  const seenRequested = new Set<string>();
+  for (const conceptId of options.conceptIds ?? []) {
+    if (!seenRequested.has(conceptId)) {
+      seenRequested.add(conceptId);
+      requestedIds.push(conceptId);
+    }
+  }
+  const hasScope = requestedIds.length > 0;
+  const scopeSet = hasScope ? new Set(requestedIds) : null;
+
+  const allDueIds = getDueConceptIds(progress, course, nowIso);
+  // Strict intersection prevents crafted URLs from reviewing non-due or unknown concepts early.
+  const filteredDueIds = scopeSet ? allDueIds.filter((id) => scopeSet.has(id)) : allDueIds;
+  const dueIds = filteredDueIds.slice(0, Math.max(0, maxItems));
   const items: ReviewSessionItem[] = [];
 
   for (const conceptId of dueIds) {
@@ -295,6 +310,7 @@ export function createReviewSession(
 
   return {
     mode: 'due',
+    ...(hasScope ? { targetConceptIds: requestedIds } : {}),
     items,
     index: 0,
     completed: items.length === 0,

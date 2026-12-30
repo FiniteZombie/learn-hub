@@ -6,7 +6,7 @@ export interface DevHubScreenProps {
   persistedStorage: boolean;
   dueReviewCount: number;
   pendingFeedbackCount: number;
-  onNavigate: (target: 'home' | 'playground' | 'audio-fixture' | 'sandbox') => void;
+  onNavigate: (target: 'home' | 'playground' | 'audio-fixture' | 'sandbox' | 'dev-map') => void;
   onOpenFeedback: () => void;
   onBack?: () => void;
   backLabel?: string;
@@ -109,6 +109,15 @@ export function DevHubScreen({
           onClick={() => onNavigate('sandbox')}
         >
           <span>drum practice sandbox</span>
+          <span aria-hidden="true">›</span>
+        </button>
+        <button
+          type="button"
+          className="card-action-link"
+          data-testid="dev-open-lesson-map"
+          onClick={() => onNavigate('dev-map')}
+        >
+          <span>lesson map states</span>
           <span aria-hidden="true">›</span>
         </button>
         <a

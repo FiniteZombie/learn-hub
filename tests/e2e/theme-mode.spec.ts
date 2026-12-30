@@ -100,6 +100,7 @@ test.describe('OLED dark theme, neon tokens, and dark/light/system toggle', () =
         metaThemeColor: '#f8fafc',
       });
 
+    await expect(page.getByTestId('settings-screen')).toContainText('✓ theme set to light');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('settings-screen')).toBeVisible();
     await expect(page.getByTestId('settings-theme-light')).toHaveAttribute('aria-pressed', 'true');
