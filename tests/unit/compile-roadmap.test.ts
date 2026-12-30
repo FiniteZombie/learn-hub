@@ -105,14 +105,14 @@ describe('compile-roadmap', () => {
 
     const { plan, json } = result;
     assert.equal(plan.version, 1);
-    assert.equal(plan.nextSessionId, 'session-8');
+    assert.equal(plan.nextSessionId, 'session-9');
     assert.equal(
       plan.defaultExecutionAgent,
       'Orchestrator (Gemini Neon High + Gemini Helium High)',
     );
 
     const sessionsByNumber = new Map(plan.sessions.map((s) => [s.number, s]));
-    for (let n = 1; n <= 7; n += 1) {
+    for (let n = 1; n <= 8; n += 1) {
       assert.equal(sessionsByNumber.get(n)?.status, 'done', `session ${n} must be done`);
     }
     const session7 = sessionsByNumber.get(7);
@@ -123,6 +123,16 @@ describe('compile-roadmap', () => {
     const session8 = sessionsByNumber.get(8);
     assert.ok(session8);
     assert.ok(session8.prompt && session8.prompt.includes('author-unit.py'));
+
+    const session9 = sessionsByNumber.get(9);
+    assert.ok(session9, 'session 9 must exist');
+    assert.equal(session9.status, 'next');
+    assert.deepEqual(session9.coversRoadmapIds, ['p3-drum-unit-2']);
+    assert.ok(session9.prompt && session9.prompt.includes('author-unit.py'));
+
+    for (let n = 10; n <= 12; n += 1) {
+      assert.equal(sessionsByNumber.get(n)?.status, 'planned', `session ${n} must be planned`);
+    }
 
     const nextSession = plan.sessions.find((s) => s.id === plan.nextSessionId);
     assert.ok(nextSession, 'nextSessionId must resolve to an existing session');
