@@ -30,6 +30,28 @@ Course-agnostic instructional design and anti-boredom rules for `learn-hub`. Des
 - **Contrasting cases ("a time for telling"):** pair two clips that differ *only* on the target feature (setting `focusTag` such as `hits`, `velocity`, `ghost_note`, `swing`, or `tempo` in rhythm, or minimal pitch/quality pairs in music theory). Hold tempo, kit, and unrelated tracks identical so the ear isolates the invariant before the follow-up `markdown_callout` names it.
 - **Function-anchored internalization:** bind symbols to their functional position inside a metric or harmonic frame—not isolated arithmetic. On a 16-step rhythm grid, map hits to beat-function positions (`1 e & a` / Takadimi `ta ka di mi` across a 4x4 beat-by-subdivision layout) so learners internally hear (audiate) where a hit lands in the bar without needing real-time tap drills. In music theory, anchor intervals and chords to scale-degree function and tonic gravity the same way.
 
+### audio clarity & 2-bar contrast clips
+
+- **Match play controls to the question (1 button vs. 2 clips):** `multiple_choice` renders a single `play clip` button. Never write comparative prompts (`"... than ..."`, `"compared to"`, `"vs."`, `"bar 2 vs bar 1"`) backed by a 1-bar or identical-repeat `audio` clip.
+  - Use `audio_ab_compare` when the learner chooses *which* of two clips contains the target feature.
+  - Use a **2-bar A→B contrast clip** inside `multiple_choice` (`bars: 2`, `tracks` = baseline bar 1, `bar2Tracks` = shifted bar 2 with anchor tracks held identical) when the learner diagnoses *why* a shift changes the feel (e.g., 8th→16th hat subdivision shift, flat→accented velocity, dry→ghosted groove).
+  - Set `resolveDownbeat: false` on side-by-side state contrasts so playback ends cleanly after bar 2 without an unexpected bar-1 downbeat hit at step 32; keep `resolveDownbeat: true` (default) for turnaround fills, pickups, and bar-2 variations meant to resolve onto bar 1 beat 1.
+  - In a 2-bar `audio_ab_compare` contrasting a static repeat against a `resolveDownbeat: true` variation/fill, explicitly set `bar2Tracks` equal to `tracks` with `bars: 2` and `resolveDownbeat: true` on the static-repeat clip so both clips play matching 33-step resolutions (`src/audio/transport.ts` forces `resolveDownbeat: false` whenever `bar2Tracks` is omitted).
+  - Cue the structure explicitly in the prompt and hints (e.g., `"in this 2-bar clip, why does bar 2 feel busier than bar 1?"`).
+- **Pure-synth 7-voice timbre clarity & phone-speaker unmasking:** author contrasting layers against the actual spectral ladder in `src/audio/voices.ts` (low → high at `x` / `X`, with `MASTER_HEADROOM_GAIN = 0.62` soft-clipping and disjoint noise-buffer offsets):
+  - `kick`: LP `420 / 525 Hz`, `148→42 Hz` low thump (`0.24–0.28 s`).
+  - `tom`: LP `1050 / 1312 Hz`, `240→132 Hz` pitched turnaround drum + `-12 dB` 2nd harmonic (`0.25–0.29 s`).
+  - `rim`: BP `1150 / 1438 Hz` (`480 + 1120 Hz` body + `3.8 kHz` stick), ultra-short dry woody click (`28–32 ms`).
+  - `snare`: BP `1600 / 2000 Hz` + `195→118 Hz` triangle body (`160–184 ms`).
+  - `clap`: BP `2600 / 3250 Hz` + `4.4 kHz` sheen, 4-burst flam (`0–33 ms`), longer tail (`210–241 ms`, blooming `+90 ms` past snare at `X`).
+  - `hat`: HP `6800 / 8500 Hz`, tight closed tick (`65–75 ms`); chokes `open_hat`.
+  - `open_hat`: 6-osc metallic shimmer (`BP 8500 Hz -> HP 6500 / 8125 Hz`, `320–368 ms`), choked by `hat`.
+- **Unmasking authoring rules:**
+  - Never place `open_hat` and `hat` on the exact same step index expecting an audible open-hat ring (`hat` fires after `open_hat` in `TRACK_TRIGGER_ORDER` and mutes simultaneous `open_hat` attacks immediately).
+  - Give a contrasted layered voice (`clap` over `snare`, `rim` over `snare`, `tom` over `kick`) at least `x` or `X` velocity so its spectral band and tail read unmistakably on phone speakers.
+  - Place `g` (ghost) hits (`0.28×` gain, `0.42×` filter) on unmasked weak/offbeat slots (`e`/`a`) rather than stacked directly underneath an accented (`X`) low/mid voice (`kick`, `snare`, `clap`, `tom`, `rim`) on the same step.
+  - Describe voices honestly in prompts and hints according to their synthesized character (never describe a voice with acoustic traits the synth does not produce).
+
 ## theory for practical transfer (anti-rote design)
 
 - **Teach *why* patterns work:** explain the structural mechanism behind every pattern so learners can adapt grooves live or compose from scratch rather than memorizing button shapes:
@@ -71,6 +93,12 @@ Progress learners from high support to independent recall, fading scaffolds as m
 - Attach a descriptive snake_case `diagnosticTag` to every wrong option (e.g. `confuses_half_time_with_slow_bpm`, `confuses_eighths_with_sixteenths`, `places_ghost_on_downbeat`).
 - Pair every graded step with a concise `explanation` that names the concrete cue separating the right answer from the trap.
 
+### visual-widget alignment (direct manipulation over verbal coordinates)
+
+- **Test grid placement on the interactive grid, not verbal MC labels:** never use verbal grid-coordinate labels (`row 3, col 1`, `cols 2 & 4`, `beat 2 (row 2, col 1)`) as `multiple_choice` options. Use `step_sequencer_16` (`allowPlayTarget: false` for pure layout placement, `allowPlayTarget: true` for ear-matched placement) so the learner taps the 4×4 grid directly. Reserve `multiple_choice` for auditory diagnosis, conceptual *why* checks, and macro feel classification. (Transfer rule for future courses: test key/note placement directly on the keyboard or staff widget rather than verbal key-index MC labels.)
+- **Match copy to the rendered visual (`PatternPreview` vs. `step_sequencer_16`):** `PatternPreview` (`multiple_choice.props.patternPreview`) renders a **1×16 horizontal multi-track beat strip** (`beat 1 | 2 | 3 | 4` left to right), not a 4×4 grid. Never call `PatternPreview` a `"4x4"` grid or mention `row X, col Y` coordinates in `multiple_choice` prompts, options, hints, or explanations—refer to it as `"the 16-step preview"` or `"the beat strip"`.
+- **Keep pacing balanced after replacing verbal-grid MCs:** when converting a grid-coordinate MC into `step_sequencer_16`, interleave an auditory `multiple_choice` or `audio_ab_compare` so consecutive `step_sequencer_16` steps never exceed 2, and ensure adjacent sequencer steps do not duplicate the exact same target tap.
+
 ## spaced repetition, variation & anti-boredom
 
 - **Rich Leitner pools (`1/3/7/16/35` days):** author 4–6 distinct items per concept in `pools/<conceptId>.yaml`, mixing block types and structural angles (discrimination, diagnosis, partial/blank construction) so reviews test the underlying concept rather than a single memorized prompt.
@@ -99,7 +127,12 @@ Before running `npm run compile-curriculum`, confirm every lesson and pool satis
 4. Every `multiple_choice` wrong option carries a meaningful `diagnosticTag` and keeps `shuffleOptions: true`.
 5. Every concept has 4–6 varied pool items with safe `variation` bounds where applicable.
 6. Every grading rule is deterministic with one unambiguous 3-try reveal and colorblind-safe feedback semantics.
+7. No `multiple_choice` option uses verbal `row X, col Y` / `cols 2 & 4` coordinates, and no `multiple_choice` with `patternPreview` calls the 1×16 beat strip a `"4x4"` grid.
+8. Every comparative `multiple_choice` with `audio` uses a genuine 2-bar contrast clip (`bars: 2`, `bar2Tracks !== tracks`, `resolveDownbeat: false` for non-turnaround state contrasts, bar-explicit copy) rather than a single repeating bar—or uses `audio_ab_compare`.
+9. Contrasted voices are acoustically unmasked on phone speakers (zero simultaneous `open_hat` + `hat` hits on the same step; layered target voices at `x`/`X`; `g` ghost hits placed off `X` low/mid masks).
 
 ## rules distilled from feedback
 
 - **2026-12-29 — no verbal grid-coordinate `multiple_choice` options (`fb-my7xz0rc-vr42r6`):** never use verbal `row X, col Y` or `cols 2 & 4` labels as `multiple_choice` answer choices to check grid placement. use `step_sequencer_16` for interactive 4×4 grid placement, reserve `multiple_choice` for auditory or conceptual diagnosis, and never describe `PatternPreview`'s 1×16 horizontal strip as a "4x4" grid in prompts, hints, or explanations.
+- **2026-12-29 — keep layered synth contrasts spectrally and dynamically unmasked (`fb-my7y8wsr-69tyl8`):** pure-synth voices follow a fixed phone-speaker spectral ladder (`kick < tom < rim < snare < clap < hat`/`open_hat`) with disjoint noise-buffer windows and a soft-clipped headroom bus. keep contrasted layered voices (e.g., `clap` over `snare`, `rim` over `snare`) at `x`/`X`, place `g` ghost hits off `X` low/mid masks on the same step, and never put `open_hat` and `hat` on the exact same step index (simultaneous `hat` mutes `open_hat`).
+- **2026-12-29 — never imply a two-clip comparison on a single-clip `multiple_choice` (`fb-my853n0s-cyhyk7`):** `multiple_choice` has one `play clip` button. use `audio_ab_compare` to pick between two clips; to diagnose *why* a shift changes feel inside `multiple_choice`, encode both halves as a 2-bar contrast clip (`bars: 2`, `tracks` = baseline bar 1, `bar2Tracks` = shifted bar 2, `resolveDownbeat: false` for side-by-side state contrasts) and write bar-explicit (`bar 2` vs `bar 1`) prompts, options, and hints.

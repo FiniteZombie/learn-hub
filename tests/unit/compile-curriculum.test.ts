@@ -106,6 +106,8 @@ describe('compile-curriculum', () => {
     assert.equal(second.ok, true);
     if (!first.ok || !second.ok) return;
 
+    assert.deepEqual(first.warnings, []);
+    assert.deepEqual(second.warnings, []);
     assert.deepEqual(first.bundle, second.bundle);
     const course = first.bundle.courses[0];
     assert.ok(course);
@@ -1054,6 +1056,613 @@ describe('compile-curriculum', () => {
         if (res.ok) return;
         assert.ok(res.errors.some((e) => e.includes('collides with live unit id')));
         assert.ok(res.errors.some((e) => e.includes('duplicate upcoming unit id "u-two"')));
+      },
+    );
+  });
+
+  it('enforces E1-E4 (verbal grid MC, patternPreview 4x4, diagnosticTag on correct, simultaneous open_hat+hat)', () => {
+    withTempCurricula(
+      {
+        lessons: {
+          'l-one': {
+            id: 'l-one',
+            title: 'mc and audio hard errors',
+            summary: 'e1-e4 fixture',
+            estimatedMinutes: 4,
+            teaches: ['c-one'],
+            uses: [],
+            steps: [
+              {
+                id: 'mc-e1-e3',
+                blockType: 'multiple_choice',
+                props: {
+                  prompt: 'where does beat 3 land?',
+                  options: [
+                    { id: 'opt-a', label: 'row 3, col 1', diagnosticTag: 'wrong_tag' },
+                    { id: 'opt-b', label: 'cols 2 & 4', diagnosticTag: 'other_tag' },
+                  ],
+                  correctOptionId: 'opt-a',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'mc-e2-e4',
+                blockType: 'multiple_choice',
+                hints: ['check row 2, col 1 on the strip.'],
+                props: {
+                  prompt: 'inspect this 4x4 pattern',
+                  patternPreview: {
+                    kick: 'X...|....|X...|....',
+                    open_hat: '..x.|....|....|....',
+                    hat: '..x.|x.x.|x.x.|x.x.',
+                  },
+                  options: [
+                    { id: 'opt-a', label: 'offbeat lift' },
+                    { id: 'opt-b', label: 'downbeat pulse', diagnosticTag: 'backbeat_on_1_and_3' },
+                  ],
+                  correctOptionId: 'opt-a',
+                  explanation: 'the 4×4 strip shows beats.',
+                },
+              },
+              {
+                id: 'seq-e4',
+                blockType: 'step_sequencer_16',
+                judge: ['hits'],
+                props: {
+                  prompt: 'place the hat pattern.',
+                  bpm: 100,
+                  swing: 0,
+                  bar1Context: {
+                    kick: 'X...|....|X...|....',
+                    open_hat: '....|....|..x.|....',
+                    hat: 'x...|x...|..x.|x...',
+                  },
+                  targetTracks: {
+                    kick: 'X...|....|X...|....',
+                    open_hat: 'X...|....|....|....',
+                    hat: 'x...|x...|x...|x...',
+                  },
+                  lockedTracks: ['kick'],
+                  explanation: 'choke rule.',
+                },
+              },
+              {
+                id: 'feel-e4',
+                blockType: 'feel_matcher',
+                judge: ['bpm'],
+                props: {
+                  prompt: 'lock the tempo.',
+                  tracks: {
+                    kick: 'X...|....|X...|....',
+                    open_hat: '....|..x.|....|....',
+                    hat: 'x...|..x.|x...|x...',
+                  },
+                  bar2Tracks: {
+                    kick: 'X...|....|X...|....',
+                    open_hat: '....|....|....|..x.',
+                    hat: 'x...|x...|x...|..x.',
+                  },
+                  targetBpm: 100,
+                  initialBpm: 130,
+                  targetSwingPreset: 'straight',
+                  initialSwingPreset: 'straight',
+                  swingPresets: ['straight', 'pocket'],
+                  explanation: 'tempo.',
+                },
+              },
+            ],
+          },
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, false);
+        if (res.ok) return;
+        assert.ok(res.errors.some((e) => e.includes('mc-e1-e3') && e.includes('verbal grid coordinates')));
+        assert.ok(res.errors.some((e) => e.includes('mc-e1-e3') && e.includes('must not carry a diagnosticTag')));
+        assert.ok(res.errors.some((e) => e.includes('mc-e2-e4') && e.includes('prompt references "4x4"')));
+        assert.ok(res.errors.some((e) => e.includes('mc-e2-e4') && e.includes('hints[0] references "4x4"')));
+        assert.ok(res.errors.some((e) => e.includes('mc-e2-e4') && e.includes('explanation references "4x4"')));
+        assert.ok(
+          res.errors.some(
+            (e) => e.includes('mc-e2-e4.patternPreview') && e.includes('simultaneous open_hat and hat'),
+          ),
+        );
+        assert.ok(
+          res.errors.some(
+            (e) => e.includes('seq-e4.targetTracks') && e.includes('simultaneous open_hat and hat'),
+          ),
+        );
+        assert.ok(
+          res.errors.some(
+            (e) => e.includes('seq-e4.bar1Context') && e.includes('simultaneous open_hat and hat'),
+          ),
+        );
+        assert.ok(
+          res.errors.some(
+            (e) => e.includes('feel-e4.tracks') && e.includes('simultaneous open_hat and hat'),
+          ),
+        );
+        assert.ok(
+          res.errors.some(
+            (e) => e.includes('feel-e4.bar2Tracks') && e.includes('simultaneous open_hat and hat'),
+          ),
+        );
+      },
+    );
+  });
+
+  it('enforces E5 bar2Tracks rules and permits the resolving static-repeat A/B exception', () => {
+    const baseTracks = {
+      kick: 'X...|...x|..x.|....',
+      snare: '....|X..g|.g..|X...',
+      hat: 'X.x.|X.xg|X.x.|X.xg',
+    };
+    const fillTracks = {
+      kick: 'X...|...x|..x.|...g',
+      snare: '....|X..g|.g..|X...',
+      hat: 'X.x.|X.xg|X.x.|X...',
+    };
+
+    // Valid: Clip A static repeat (bar2Tracks === tracks, bars: 2, resolveDownbeat: true) paired
+    // against Clip B distinct resolving bar2Tracks (resolveDownbeat: true).
+    withTempCurricula(
+      {
+        lessons: {
+          'l-one': {
+            id: 'l-one',
+            title: 'valid resolving repeat',
+            summary: 'ok',
+            estimatedMinutes: 4,
+            teaches: ['c-one'],
+            uses: [],
+            steps: [
+              {
+                id: 'ab-resolve-ok',
+                blockType: 'audio_ab_compare',
+                props: {
+                  prompt: 'which clip adds a bar-2 pickup?',
+                  focusTag: 'hits',
+                  clipA: {
+                    label: 'clip a',
+                    audio: {
+                      bpm: 86,
+                      swing: 0.6,
+                      bars: 2,
+                      resolveDownbeat: true,
+                      tracks: baseTracks,
+                      bar2Tracks: baseTracks,
+                    },
+                  },
+                  clipB: {
+                    label: 'clip b',
+                    audio: {
+                      bpm: 86,
+                      swing: 0.6,
+                      bars: 2,
+                      resolveDownbeat: true,
+                      tracks: baseTracks,
+                      bar2Tracks: fillTracks,
+                    },
+                  },
+                  correctChoice: 'B',
+                  explanation: 'clip b adds a bar-2 pickup into bar 1.',
+                },
+              },
+            ],
+          },
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, true, res.ok ? '' : res.errors.join('\n'));
+      },
+    );
+
+    // Invalid: bar2Tracks with bars < 2, identical bar2Tracks on MC, and identical bar2Tracks on
+    // audio_ab_compare when resolveDownbeat is false.
+    withTempCurricula(
+      {
+        lessons: {
+          'l-one': {
+            id: 'l-one',
+            title: 'invalid bar2',
+            summary: 'bad',
+            estimatedMinutes: 4,
+            teaches: ['c-one'],
+            uses: [],
+            steps: [
+              {
+                id: 'mc-same-bar2',
+                blockType: 'multiple_choice',
+                props: {
+                  prompt: 'what changed?',
+                  audio: {
+                    bpm: 96,
+                    swing: 0,
+                    bars: 1,
+                    resolveDownbeat: false,
+                    tracks: baseTracks,
+                    bar2Tracks: baseTracks,
+                  },
+                  options: [
+                    { id: 'opt-a', label: 'nothing' },
+                    { id: 'opt-b', label: 'hat density', diagnosticTag: 'mistakes_density_for_higher_bpm' },
+                  ],
+                  correctOptionId: 'opt-a',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'ab-no-resolve-same',
+                blockType: 'audio_ab_compare',
+                props: {
+                  prompt: 'which clip shifts?',
+                  focusTag: 'hits',
+                  clipA: {
+                    label: 'clip a',
+                    audio: {
+                      bpm: 86,
+                      swing: 0.6,
+                      bars: 2,
+                      resolveDownbeat: false,
+                      tracks: baseTracks,
+                      bar2Tracks: baseTracks,
+                    },
+                  },
+                  clipB: {
+                    label: 'clip b',
+                    audio: {
+                      bpm: 86,
+                      swing: 0.6,
+                      bars: 2,
+                      resolveDownbeat: false,
+                      tracks: baseTracks,
+                      bar2Tracks: fillTracks,
+                    },
+                  },
+                  correctChoice: 'B',
+                  explanation: 'e',
+                },
+              },
+            ],
+          },
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, false);
+        if (res.ok) return;
+        assert.ok(res.errors.some((e) => e.includes('mc-same-bar2.audio') && e.includes('bars >= 2')));
+        assert.ok(res.errors.some((e) => e.includes('mc-same-bar2.audio') && e.includes('bar2Tracks must differ')));
+        assert.ok(
+          res.errors.some((e) => e.includes('ab-no-resolve-same.clipA') && e.includes('bar2Tracks must differ')),
+        );
+      },
+    );
+  });
+
+  it('enforces E6 audio_ab_compare JND/odd-step/variation rules and E7 consecutive callouts', () => {
+    // Exact boundary JND passes (10% tempo: 100 vs 110; 0.35 swing: 0.1 vs 0.45 with odd hits).
+    withTempCurricula(
+      {
+        lessons: {
+          'l-one': {
+            id: 'l-one',
+            title: 'boundary jnd ok',
+            summary: 'ok',
+            estimatedMinutes: 4,
+            teaches: ['c-one'],
+            uses: [],
+            steps: [
+              {
+                id: 'ab-tempo-exact',
+                blockType: 'audio_ab_compare',
+                props: {
+                  prompt: 'which clip is faster?',
+                  focusTag: 'tempo',
+                  clipA: { label: 'a', audio: { bpm: 100, swing: 0, tracks: { kick: 'X...|X...|X...|X...' } } },
+                  clipB: { label: 'b', audio: { bpm: 110, swing: 0, tracks: { kick: 'X...|X...|X...|X...' } } },
+                  correctChoice: 'B',
+                  explanation: '10% faster.',
+                },
+              },
+              {
+                id: 'ab-swing-exact',
+                blockType: 'audio_ab_compare',
+                props: {
+                  prompt: 'which clip swings harder?',
+                  focusTag: 'swing',
+                  clipA: {
+                    label: 'a',
+                    audio: { bpm: 90, swing: 0.1, tracks: { kick: 'X...|...x|..x.|....' } },
+                  },
+                  clipB: {
+                    label: 'b',
+                    audio: { bpm: 90, swing: 0.45, tracks: { kick: 'X...|...x|..x.|....' } },
+                  },
+                  correctChoice: 'B',
+                  explanation: '0.35 delta.',
+                },
+              },
+            ],
+          },
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, true, res.ok ? '' : res.errors.join('\n'));
+      },
+    );
+
+    // Failures: <10% tempo, <0.35 swing, swing > 0 clip lacking odd hits, pool variation on tempo/swing AB, and E7 consecutive callouts.
+    withTempCurricula(
+      {
+        lessons: {
+          'l-one': {
+            id: 'l-one',
+            title: 'e6 e7 bad',
+            summary: 'bad',
+            estimatedMinutes: 4,
+            teaches: ['c-one'],
+            uses: [],
+            steps: [
+              {
+                id: 'callout-1',
+                blockType: 'markdown_callout',
+                props: { body: 'first callout.' },
+              },
+              {
+                id: 'callout-2',
+                blockType: 'markdown_callout',
+                props: { body: 'second callout.' },
+              },
+              {
+                id: 'ab-tempo-bad',
+                blockType: 'audio_ab_compare',
+                props: {
+                  prompt: 'faster?',
+                  focusTag: 'tempo',
+                  clipA: { label: 'a', audio: { bpm: 100, swing: 0, tracks: { kick: 'X...|X...|X...|X...' } } },
+                  clipB: { label: 'b', audio: { bpm: 109, swing: 0, tracks: { kick: 'X...|X...|X...|X...' } } },
+                  correctChoice: 'B',
+                  explanation: 'too close.',
+                },
+              },
+              {
+                id: 'ab-swing-bad',
+                blockType: 'audio_ab_compare',
+                props: {
+                  prompt: 'swung?',
+                  focusTag: 'swing',
+                  clipA: {
+                    label: 'a',
+                    audio: { bpm: 90, swing: 0.2, tracks: { kick: 'X...|X...|X...|X...' } },
+                  },
+                  clipB: {
+                    label: 'b',
+                    audio: { bpm: 90, swing: 0.5, tracks: { kick: 'X...|...x|..x.|....' } },
+                  },
+                  correctChoice: 'B',
+                  explanation: 'delta 0.30 and clipA has no odd hit.',
+                },
+              },
+            ],
+          },
+        },
+        pools: {
+          'c-one': {
+            conceptId: 'c-one',
+            items: [
+              {
+                id: 'pool-ab-tempo-var',
+                blockType: 'audio_ab_compare',
+                variation: { bpm: [90, 120] },
+                props: {
+                  prompt: 'faster?',
+                  focusTag: 'tempo',
+                  clipA: { label: 'a', audio: { bpm: 90, swing: 0, tracks: { kick: 'X...|X...|X...|X...' } } },
+                  clipB: { label: 'b', audio: { bpm: 110, swing: 0, tracks: { kick: 'X...|X...|X...|X...' } } },
+                  correctChoice: 'B',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'pool-ab-swing-var',
+                blockType: 'audio_ab_compare',
+                variation: { swing: [0, 0.5] },
+                props: {
+                  prompt: 'swung?',
+                  focusTag: 'swing',
+                  clipA: { label: 'a', audio: { bpm: 90, swing: 0, tracks: { kick: 'X...|...x|..x.|....' } } },
+                  clipB: { label: 'b', audio: { bpm: 90, swing: 0.5, tracks: { kick: 'X...|...x|..x.|....' } } },
+                  correctChoice: 'B',
+                  explanation: 'e',
+                },
+              },
+            ],
+          },
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, false);
+        if (res.ok) return;
+        assert.ok(res.errors.some((e) => e.includes('consecutive markdown_callout')));
+        assert.ok(res.errors.some((e) => e.includes('ab-tempo-bad') && e.includes('below 10%')));
+        assert.ok(res.errors.some((e) => e.includes('ab-swing-bad') && e.includes('below 0.35')));
+        assert.ok(res.errors.some((e) => e.includes('ab-swing-bad.clipA') && e.includes('odd-step')));
+        assert.ok(res.errors.some((e) => e.includes('pool-ab-tempo-var') && e.includes('variation.bpm')));
+        assert.ok(res.errors.some((e) => e.includes('pool-ab-swing-var') && e.includes('variation.swing')));
+      },
+    );
+  });
+
+  it('emits non-fatal W1-W4 warnings without failing compilation and prints [warn] in CLI', () => {
+    const longPrompt =
+      'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen';
+    withTempCurricula(
+      {
+        lessons: {
+          'l-one': {
+            id: 'l-one',
+            title: 'warnings showcase',
+            summary: 'warn',
+            estimatedMinutes: 5,
+            teaches: ['c-one'],
+            uses: [],
+            steps: [
+              {
+                id: 'mc-w1-w2-1',
+                blockType: 'multiple_choice',
+                props: {
+                  prompt: 'why is this clip busier than 8th hats vs. straight pulse?',
+                  shuffleOptions: false,
+                  audio: {
+                    bpm: 96,
+                    swing: 0,
+                    tracks: {
+                      kick: 'X...|....|X...|....',
+                      rim: 'g...|....|....|....',
+                      hat: 'g.x.|x.x.|x.x.|x.x.',
+                      snare: '....|X...|....|X...',
+                      clap: undefined,
+                    },
+                  },
+                  options: [
+                    { id: 'opt-a', label: '16th hats' },
+                    { id: 'opt-b', label: 'higher bpm' },
+                  ],
+                  correctOptionId: 'opt-a',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'mc-run-2',
+                blockType: 'multiple_choice',
+                props: {
+                  prompt: 'pick one',
+                  options: [
+                    { id: 'opt-a', label: 'a' },
+                    { id: 'opt-b', label: 'b', diagnosticTag: 'backbeat_on_1_and_3' },
+                  ],
+                  correctOptionId: 'opt-a',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'mc-run-3',
+                blockType: 'multiple_choice',
+                props: {
+                  prompt: 'pick two',
+                  options: [
+                    { id: 'opt-a', label: 'a' },
+                    { id: 'opt-b', label: 'b', diagnosticTag: 'backbeat_on_1_and_3' },
+                  ],
+                  correctOptionId: 'opt-a',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'ab-1',
+                blockType: 'audio_ab_compare',
+                props: {
+                  prompt: 'a or b?',
+                  clipA: { label: 'a', audio: { tracks: { snare: '....|X...|....|X...', clap: '....|X...|....|X...' } } },
+                  clipB: { label: 'b', audio: { tracks: { snare: '....|X...|....|X...', clap: '....|....|....|X...' } } },
+                  correctChoice: 'A',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'ab-2',
+                blockType: 'audio_ab_compare',
+                props: {
+                  prompt: 'a or b?',
+                  clipA: { label: 'a', audio: { tracks: { kick: 'X...|X...|X...|X...' } } },
+                  clipB: { label: 'b', audio: { tracks: { kick: 'X...|....|X...|....' } } },
+                  correctChoice: 'A',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'ab-3',
+                blockType: 'audio_ab_compare',
+                props: {
+                  prompt: 'a or b?',
+                  clipA: { label: 'a', audio: { tracks: { kick: 'X...|X...|X...|X...' } } },
+                  clipB: { label: 'b', audio: { tracks: { kick: 'X...|....|X...|....' } } },
+                  correctChoice: 'A',
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'seq-w4',
+                blockType: 'step_sequencer_16',
+                judge: ['hits'],
+                props: {
+                  prompt: longPrompt,
+                  bpm: 100,
+                  swing: 0,
+                  targetTracks: {
+                    kick: 'X...|....|X...|....',
+                  },
+                  explanation: 'e',
+                },
+              },
+              {
+                id: 'feel-w4',
+                blockType: 'feel_matcher',
+                judge: ['bpm'],
+                props: {
+                  prompt: longPrompt,
+                  tracks: {
+                    kick: 'X...|....|X...|....',
+                  },
+                  targetBpm: 100,
+                  initialBpm: 130,
+                  targetSwingPreset: 'straight',
+                  initialSwingPreset: 'straight',
+                  swingPresets: ['straight', 'pocket'],
+                  explanation: 'e',
+                },
+              },
+            ],
+          },
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, true, res.ok ? '' : res.errors.join('\n'));
+        if (!res.ok) return;
+        // W1 comparative single-clip MC
+        assert.ok(res.warnings.some((w) => w.includes('mc-w1-w2-1') && w.includes('comparative multiple_choice')));
+        // W2 missing diagnosticTag + shuffleOptions: false
+        assert.ok(res.warnings.some((w) => w.includes('mc-w1-w2-1') && w.includes('missing a diagnosticTag')));
+        assert.ok(res.warnings.some((w) => w.includes('mc-w1-w2-1') && w.includes('shuffleOptions: true')));
+        // W3 rim(g) masked by kick(X), while hat(g)+kick(X) and snare(X)+clap(X) do NOT warn
+        assert.ok(
+          res.warnings.some((w) => w.includes('mc-w1-w2-1.audio') && w.includes('"rim"') && w.includes('kick')),
+        );
+        assert.ok(!res.warnings.some((w) => w.includes('"hat"')));
+        assert.ok(!res.warnings.some((w) => w.includes('ab-1')));
+        // W4: 3 consecutive multiple_choice warns, 3 consecutive audio_ab_compare does NOT warn
+        assert.ok(res.warnings.some((w) => w.includes('3 consecutive "multiple_choice"')));
+        assert.ok(!res.warnings.some((w) => w.includes('consecutive "audio_ab_compare"')));
+        // W4: >18 word prompts on sequencer and feel_matcher
+        assert.ok(res.warnings.some((w) => w.includes('seq-w4') && w.includes('19 words')));
+        assert.ok(res.warnings.some((w) => w.includes('feel-w4') && w.includes('19 words')));
+        // W4: 1-item fixture pool warns (<4 items)
+        assert.ok(res.warnings.some((w) => w.includes('recommended 4-6 items')));
+
+        // CLI --check-file prints [warn] to stderr while still exiting 0.
+        const scriptPath = path.join(process.cwd(), 'scripts', 'compile-curriculum.ts');
+        const lessonPath = path.join(dir, 'test-course', 'lessons', 'l-one.yaml');
+        const cli = spawnSync(process.execPath, [scriptPath, '--check-file', lessonPath], {
+          encoding: 'utf8',
+        });
+        assert.equal(cli.status, 0, cli.stderr);
+        assert.match(cli.stderr, /\[warn\]/);
       },
     );
   });

@@ -1438,6 +1438,7 @@ describe('7-voice contract schema updates', () => {
                 clipA: {
                   label: 'clip a',
                   audio: {
+                    bars: 2,
                     tracks: { kick: 'X...|....|X...|....' },
                     bar2Tracks: { snare: '....|x...|....|x...' },
                   },
@@ -1445,6 +1446,7 @@ describe('7-voice contract schema updates', () => {
                 clipB: {
                   label: 'clip b',
                   audio: {
+                    bars: 2,
                     tracks: { kick: 'X...|....|X...|....' },
                     bar2Tracks: { snare: '....|X...|....|X...' },
                   },
