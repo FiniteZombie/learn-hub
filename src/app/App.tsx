@@ -40,6 +40,7 @@ import {
   DAILY_GOAL_OPTIONS,
   LESSON_COMPLETION_XP,
   MAX_HEARTS,
+  UNLOCK_MIN_BOX,
   advanceLessonSession,
   advanceReviewSession,
   buildItemAttemptsMap,
@@ -47,13 +48,20 @@ import {
   createDefaultSettings,
   createInitialProgress,
   createLessonSession,
+  createPracticeSession,
   createReviewSession,
+  formatReviewDueLabel,
   getDailyGoalProgress,
+  getMissingPrereqDetails,
+  getNextUpcomingReview,
+  hasPracticeableConcepts,
   isLessonUnlocked,
+  refillDailyHearts,
   selectHomeLesson,
   shouldNudgeExport,
   skipCurrentLessonStep,
   skipCurrentReviewItem,
+  toLocalDateString,
 } from '../engine/index.ts';
 import type { LessonSession, ReviewSession } from '../engine/index.ts';
 import {
@@ -116,9 +124,15 @@ export function App() {
 
   const [lessonSession, setLessonSession] = useState<LessonSession | null>(null);
   const [reviewSession, setReviewSession] = useState<ReviewSession | null>(null);
+  const [clockNow, setClockNow] = useState<Date>(() => new Date());
 
   const routeRef = useRef<AppRoute>(route);
   routeRef.current = route;
+  const progressRef = useRef<ProgressState>(progress);
+  progressRef.current = progress;
+  const hydratedRef = useRef<boolean>(hydrated);
+  hydratedRef.current = hydrated;
+  const reviewSessionKeyRef = useRef<string | null>(null);
 
   const [feedbackOpen, setFeedbackOpen] = useState<boolean>(false);
   const [feedbackSource, setFeedbackSource] = useState<FeedbackSource>('flag_button');
@@ -185,7 +199,7 @@ export function App() {
           stopPatternAudio();
           clearCelebration();
           setProgress(updated);
-          if (routeRef.current.name === 'review') {
+          if (routeRef.current.name === 'review' || routeRef.current.name === 'practice') {
             setReviewSession((prev) => (prev && !prev.completed ? skipCurrentReviewItem(prev) : prev));
           } else if (routeRef.current.name === 'lesson') {
             setLessonSession((prev) => (prev && !prev.completed ? skipCurrentLessonStep(prev) : prev));
@@ -357,7 +371,38 @@ export function App() {
   }, [route, progress]);
 
   useEffect(() => {
-    if (route.name !== 'review') {
+    const syncClock = () => {
+      const now = new Date();
+      setClockNow(now);
+      if (!hydratedRef.current) {
+        return;
+      }
+      const refilled = refillDailyHearts(progressRef.current, toLocalDateString(now));
+      if (refilled.changed) {
+        setProgress(refilled.progress);
+        void saveProgress(refilled.progress).catch(() => {
+          // Keep refilled hearts in memory if storage write fails.
+        });
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncClock();
+      }
+    };
+    window.addEventListener('focus', syncClock);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    const intervalId = window.setInterval(syncClock, 60_000);
+    return () => {
+      window.removeEventListener('focus', syncClock);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (route.name !== 'review' && route.name !== 'practice') {
+      reviewSessionKeyRef.current = null;
       setReviewSession(null);
       return;
     }
@@ -366,10 +411,27 @@ export function App() {
     }
     const course = getPrimaryCourse();
     if (!course) {
+      reviewSessionKeyRef.current = null;
       setReviewSession(null);
       return;
     }
-    setReviewSession((prev) => prev ?? createReviewSession(course, progress));
+    const routeKey =
+      route.name === 'practice'
+        ? `practice:${(route.conceptIds ?? []).join(',')}`
+        : 'review';
+    if (reviewSessionKeyRef.current === routeKey) {
+      return;
+    }
+    reviewSessionKeyRef.current = routeKey;
+    const nowIso = new Date().toISOString();
+    setReviewSession(
+      route.name === 'practice'
+        ? createPracticeSession(course, progress, {
+            ...(route.conceptIds ? { conceptIds: route.conceptIds } : {}),
+            nowIso,
+          })
+        : createReviewSession(course, progress, { nowIso }),
+    );
   }, [hydrated, route, progress]);
 
   useEffect(() => {
@@ -569,10 +631,37 @@ export function App() {
     [primaryCourse, progress],
   );
   const primaryLesson = homeSelection?.lesson;
-  const dueReviewCount = countDueReviews(progress, undefined, primaryCourse);
-  const dailyGoal = getDailyGoalProgress(progress, settings);
+  const nowIso = clockNow.toISOString();
+  const dueReviewCount = countDueReviews(progress, nowIso, primaryCourse);
+  const dailyGoal = getDailyGoalProgress(progress, settings, toLocalDateString(clockNow));
   const hasUnreadWhatsNew = settings.lastSeenWhatsNewVersion !== WHATS_NEW.appVersion;
-  const exportNudge = shouldNudgeExport(settings, new Date(), progress);
+  const exportNudge = shouldNudgeExport(settings, clockNow, progress);
+  const missingPrereqs = useMemo(
+    () =>
+      primaryCourse && primaryLesson && homeSelection && !homeSelection.unlocked
+        ? getMissingPrereqDetails(primaryCourse, progress, primaryLesson, clockNow)
+        : [],
+    [clockNow, homeSelection, primaryCourse, primaryLesson, progress],
+  );
+  const blockingDuePrereqs = missingPrereqs.filter((entry) => entry.isDueNow);
+  const blockingWaitingPrereqs = missingPrereqs.filter(
+    (entry) => !entry.isDueNow && entry.dueAt !== undefined,
+  );
+  const nextUpcoming = useMemo(
+    () => getNextUpcomingReview(progress, primaryCourse, nowIso),
+    [nowIso, primaryCourse, progress],
+  );
+  const canPractice = useMemo(
+    () => Boolean(primaryCourse && hasPracticeableConcepts(progress, primaryCourse)),
+    [primaryCourse, progress],
+  );
+  const practiceTargetIds =
+    blockingWaitingPrereqs.length > 0
+      ? blockingWaitingPrereqs.map((entry) => entry.conceptId)
+      : undefined;
+  const lessonBlocked = Boolean(
+    homeSelection && (!homeSelection.unlocked || homeSelection.blockedByZeroHearts),
+  );
 
   const activeLessonInfo = route.name === 'lesson' ? findLesson(route.lessonId) : undefined;
   const activeStep =
@@ -587,7 +676,8 @@ export function App() {
   const diagnosticsContext = useMemo(() => {
     const hash = typeof window !== 'undefined' ? window.location.hash || '#/' : '#/';
     const courseId =
-      activeLessonInfo?.course.id ?? (route.name === 'review' ? primaryCourse?.id : undefined);
+      activeLessonInfo?.course.id ??
+      (route.name === 'review' || route.name === 'practice' ? primaryCourse?.id : undefined);
     const stepId = activeStep?.id ?? activeReviewItem?.originalItemId;
     const itemContentHash = activeStep?.contentHash ?? activeReviewItem?.item.contentHash;
     return {
@@ -731,29 +821,70 @@ export function App() {
           <section className="card" data-testid="home-reviews-card" aria-label="reviews">
             <div className="reviews-card-header">
               <h2 className="card-title">{`reviews due (${dueReviewCount})`}</h2>
-              {dueReviewCount > 0 && <span className="badge badge-good">● ready</span>}
+              {dueReviewCount > 0 ? (
+                <span className="badge badge-good">● ready</span>
+              ) : blockingWaitingPrereqs[0]?.dueAt ? (
+                <span className="badge badge-warn">
+                  {`◷ ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)}`}
+                </span>
+              ) : nextUpcoming ? (
+                <span className="badge">
+                  {`◷ ${formatReviewDueLabel(nextUpcoming.dueAt, clockNow)}`}
+                </span>
+              ) : null}
             </div>
             <p className="card-subtitle">
               {dueReviewCount > 0
-                ? progress.hearts === 0
-                  ? 'pass a review to earn ♥ back.'
-                  : 'short leitner review before your next lesson.'
-                : 'all caught up — no reviews due right now.'}
+                ? blockingDuePrereqs.length === 1
+                  ? `pass ${blockingDuePrereqs[0]!.title.toLowerCase()} review to reach box 2 and unlock the next lesson.`
+                  : blockingDuePrereqs.length > 1
+                    ? `pass ${blockingDuePrereqs.length} due prerequisite reviews to unlock the next lesson.`
+                    : progress.hearts === 0
+                      ? 'pass a review to earn ♥ back.'
+                      : 'short leitner review before your next lesson.'
+                : blockingWaitingPrereqs[0]?.dueAt
+                  ? `review opens ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)} — drill now without changing boxes.`
+                  : progress.hearts === 0 && canPractice
+                    ? 'no reviews due — complete a practice drill to earn +1 ♥ back.'
+                    : nextUpcoming
+                      ? `all caught up — next review (${nextUpcoming.title.toLowerCase()}) ${formatReviewDueLabel(nextUpcoming.dueAt, clockNow)}.`
+                      : 'all caught up — no reviews due right now.'}
             </p>
-            {dueReviewCount > 0 && (
+            {dueReviewCount > 0 ? (
               <button
                 type="button"
-                className="btn btn-secondary btn-block"
+                className={lessonBlocked ? 'btn btn-primary btn-block' : 'btn btn-secondary btn-block'}
                 data-testid="start-review-cta"
                 onClick={() => navigate({ name: 'review' })}
               >
                 {`start reviews (${dueReviewCount})`}
               </button>
-            )}
+            ) : canPractice ? (
+              <button
+                type="button"
+                className={lessonBlocked ? 'btn btn-primary btn-block' : 'btn btn-secondary btn-block'}
+                data-testid="start-practice-cta"
+                onClick={() =>
+                  navigate({
+                    name: 'practice',
+                    ...(practiceTargetIds ? { conceptIds: practiceTargetIds } : {}),
+                  })
+                }
+              >
+                {blockingWaitingPrereqs.length > 0
+                  ? '◇ practice weak spots'
+                  : progress.hearts === 0
+                    ? '◇ practice to earn ♥'
+                    : '◇ extra practice'}
+              </button>
+            ) : null}
           </section>
 
           {primaryCourse && homeSelection && primaryLesson && (
-            <section className="card card-highlight" aria-label="current lesson">
+            <section
+              className={`card ${homeSelection.unlocked ? 'card-highlight' : 'card-warn'}`}
+              aria-label="current lesson"
+            >
               <div className="change-meta">
                 <span className="badge badge-good">{primaryCourse.title.toLowerCase()}</span>
                 <span className="badge">{`${primaryLesson.estimatedMinutes} min`}</span>
@@ -766,29 +897,78 @@ export function App() {
               </div>
               <h2 className="card-title">{primaryLesson.title.toLowerCase()}</h2>
               <p className="card-subtitle">{primaryLesson.summary.toLowerCase()}</p>
+              {!homeSelection.unlocked && missingPrereqs.length > 0 && (
+                <ul className="prereq-list" data-testid="home-prereq-list">
+                  {missingPrereqs.map((prereq) => (
+                    <li className="prereq-row" key={prereq.conceptId}>
+                      <div className="prereq-row-top">
+                        <span className="prereq-name">{prereq.title.toLowerCase()}</span>
+                        <span
+                          className={`badge ${
+                            prereq.isDueNow
+                              ? 'badge-good'
+                              : prereq.dueAt !== undefined
+                                ? 'badge-warn'
+                                : ''
+                          }`}
+                        >
+                          {`box ${prereq.box}/${prereq.requiredBox}`}
+                        </span>
+                      </div>
+                      <div className="prereq-row-bottom">
+                        <span
+                          className={`prereq-meta ${
+                            prereq.isDueNow
+                              ? 'prereq-meta-good'
+                              : prereq.dueAt !== undefined
+                                ? 'prereq-meta-warn'
+                                : ''
+                          }`}
+                        >
+                          {prereq.isDueNow
+                            ? '● due now'
+                            : prereq.dueAt !== undefined
+                              ? `◷ ${formatReviewDueLabel(prereq.dueAt, clockNow)}`
+                              : '○ lesson not started'}
+                        </span>
+                        {prereq.practicedToday && (
+                          <span className="prereq-meta prereq-meta-good">✓ drilled today</span>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           )}
 
           <div className="bottom-cta-wrap">
             {homeSelection && !homeSelection.unlocked && (
-              <p className="status-message status-message-warn">
-                ! locked — reach box 2 in prerequisites first
+              <p
+                className="status-message status-message-warn"
+                data-testid="home-lock-reason"
+              >
+                {blockingDuePrereqs.length > 0
+                  ? `! locked — review ${blockingDuePrereqs[0]!.title.toLowerCase()} now to reach box 2`
+                  : blockingWaitingPrereqs[0]?.dueAt
+                    ? `! locked — ${blockingWaitingPrereqs[0].title.toLowerCase()} needs box 2 · review ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)}`
+                    : '! locked — reach box 2 in prerequisites first'}
               </p>
             )}
             {homeSelection && homeSelection.unlocked && homeSelection.blockedByZeroHearts && (
               <p className="status-message status-message-bad">
                 {dueReviewCount > 0
                   ? '× 0 hearts left — pass a review to earn ♥ back'
-                  : '× 0 hearts left — hearts refill daily'}
+                  : canPractice
+                    ? '× 0 hearts left — finish a practice drill to earn ♥ back'
+                    : '× 0 hearts left — hearts refill daily'}
               </p>
             )}
             <button
               type="button"
               className="btn btn-primary btn-block"
               data-testid="start-lesson-cta"
-              disabled={Boolean(
-                homeSelection && (!homeSelection.unlocked || homeSelection.blockedByZeroHearts),
-              )}
+              disabled={lessonBlocked}
               onClick={() =>
                 navigate({
                   name: 'lesson',
@@ -833,60 +1013,81 @@ export function App() {
           ) : !lessonSession ? (
             <p className="card-subtitle">loading lesson...</p>
           ) : lessonSession.completed ? (
-            <section
-              className="screen"
-              style={{ padding: 0 }}
-              data-testid="lesson-complete-screen"
-            >
-              <header className="lesson-topbar">
-                <span className="badge badge-good">✓ done</span>
-                <FeedbackFlagButton
-                  onOpen={openFlagFeedback}
-                  pendingCount={pendingFeedbackCount}
-                />
-              </header>
-              <div className="card card-highlight">
-                <h1 className="card-title">lesson complete</h1>
-                <p className="card-subtitle">{activeLessonInfo.lesson.title.toLowerCase()}</p>
-              </div>
-              <div className="stats-row">
-                <div className="stat-card">
-                  <span className="stat-value stat-value-good">{`+${LESSON_COMPLETION_XP}`}</span>
-                  <span className="stat-label">xp earned</span>
-                </div>
-                <div className="stat-card">
-                  <span
-                    className={`stat-value ${lessonSession.hadFailures ? 'stat-value-bad' : 'stat-value-good'}`}
-                  >
-                    {lessonSession.hadFailures ? 'box 1' : 'box 2'}
-                  </span>
-                  <span className="stat-label">next review</span>
-                </div>
-                <div className="stat-card">
-                  <span
-                    className={`stat-value ${progress.hearts > 0 ? 'stat-value-good' : 'stat-value-bad'}`}
-                  >
-                    {`♥ ${progress.hearts}`}
-                  </span>
-                  <span className="stat-label">hearts left</span>
-                </div>
-              </div>
-              {lessonSession.hadFailures && (
-                <p className="status-message status-message-warn">
-                  ! missed a step — concept starts in box 1 for earlier review
-                </p>
-              )}
-              <div className="bottom-cta-wrap">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-block"
-                  data-testid="lesson-complete-home-cta"
-                  onClick={() => navigate({ name: 'home' })}
+            (() => {
+              const primaryTaughtId = activeLessonInfo.lesson.teaches[0];
+              const taughtProgress = primaryTaughtId
+                ? progress.concepts[primaryTaughtId]
+                : undefined;
+              const resultingBox =
+                taughtProgress?.box ?? (lessonSession.hadFailures ? 1 : UNLOCK_MIN_BOX);
+              const resultingDueLabel = taughtProgress
+                ? formatReviewDueLabel(taughtProgress.dueAt, clockNow)
+                : '';
+              return (
+                <section
+                  className="screen"
+                  style={{ padding: 0 }}
+                  data-testid="lesson-complete-screen"
                 >
-                  back to home
-                </button>
-              </div>
-            </section>
+                  <header className="lesson-topbar">
+                    <span className="badge badge-good">✓ done</span>
+                    <FeedbackFlagButton
+                      onOpen={openFlagFeedback}
+                      pendingCount={pendingFeedbackCount}
+                    />
+                  </header>
+                  <div className="card card-highlight">
+                    <h1 className="card-title">lesson complete</h1>
+                    <p className="card-subtitle">{activeLessonInfo.lesson.title.toLowerCase()}</p>
+                  </div>
+                  <div className="stats-row">
+                    <div className="stat-card">
+                      <span className="stat-value stat-value-good">{`+${LESSON_COMPLETION_XP}`}</span>
+                      <span className="stat-label">xp earned</span>
+                    </div>
+                    <div className="stat-card">
+                      <span
+                        className={`stat-value ${resultingBox < UNLOCK_MIN_BOX ? 'stat-value-bad' : 'stat-value-good'}`}
+                      >
+                        {`box ${resultingBox}`}
+                      </span>
+                      <span className="stat-label">
+                        {resultingDueLabel || 'next review'}
+                      </span>
+                    </div>
+                    <div className="stat-card">
+                      <span
+                        className={`stat-value ${progress.hearts > 0 ? 'stat-value-good' : 'stat-value-bad'}`}
+                      >
+                        {`♥ ${progress.hearts}`}
+                      </span>
+                      <span className="stat-label">hearts left</span>
+                    </div>
+                  </div>
+                  {resultingBox < UNLOCK_MIN_BOX && (
+                    <p className="status-message status-message-warn">
+                      {lessonSession.hadFailures
+                        ? resultingDueLabel
+                          ? `! missed a step — starts in box 1 · spaced review opens ${resultingDueLabel}`
+                          : '! missed a step — concept starts in box 1 for earlier review'
+                        : resultingDueLabel
+                          ? `! still in box 1 — spaced review opens ${resultingDueLabel} to unlock box 2`
+                          : '! still in box 1 — wait for spaced review to unlock box 2'}
+                    </p>
+                  )}
+                  <div className="bottom-cta-wrap">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-block"
+                      data-testid="lesson-complete-home-cta"
+                      onClick={() => navigate({ name: 'home' })}
+                    >
+                      back to home
+                    </button>
+                  </div>
+                </section>
+              );
+            })()
           ) : (
             <>
               <header className="lesson-topbar">
@@ -948,15 +1149,19 @@ export function App() {
         </main>
       ) : null}
 
-      {route.name === 'review' ? (
+      {route.name === 'review' || route.name === 'practice' ? (
         !hydrated ? (
           <main className="screen" data-testid="review-screen">
-            <p className="card-subtitle">loading reviews...</p>
+            <p className="card-subtitle">
+              {route.name === 'practice' ? 'loading practice...' : 'loading reviews...'}
+            </p>
           </main>
         ) : reviewSession && reviewSession.items.length > 0 ? (
           <ReviewScreen
             session={reviewSession}
             progress={progress}
+            course={primaryCourse}
+            now={clockNow}
             pendingFeedbackCount={pendingFeedbackCount}
             onStepComplete={handleReviewStepComplete}
             onStepPassed={handleStepPassed}
@@ -978,10 +1183,33 @@ export function App() {
               </button>
             </header>
             <section className="card">
-              <h1 className="card-title">reviews due (0)</h1>
-              <p className="card-subtitle">all caught up — no reviews due right now.</p>
+              <h1 className="card-title">
+                {route.name === 'practice' ? 'extra practice' : 'reviews due (0)'}
+              </h1>
+              <p className="card-subtitle">
+                {route.name === 'practice'
+                  ? 'complete your first lesson to unlock extra practice.'
+                  : nextUpcoming
+                    ? `all caught up — next review (${nextUpcoming.title.toLowerCase()}) ${formatReviewDueLabel(nextUpcoming.dueAt, clockNow)}.`
+                    : 'all caught up — no reviews due right now.'}
+              </p>
             </section>
             <div className="bottom-cta-wrap">
+              {route.name === 'review' && canPractice && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-block"
+                  data-testid="empty-review-practice-cta"
+                  onClick={() =>
+                    navigate({
+                      name: 'practice',
+                      ...(practiceTargetIds ? { conceptIds: practiceTargetIds } : {}),
+                    })
+                  }
+                >
+                  ◇ start extra practice
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-primary btn-block"

@@ -19,9 +19,14 @@ export const ConceptProgressSchema = z
       .int()
       .min(1)
       .max(5)
-      .describe('Leitner review box (1-5: 1/3/7/16/35 day intervals).'),
-    dueAt: IsoTimestampSchema.describe('Next review due timestamp.'),
+      .describe('Leitner review box (1-5: 1/3/7/16/35 study-day intervals).'),
+    dueAt: IsoTimestampSchema.describe(
+      'Next spaced review due timestamp (4:00 AM local study-day rollover with 6-hour consolidation floor).',
+    ),
     lastReviewedAt: IsoTimestampSchema.optional(),
+    lastPracticedAt: IsoTimestampSchema.optional().describe(
+      'Most recent unscheduled extra-practice timestamp; never alters box or dueAt.',
+    ),
     passCount: z.number().int().min(0).default(0),
     failCount: z.number().int().min(0).default(0),
   })

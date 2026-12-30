@@ -2,6 +2,7 @@ export type AppRoute =
   | { name: 'home' }
   | { name: 'lesson'; lessonId: string }
   | { name: 'review' }
+  | { name: 'practice'; conceptIds?: string[] }
   | { name: 'sandbox' }
   | { name: 'settings' }
   | { name: 'whats-new' }
@@ -9,15 +10,27 @@ export type AppRoute =
   | { name: 'playground' }
   | { name: 'feedback-share' };
 
+const CONCEPT_SLUG_RE = /^[a-z0-9][a-z0-9-_]{1,63}$/;
+
 export function parseHashRoute(hash: string): AppRoute {
   const normalized = hash.startsWith('#') ? hash.slice(1) : hash;
-  const cleanPath = (normalized.split('?')[0] ?? '/').trim();
+  const [rawPath, rawQuery = ''] = normalized.split('?');
+  const cleanPath = (rawPath ?? '/').trim();
 
   if (cleanPath === '' || cleanPath === '/') {
     return { name: 'home' };
   }
   if (cleanPath === '/review') {
     return { name: 'review' };
+  }
+  if (cleanPath === '/practice') {
+    const params = new URLSearchParams(rawQuery);
+    const conceptsParam = params.get('concepts') ?? '';
+    const conceptIds = conceptsParam
+      .split(',')
+      .map((part) => part.trim())
+      .filter((part) => CONCEPT_SLUG_RE.test(part));
+    return conceptIds.length > 0 ? { name: 'practice', conceptIds } : { name: 'practice' };
   }
   if (cleanPath === '/sandbox') {
     return { name: 'sandbox' };
@@ -54,6 +67,10 @@ export function routeToHash(route: AppRoute): string {
       return `#/lesson/${route.lessonId}`;
     case 'review':
       return '#/review';
+    case 'practice':
+      return route.conceptIds && route.conceptIds.length > 0
+        ? `#/practice?concepts=${route.conceptIds.map(encodeURIComponent).join(',')}`
+        : '#/practice';
     case 'sandbox':
       return '#/sandbox';
     case 'settings':
