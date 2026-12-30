@@ -1023,11 +1023,11 @@ describe('compile-curriculum', () => {
     if (real.ok) {
       const course = real.bundle.courses.find((c) => c.id === 'drum-sequencing');
       assert.ok(course);
-      assert.equal(course.upcomingUnits.length, 4);
+      assert.ok(course.units.some((u) => u.id === 'unit-2-syncopation-pocket'));
+      assert.equal(course.upcomingUnits.length, 3);
       assert.deepEqual(
         course.upcomingUnits.map((u) => u.id),
         [
-          'unit-2-syncopation-pocket',
           'unit-3-phrasing-fills',
           'unit-4-boom-bap-breakbeat',
           'unit-5-latin-live-remix',

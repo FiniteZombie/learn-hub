@@ -1,0 +1,189 @@
+conceptId: sixteenth-swing-pocket
+items:
+  - id: sixteenth-swing-pocket-p1-ab
+    blockType: audio_ab_compare
+    hints:
+      - focus on the quick 16th hi-hats on 1a and 3a and the quiet ghost snares on 3a and 4a.
+      - one clip spaces those weak 16ths evenly while the other delays them toward the next beat.
+    props:
+      prompt: which clip swings the 16th notes into a bounced pocket?
+      focusTag: swing
+      clipA:
+        label: clip a
+        audio:
+          bpm: 94
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|X...|...."
+            snare: "....|X...|...g|X..g"
+            hat: "x.xx|x.x.|x.xx|x.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 94
+          swing: 0.6
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|X...|...."
+            snare: "....|X...|...g|X..g"
+            hat: "x.xx|x.x.|x.xx|x.x."
+      correctChoice: B
+      explanation: clip b applies 60% 16th swing, delaying the 1a/3a hi-hats and 3a/4a ghost snares into a bounced pocket while clip a keeps every 16th straight.
+    variation:
+      bpm: [82, 104]
+      kits: ["808"]
+
+  - id: sixteenth-swing-pocket-p2-ab
+    blockType: audio_ab_compare
+    hints:
+      - track how late the 1a kick and 2a ghost snare land before the next beat.
+      - heavy shuffle stretches weak e/a 16ths into a wide triplet gallop; medium pocket sits tighter.
+    props:
+      prompt: both clips swing—which clip stays in a tighter medium pocket?
+      focusTag: swing
+      clipA:
+        label: clip a
+        audio:
+          bpm: 84
+          swing: 0.5
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X..x|....|X...|..x."
+            snare: "....|X..g|....|X..."
+            hat: "X.xg|X.x.|X.xg|X.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 84
+          swing: 0.95
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X..x|....|X...|..x."
+            snare: "....|X..g|....|X..."
+            hat: "X.xg|X.x.|X.xg|X.x."
+      correctChoice: A
+      explanation: clip a holds a tighter 58% medium pocket (swing 0.50), while clip b pushes the 1a kick, 2a ghost snare, and 16th hats all the way to a 66% triplet shuffle.
+    variation:
+      bpm: [80, 100]
+      kits: ["808"]
+
+  - id: sixteenth-swing-pocket-p3-mc
+    blockType: multiple_choice
+    hints:
+      - inspect the 16-step preview and check which subdivisions hold hits.
+      - 16th swing only delays the offbeat e and a slots between beats and & offbeats.
+    props:
+      prompt: 16th swing is set to 59%, yet this groove sounds straight. why?
+      audio:
+        bpm: 96
+        swing: 0.55
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|..x.|X...|..x."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      patternPreview:
+        kick: "X...|..x.|X...|..x."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: opt-only-beats-and
+          label: only beats and &, no e/a 16ths
+        - id: opt-kick-cancels-swing
+          label: kick syncopation cancels 16th swing
+          diagnosticTag: misses_swing_requires_16ths
+        - id: opt-tempo-too-fast
+          label: tempo is too fast to swing
+          diagnosticTag: confuses_swing_with_tempo
+        - id: opt-swing-too-subtle
+          label: 59% swing is too subtle to hear
+          diagnosticTag: straight_vs_swing_missed
+      correctOptionId: opt-only-beats-and
+      shuffleOptions: true
+      explanation: every hit in the beat strip sits on a beat or & offbeat. because no hits occupy the e or a 16th slots, 16th swing has nothing to delay.
+    variation:
+      bpm: [84, 104]
+      kits: ["808"]
+
+  - id: sixteenth-swing-pocket-p4-feel
+    blockType: feel_matcher
+    judge: [swing]
+    hints:
+      - focus on the 1a/3a hi-hat ticks and the 2a/4a ghost snares leading into each beat.
+      - alternate play target and play mine—notice how late those weak 16ths arrive compared to your straight start.
+      - compare the swung presets by ear to hear whether the 1a/3a hats lean gently or bounce with a full triplet gallop.
+    props:
+      prompt: tempo is locked—dial the swing feel until play mine matches the target.
+      tracks:
+        kick: "X...|..x.|....|..x."
+        snare: "....|X..g|....|X..g"
+        hat: "x.xx|x.x.|x.xx|x.x."
+      kit: "808"
+      targetBpm: 96
+      initialBpm: 96
+      allowOctaveFlip: false
+      swingPresets: [straight, pocket, shuffle]
+      targetSwingPreset: shuffle
+      initialSwingPreset: straight
+      explanation: the target groove pushes its 1a/3a hi-hats and 2a/4a ghost snares all the way into a 66% triplet shuffle feel.
+    variation:
+      bpm: [82, 104]
+      kits: ["808"]
+
+  - id: sixteenth-swing-pocket-p5-feel
+    blockType: feel_matcher
+    judge: [bpm, swing]
+    hints:
+      - lock the pulse first—your starting tempo runs noticeably slower than the target.
+      - raise bpm in +5 or +10 steps until the beats 2 and 4 backbeats land together.
+      - once tempo locks, compare the 1a/3a hats and 3a ghost snare—your start bounces wider than the target's tighter swung feel.
+    props:
+      prompt: match both the target tempo and the 16th-note swing pocket.
+      tracks:
+        kick: "X.x.|....|X...|..x."
+        snare: "....|X...|...g|X..."
+        hat: "x.xg|x.x.|x.xg|x.x."
+      kit: "808"
+      targetBpm: 98
+      initialBpm: 76
+      bpmTolerance: 8
+      allowOctaveFlip: false
+      swingPresets: [straight, pocket, shuffle]
+      targetSwingPreset: pocket
+      initialSwingPreset: shuffle
+      explanation: the target runs at 98 bpm with a medium 58% pocket swing—faster than the 76 bpm start and tighter than a full 66% shuffle.
+    variation:
+      kits: ["808"]
+
+  - id: sixteenth-swing-pocket-p6-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    tags: [ghost_note]
+    hints:
+      - "pass 1 (kick): accent beats 1 and 3 (X), then place a normal kick (x) on the swung 3a."
+      - "pass 2 (snare): accent backbeats 2 and 4 (X), then listen on 2a for a quiet pickup."
+      - long-press 2a on snare to set a ghost hit (g) so it swings with the locked hat.
+    props:
+      prompt: transcribe kick and snare with velocity over the swung hats.
+      bpm: 92
+      swing: 0.55
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X..x|...."
+        snare: "....|X..g|....|X..."
+        hat: "X.x.|X.xg|X.x.|X.x."
+      starterTracks:
+        hat: "X.x.|X.xg|X.x.|X.x."
+      lockedTracks: [hat]
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: at 59% swing, the normal 3a kick (x) and quiet 2a ghost snare (g) both lean late into the next beat against the accented beats 1 and 3 kicks (X) and 2 and 4 backbeats (X).
+    variation:
+      bpm: [82, 102]
+      kits: ["808"]

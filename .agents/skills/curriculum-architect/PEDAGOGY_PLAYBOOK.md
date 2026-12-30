@@ -22,7 +22,7 @@ Course-agnostic instructional design and anti-boredom rules for `learn-hub`. Des
   - `multiple_choice` options: 3–4 concise labels of 2–6 words each (schema allows 2–6) so every button clears `48 px` cleanly without scrolling.
   - `explanation`: 1–2 sentences stating *why* the answer works.
 - **Modality balance:** pair short copy with playable audio (`audioPreview`, `audio`) or a compact read-only visual rather than writing long prose explanations. Never force the learner to read dense text while simultaneously decoding a visual pattern.
-- **Progressive hints:** provide up to 3 short `hints` on challenging steps that narrow attention incrementally (1: point to the beat, layer, or register; 2: name the structural cue; 3: give a concrete anchor without handing away the full solution on hint 1).
+- **Progressive hints:** provide up to 3 short `hints` on challenging steps that narrow attention incrementally (1: point to the beat, layer, or register; 2: name the structural cue; 3: give a concrete anchor without handing away the full solution on hint 1). Never leak 0-based code indexing ("odd steps") into learner-facing copy for `e`/`a` 16ths (say "weak `e`/`a` 16ths"), and never spoil answers in `hints` by naming `clip a`/`clip b` or exact winning option/preset labels.
 
 ## perception before symbol (audiation & internalization)
 

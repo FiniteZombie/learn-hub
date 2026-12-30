@@ -1,0 +1,179 @@
+id: u2-kick-syncopation
+title: kick anticipations & pickups
+summary: drop beat 3 and pull kicks early onto 2&, 2a, or 4a pickups for forward rhythmic momentum.
+estimatedMinutes: 5
+teaches:
+  - kick-anticipation
+uses:
+  - three-pass-transcription
+steps:
+  - id: u2-kick-syncopation-s1-ab
+    blockType: audio_ab_compare
+    hints:
+      - ignore the steady 2 & 4 snare and focus only on the low kick.
+      - one clip lands square on beat 3, while the other kicks early right after beat 2's snare and leaves beat 3 open.
+    props:
+      focusTag: hits
+      prompt: listen to both clips. which clip anticipates beat 3 early for forward pull?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 96
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 96
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|....|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      correctChoice: B
+      explanation: clip b drops beat 3 and pulls the second kick early onto 2&, creating forward momentum while snare and hats stay identical.
+
+  - id: u2-kick-syncopation-s2-callout
+    blockType: markdown_callout
+    props:
+      title: metric anticipation & pickups
+      emphasis: neutral
+      ctaLabel: continue
+      body: |-
+        **metric anticipation** pulls a kick ahead of a strong downbeat and leaves that downbeat silent.
+
+        - **2& or 2a anticipation:** dropping beat 3 lets the early kick borrow weight from the missing downbeat.
+        - **4a pickup:** tapping the final 16th launches momentum straight back into beat 1.
+
+        hear how shifting beat 3 onto 2& turns a flat rock beat into funk.
+      audioPreview:
+        bpm: 96
+        swing: 0
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|..x.|....|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+
+  - id: u2-kick-syncopation-s3-mc
+    blockType: multiple_choice
+    hints:
+      - count steady 8th notes with the hats as 1 &, 2 &, 3 &, 4 &.
+      - notice beat 3 stays silent on the kick—the second thump arrives right after beat 2's snare.
+    props:
+      prompt: listen to the kick layer. where does the second kick land in this groove?
+      shuffleOptions: true
+      audio:
+        bpm: 98
+        swing: 0
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|..x.|....|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: early-2-and
+          label: early on 2&, leaving beat 3 open
+        - id: square-beat-3
+          label: square on beat 3 downbeat
+          diagnosticTag: syncopated_kick_pulled_to_downbeat
+        - id: late-3-and
+          label: late on 3&, after beat 3
+          diagnosticTag: shift_off_by_one_16th
+        - id: beats-2-and-4
+          label: on beats 2 & 4 with the snare
+          diagnosticTag: backbeat_on_1_and_3
+      correctOptionId: early-2-and
+      explanation: the second kick lands early on 2&—aligned with the 2& hat right after beat 2's snare—leaving beat 3 open for forward pull.
+
+  - id: u2-kick-syncopation-s4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - snare and hat are locked—focus only on editing the kick track.
+      - clear beat 3 and pull that kick one 8th earlier onto 2&.
+      - keep beat 1, move beat 3 to 2& (row 2, col 3), and add a 4a pickup (row 4, col 4).
+    props:
+      prompt: move beat 3 kick to 2& and add a 4a pickup to match target.
+      bpm: 96
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks:
+        - snare
+        - hat
+      initialFocusTrack: kick
+      targetTracks:
+        kick: "X...|..x.|....|...x"
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      starterTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: shifting beat 3 onto 2& opens the center of the bar, and the 4a pickup launches momentum straight back into beat 1.
+
+  - id: u2-kick-syncopation-s5-ab
+    blockType: audio_ab_compare
+    hints:
+      - both clips drop beat 3 and place the second kick early inside beat 2.
+      - listen for the kick that arrives between the 2& hat and beat 3 instead of landing on the 2& hat.
+    props:
+      focusTag: hits
+      prompt: which clip places the anticipation tighter on 2a, right before beat 3?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 96
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|....|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 96
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|...x|....|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      correctChoice: B
+      explanation: clip a hits with the 2& hat, while clip b waits until 2a—just one 16th before the silent beat 3—for a tighter funk and hip-hop pull.
+
+  - id: u2-kick-syncopation-s6-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - "pass 1 (kick): anchor beat 1, then place the tight 2a anticipation and a 3& rebound."
+      - "pass 2 (snare): lock the standard backbeat on beats 2 and 4 (col 1)."
+      - "pass 3 (hat): fill straight 8th notes on every beat and & (cols 1 and 3 on all four rows)."
+    props:
+      prompt: transcribe kick, snare, and hat from scratch with the 2a anticipation.
+      bpm: 94
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      initialFocusTrack: kick
+      targetTracks:
+        kick: "X...|...x|..x.|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: the kick anchors beat 1, pulls tight on 2a, and rebounds on 3& while 2 & 4 snare and straight 8th hats frame the syncopation.

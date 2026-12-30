@@ -5,7 +5,12 @@
     "eighth-sixteenth-subdivisions",
     "open-hat-choke",
     "tempo-feel-framing",
-    "three-pass-transcription"
+    "three-pass-transcription",
+    "kick-anticipation",
+    "velocity-hierarchy",
+    "ghost-snare-pickups",
+    "sixteenth-swing-pocket",
+    "tresillo-clave-pulse"
   ],
   "lessons": [
     "u1-pulse-and-grid",
@@ -13,7 +18,12 @@
     "u1-hat-subdivisions",
     "u1-open-hat-choke",
     "u1-tempo-feel-framing",
-    "u1-straight-grid-transcription"
+    "u1-straight-grid-transcription",
+    "u2-kick-syncopation",
+    "u2-velocity-hierarchy",
+    "u2-ghost-snare-pickups",
+    "u2-swing-and-pocket",
+    "u2-tresillo-and-clave"
   ],
   "renamed": {
     "concepts": {},

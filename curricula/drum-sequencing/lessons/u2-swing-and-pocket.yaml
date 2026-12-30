@@ -1,0 +1,214 @@
+id: u2-swing-and-pocket
+title: 16th-note swing & pocket
+summary: lock straight, pocket, and shuffle 16th-note swing by ear before transcribing inside a swung groove.
+estimatedMinutes: 6
+teaches:
+  - sixteenth-swing-pocket
+uses:
+  - tempo-feel-framing
+  - ghost-snare-pickups
+steps:
+  - id: u2-swing-and-pocket-s1-ab
+    blockType: audio_ab_compare
+    judge:
+      - swing
+    hints:
+      - focus on the quiet ghost snares and late pickup hits between the main beats.
+      - one clip places every 16th evenly, while the other nudges those weak 16ths slightly late.
+    props:
+      prompt: listen to both clips. which clip delays the weak 16ths into a swung pocket?
+      focusTag: swing
+      clipA:
+        label: clip a
+        audio:
+          bpm: 90
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|....|...x"
+            snare: "....|X..g|.g..|X..."
+            hat: "x.x.|x.xg|x.x.|x.xg"
+      clipB:
+        label: clip b
+        audio:
+          bpm: 90
+          swing: 0.55
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|....|...x"
+            snare: "....|X..g|.g..|X..."
+            hat: "x.x.|x.xg|x.x.|x.xg"
+      correctChoice: B
+      explanation: clip b applies 0.55 swing, delaying weak e and a 16th steps into a relaxed boom-bap pocket while clip a stays straight at 0.00.
+
+  - id: u2-swing-and-pocket-s2-callout
+    blockType: markdown_callout
+    props:
+      title: how 16th-note swing works
+      emphasis: neutral
+      ctaLabel: continue
+      body: |-
+        global 16th-note swing delays weak **e** and **a** 16th steps from straight (`50%`) toward triplet shuffle (`66%`), leaving beats and `&` offbeats fixed.
+
+        an 8th-note-only groove has zero **e** or **a** hits, so turning up 16th swing leaves it sounding straight.
+
+        this grid uses uniform global swing; per-hit unquantized micro-timing (like j dilla "drunk" feel) belongs in a daw or unquantized pad controller.
+      audioPreview:
+        bpm: 90
+        swing: 0.55
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|..x.|....|...x"
+          snare: "....|X..g|.g..|X..."
+          hat: "x.x.|x.xg|x.x.|x.xg"
+
+  - id: u2-swing-and-pocket-s3-mc
+    blockType: multiple_choice
+    hints:
+      - scan the 16-step preview—every hit lands on a main beat or an & offbeat.
+      - 16th-note swing only delays hits sitting on the weak e and a slots.
+    props:
+      prompt: this 8th-note clip has 0.60 swing turned on, yet sounds straight. why?
+      shuffleOptions: true
+      audio:
+        bpm: 92
+        swing: 0.6
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      patternPreview:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: no-16th-hits
+          label: no e or a 16th hits
+        - id: kick-only-swing
+          label: swing only shifts kicks, not hats
+          diagnosticTag: misses_swing_requires_16ths
+        - id: swing-too-small
+          label: 0.60 swing is too subtle
+          diagnosticTag: straight_vs_swing_missed
+        - id: tempo-too-slow
+          label: 92 bpm is too slow
+          diagnosticTag: confuses_swing_with_tempo
+      correctOptionId: no-16th-hits
+      explanation: in the 16-step preview, every kick, snare, and hat sits on beats or & offbeats. without hits in the e and a slots, 0.60 swing has nothing to delay.
+
+  - id: u2-swing-and-pocket-s4-ab
+    blockType: audio_ab_compare
+    judge:
+      - swing
+    hints:
+      - listen closely to the 4a kick pickup and the 2a/3e ghost snares around beat 3.
+      - heavy shuffle delays those weak 16ths almost into a bouncy 2-to-1 triplet lilt.
+    props:
+      prompt: both clips are swung. which clip pushes the swing all the way to a heavy triplet shuffle?
+      focusTag: swing
+      clipA:
+        label: clip a
+        audio:
+          bpm: 88
+          swing: 0.5
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|....|...x"
+            snare: "....|X..g|.g..|X..."
+            hat: "x.x.|x.xg|x.x.|x.xg"
+      clipB:
+        label: clip b
+        audio:
+          bpm: 88
+          swing: 0.95
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|....|...x"
+            snare: "....|X..g|.g..|X..."
+            hat: "x.x.|x.xg|x.x.|x.xg"
+      correctChoice: B
+      explanation: clip b pushes swing to 0.95 (near 66% triplet shuffle), delaying weak e hits toward & and a hits into the next beat, while clip a stays in a medium 0.50 boom-bap pocket.
+
+  - id: u2-swing-and-pocket-s5-feel
+    blockType: feel_matcher
+    judge:
+      - swing
+    hints:
+      - toggle between play target and play mine while focusing on the 2a/3e ghost snares and 4a kick.
+      - compare how late those weak 16ths feel—even spacing is straight, a gentle lilt is pocket, and a heavy triplet bounce is shuffle.
+    props:
+      prompt: match the groove's swing feel by ear using the swing presets.
+      tracks:
+        kick: "X...|....|..x.|...x"
+        snare: "....|X..g|.g..|X..."
+        hat: "x.x.|x.xg|x.x.|x.x."
+      kit: "808"
+      targetBpm: 90
+      initialBpm: 90
+      allowOctaveFlip: false
+      swingPresets:
+        - straight
+        - pocket
+        - shuffle
+      targetSwingPreset: pocket
+      initialSwingPreset: straight
+      explanation: pocket (58% / 0.50) gives the ghost snares and 4a kick a relaxed bounce without pushing all the way into a 66% triplet shuffle.
+
+  - id: u2-swing-and-pocket-s6-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+      - swing
+    hints:
+      - match the tempo first by toggling play target and play mine until the beats 2 and 4 snares lock pace.
+      - once the snare pace matches, listen to the 2a/3e ghost snares and 3a hat to hear whether the bounce is straight, medium, or heavy triplet.
+    props:
+      prompt: lock both the tempo and swing pocket of this groove by ear.
+      tracks:
+        kick: "X...|..x.|....|...x"
+        snare: "....|X..g|.g..|X..."
+        hat: "x.x.|x.x.|x.xg|x.x."
+      kit: "808"
+      targetBpm: 86
+      initialBpm: 110
+      bpmTolerance: 8
+      allowOctaveFlip: false
+      swingPresets:
+        - straight
+        - pocket
+        - shuffle
+      targetSwingPreset: pocket
+      initialSwingPreset: straight
+      explanation: locking tempo first near 86 bpm reveals the medium pocket (58%) swing on the ghost snares, 3a hat, and 4a kick pickup.
+
+  - id: u2-swing-and-pocket-s7-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - transcribe in 3 passes—lock the low kick hits first, then snare, then closed hats.
+      - listen for a syncopated kick on 2& plus a swung 4a pickup, and steady normal 8th hats.
+      - keep beats 2 and 4 accented (X) on snare, and tuck two quiet ghost (g) pickups around beat 3.
+    props:
+      prompt: transcribe the swung 3-track groove by ear, including ghost snares.
+      bpm: 88
+      swing: 0.55
+      kit: "808"
+      targetTracks:
+        kick: "X...|..x.|....|...x"
+        snare: "....|X..g|.g..|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: with 0.55 swing locked, the 2a and 3e ghost snares plus the 4a kick pickup automatically lean into the pocket while the 8th-note hats stay steady.

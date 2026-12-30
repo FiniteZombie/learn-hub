@@ -223,7 +223,7 @@ test('nav-sandbox opens 7-voice sandbox with presets, steps, 2-bar toggle, bpm/t
   await expect(playToggle).toContainText(/play/i);
 });
 
-test('roadmap.html loads roadmap.json, selects session-9 next, and switches tabs without overflow', async ({
+test('roadmap.html loads roadmap.json, selects the active next session, and switches tabs without overflow', async ({
   page,
 }) => {
   await page.route('https://api.github.com/repos/FiniteZombie/learn-hub/issues*', async (route) => {
@@ -234,11 +234,22 @@ test('roadmap.html loads roadmap.json, selects session-9 next, and switches tabs
     });
   });
 
+  const roadmapResponse = await page.request.get('/roadmap.json');
+  expect(roadmapResponse.ok()).toBe(true);
+  const roadmapData = (await roadmapResponse.json()) as {
+    nextSessionId: string;
+    sessions: Array<{ id: string; number: number }>;
+  };
+  const nextSession = roadmapData.sessions.find((s) => s.id === roadmapData.nextSessionId);
+  expect(nextSession, 'roadmap.json nextSessionId should match a session').toBeDefined();
+
   await page.goto('/roadmap.html', { waitUntil: 'networkidle' });
 
   await expect(page.getByTestId('roadmap-plan-updates-banner')).toHaveCount(0);
   await expect(page.getByTestId('roadmap-needs-you-banner')).toHaveCount(0);
-  await expect(page.locator('.detail-title')).toContainText(/session 9/i);
+  await expect(page.locator('.detail-title')).toContainText(
+    new RegExp(`session ${nextSession!.number}`, 'i'),
+  );
   await expect(page.locator('.detail-card')).toContainText(/next/i);
   await expect(page.locator('.detail-card')).toContainText(/where/i);
   await expect(page.locator('.detail-card')).toContainText(/model/i);

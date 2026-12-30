@@ -1,0 +1,216 @@
+id: u2-velocity-hierarchy
+title: velocity hierarchy & accents
+summary: shape pulse inside dense grids using X accents, x normal hits, and g ghost notes via long-press.
+estimatedMinutes: 6
+teaches:
+  - velocity-hierarchy
+uses:
+  - eighth-sixteenth-subdivisions
+  - three-pass-transcription
+steps:
+  - id: u2-velocity-hierarchy-s1-ab
+    blockType: audio_ab_compare
+    judge:
+      - velocity
+    hints:
+      - focus on the closed hi-hat—both clips hit all 16 steps at 98 bpm.
+      - listen for which clip makes beats 1 to 4 stand out brightly while softening e and a.
+    props:
+      prompt: listen to both 16th-note grooves. which clip shapes natural pulse hierarchy instead of sounding flat?
+      focusTag: velocity
+      clipA:
+        label: clip a
+        audio:
+          bpm: 98
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "xxxx|xxxx|xxxx|xxxx"
+      clipB:
+        label: clip b
+        audio:
+          bpm: 98
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+      correctChoice: B
+      explanation: clip b accents beats 1 to 4 (X) and softens e and a to ghost notes (g), carving a clear pulse out of dense 16ths while clip a fires every hat at flat equal volume.
+
+  - id: u2-velocity-hierarchy-s2-callout
+    blockType: markdown_callout
+    props:
+      title: sculpting dynamics with long-press
+      emphasis: neutral
+      ctaLabel: continue
+      body: |
+        long-press any cell (~350 ms) to pick its dynamic tier instead of firing flat hits:
+
+        - **X accent** (bright cyan square with ▲): louder and brighter for beat landmarks.
+        - **x normal** (filled circle): steady groove weight.
+        - **g ghost** (quiet hollow ring): softer and duller for subtle forward texture.
+
+        contrasting gain and filter brightness lets dense 16ths breathe.
+      audioPreview:
+        bpm: 98
+        swing: 0
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+
+  - id: u2-velocity-hierarchy-s3-mc
+    blockType: multiple_choice
+    judge:
+      - velocity
+    hints:
+      - keep your ear on the kick and snare—both stay straight at 98 bpm across bar 1 and bar 2.
+      - "listen to the hi-hat dynamics: bar 1 rises and falls across each beat, while bar 2 hits every 16th equally hard."
+    props:
+      prompt: in this 2-bar clip, why does bar 2 sound stiffer than bar 1?
+      shuffleOptions: true
+      audio:
+        bpm: 98
+        swing: 0
+        bars: 2
+        kit: "808"
+        resolveDownbeat: false
+        tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+        bar2Tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "xxxx|xxxx|xxxx|xxxx"
+      options:
+        - id: flat-sixteenth-volume
+          label: every 16th hat plays at flat equal volume
+        - id: faster-bpm
+          label: bar 2 speeds up to a faster bpm
+          diagnosticTag: mistakes_density_for_higher_bpm
+        - id: removes-swing
+          label: bar 2 removes 16th-note swing
+          diagnosticTag: straight_vs_swing_missed
+        - id: extra-snare-hits
+          label: bar 2 adds extra snare hits on weak 16ths
+          diagnosticTag: ghost_as_full_hit
+      correctOptionId: flat-sixteenth-volume
+      explanation: both bars stay straight at 98 bpm with identical kick and snare, but bar 2 flattens the Xgxg hi-hat contour into equal-volume hits, erasing the pulse hierarchy.
+
+  - id: u2-velocity-hierarchy-s4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    hints:
+      - keep all 16 hi-hat hits in place—only long-press cells to change their velocity tier.
+      - long-press column 1 (beats 1 to 4) to X accent and leave column 3 (&) as normal x.
+      - long-press columns 2 and 4 (e and a) on every beat to g ghost so each row reads X g x g.
+    props:
+      prompt: long-press beats 1 to 4 to X accents and e/a to g ghosts.
+      bpm: 98
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      targetTracks:
+        hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+      starterTracks:
+        hat: "xxxx|xxxx|xxxx|xxxx"
+      explanation: setting beats 1 to 4 to X, & to x, and e/a to g turns a flat 16th hi-hat stream into a breathing pulse without moving a single slot.
+
+  - id: u2-velocity-hierarchy-s5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    hints:
+      - kick and snare are locked—all 8th-note hats are already placed on columns 1 and 3.
+      - "listen to play target: every downbeat hat hits louder and brighter than the & offbeat."
+      - long-press column 1 on beats 1, 2, 3, and 4 to X accent while keeping & at x.
+    props:
+      prompt: long-press each beat downbeat hat to X while keeping & hits at x.
+      bpm: 102
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: hat
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "X.x.|X.x.|X.x.|X.x."
+      starterTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: accenting beats 1 to 4 (X) over normal & offbeats (x) gives straight 8th-note hats a grounded downbeat push against the locked kick and snare.
+
+  - id: u2-velocity-hierarchy-s6-ab
+    blockType: audio_ab_compare
+    judge:
+      - velocity
+    hints:
+      - both clips play straight 8th-note hats over the same kick and snare—only the X accent position shifts.
+      - "listen between beats 1, 2, 3, and 4: the upbeat bounce pops on every & offbeat."
+    props:
+      prompt: which clip accents the offbeat & hats for an upbeat bounce?
+      focusTag: velocity
+      clipA:
+        label: clip a
+        audio:
+          bpm: 100
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "X.x.|X.x.|X.x.|X.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 100
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.X.|x.X.|x.X.|x.X."
+      correctChoice: B
+      explanation: clip b shifts the bright X accent onto every & offbeat (x.X.) while keeping downbeats at x, flipping clip a's grounded push into an upbeat bounce.
+
+  - id: u2-velocity-hierarchy-s7-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    hints:
+      - "pass 1 & 2: place accented X kicks on beats 1 and 3 and accented X snares on beats 2 and 4."
+      - "pass 3 (hat): put accented X hits on beats 1 to 4 and normal x hits on every &."
+      - "listen to beats 2 and 4: both add a soft g ghost hat on the final a 16th (column 4)."
+    props:
+      prompt: transcribe the full 3-track groove by ear, matching X, x, and g dynamics.
+      bpm: 96
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      initialFocusTrack: kick
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "X.x.|X.xg|X.x.|X.xg"
+      explanation: anchoring X kicks on 1 and 3 and X snares on 2 and 4 leaves room for X.x. hats with quiet g pickups on 2a and 4a to pull the bar forward.

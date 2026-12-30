@@ -1,0 +1,152 @@
+conceptId: velocity-hierarchy
+items:
+  - id: velocity-hierarchy-p1-ab
+    blockType: audio_ab_compare
+    variation:
+      bpm: [92, 116]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: "which clip shapes the hi-hat with accented beats and quiet ghost steps?"
+      focusTag: velocity
+      clipA:
+        label: "clip a"
+        audio:
+          tracks:
+            kick: "X...|..x.|....|...."
+            snare: "....|X...|....|X..."
+            hat: "xxxx|x.x.|xxxx|x.x."
+          bpm: 108
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: "clip b"
+        audio:
+          tracks:
+            kick: "X...|..x.|....|...."
+            snare: "....|X...|....|X..."
+            hat: "Xgxg|X.x.|Xgxg|X.x."
+          bpm: 108
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: "B"
+      explanation: "clip b contrasts bright X downbeats against quiet g 16ths on beats 1 and 3, while clip a hits every hat at the same flat x level."
+
+  - id: velocity-hierarchy-p2-mc
+    blockType: multiple_choice
+    hints:
+      - "keep your ear on the hi-hat dynamics as bar 1 hands off to bar 2—kick, snare, and hit timing stay identical."
+      - "in bar 1, every & offbeat pops brightly over lighter surrounding hats; notice what changes in bar 2."
+    variation:
+      bpm: [90, 114]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: "in this 2-bar clip, why does bar 2 lose the bouncy upbeat lift of bar 1?"
+      audio:
+        tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "....|X...|....|X..."
+          hat: "x.Xg|x.X.|x.Xg|x.X."
+        bar2Tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "....|X...|....|X..."
+          hat: "x.xx|x.x.|x.xx|x.x."
+        resolveDownbeat: false
+        bpm: 104
+        swing: 0
+        bars: 2
+        kit: "808"
+      options:
+        - id: hat-accents-flattened
+          label: "bar 2 flattens offbeat hat accents"
+        - id: same-hat-volume
+          label: "both bars keep identical hat volume"
+          diagnosticTag: accent_hierarchy_flat
+        - id: slower-tempo
+          label: "bar 2 slows the tempo down"
+          diagnosticTag: mistakes_density_for_higher_bpm
+        - id: swing-removed
+          label: "bar 2 removes 16th-note swing"
+          diagnosticTag: straight_vs_swing_missed
+      correctOptionId: hat-accents-flattened
+      shuffleOptions: true
+      explanation: "both bars share the same bpm, straight timing, and hit slots, but bar 1 accents every & with X and tucks quiet g pickups on 1a and 3a while bar 2 flattens every hat to x."
+
+  - id: velocity-hierarchy-p3-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    hints:
+      - "keep all existing hat hits in place—listen for every & offbeat popping bright in play target."
+      - "long-press column 3 (&) to X across all four beats while keeping column 1 at x."
+      - "on beats 2 and 4, long-press the final a step (column 4) down to a quiet g ghost."
+    variation:
+      bpm: [94, 116]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: "sculpt the flat hats into accented & offbeats with quiet ghost pickups."
+      bpm: 110
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        hat: "x.X.|x.Xg|x.X.|x.Xg"
+      starterTracks:
+        hat: "x.x.|x.xx|x.x.|x.xx"
+      lockedTracks: [kick, snare]
+      allowPlayTarget: true
+      explanation: "accenting every & with X over normal x beats lifts the four-on-the-floor groove, while quiet g pickups on 2a and 4a tuck smoothly into beats 3 and 1."
+
+  - id: velocity-hierarchy-p4-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    hints:
+      - "compare beats 1 and 3 against beats 2 and 4 in play target—every downbeat pops bright."
+      - "on beats 1 and 3, the & hit dips to a quiet g before a normal x on a."
+      - "set column 1 to X on all four beats, and set column 3 (&) to g on beats 1 and 3."
+    variation:
+      bpm: [88, 112]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: "shape the hat dynamics into accented beats with a ghost-to-normal pickup."
+      bpm: 94
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|..x.|....|...."
+        snare: "....|X...|....|X..."
+        hat: "X.gx|X.x.|X.gx|X.x."
+      starterTracks:
+        hat: "x.xx|x.x.|x.xx|x.x."
+      lockedTracks: [kick, snare]
+      allowPlayTarget: true
+      explanation: "accenting every downbeat with X and tucking a quiet g on 1& and 3& lets the normal x on a launch forward into the backbeat."
+
+  - id: velocity-hierarchy-p5-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    hints:
+      - "work in three passes: anchor X kicks on beats 1 and 3 (plus a lighter x on 3a), then X snares on 2 and 4."
+      - "every hat beat starts with a bright X followed by a quiet g on &, plus a normal x pickup on 4a."
+      - "check velocities across tracks: kick is X on 1 and 3 with x on 3a; snares are X on 2 and 4; beat 4 hat ends X.gx."
+    variation:
+      bpm: [88, 114]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: "transcribe all three tracks with full accent, normal, and ghost dynamics."
+      bpm: 100
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|X..x|...."
+        snare: "....|X...|....|X..."
+        hat: "X.g.|X.g.|X.g.|X.gx"
+      lockedTracks: []
+      allowPlayTarget: true
+      explanation: "matching X accents on the main kicks, backbeat snares, and hat beats while softening the 3a kick, & hats, and 4a pickup locks all three tracks into one dynamic hierarchy."
