@@ -14,7 +14,10 @@ Applies to `src/app/`, `src/blocks/`, `src/audio/`, `src/engine/`, `src/db/`, `s
 
 - **Never rely on red vs green alone.** Use blue/cyan = good, red = bad, yellow = warning, gray/white = neutral. Pair every state color with shape, size, or brightness (e.g. missing = dashed outline, extra = `×`).
 - **Lowercase UI labels** unless a brief specifies otherwise.
-- **Neutral visual style:** mark temporary look/copy choices in `changes/<slug>.yaml` under `placeholders`.
+- **Cohesive visual direction:** `learn-hub` uses an OLED cyberpunk synth-city aesthetic (`Tron: Legacy × ReBoot`: dark OLED neon glow with rhythmic energy in dark mode; crisp sunlit architectural contrast in light mode; see `docs/specs/` for approved surface specs). Commit to one cohesive visual metaphor per surface—never mash up unrelated themes. Mark any remaining temporary look/copy choices in `changes/<slug>.yaml` under `placeholders`.
+- **Visual hierarchy & space budget:** screen space must be earned by utility—primary interactive elements and high-frequency surfaces take the most room. Never shrink primary content to fit decorative sidebars or gimmicky chrome (e.g. side equalizer bars).
+- **Purposeful animation & depth:** thematic glow, 2.5D depth, and motion are encouraged when they live on or beneath primary elements and emphasize real state/hierarchy (e.g. height and lit tiers for mastery, glow pools and beams for active/due targets, flowing multi-lane circuit buses for unlocked paths)—never strip personality into sterile flat boxes, and always disable animations under `prefers-reduced-motion: reduce`.
+- **Legible portrait geometry:** keep 2.5D perspective immediately readable for vertical phone scrolling (symmetric head-on facades rather than ambiguous skewed side flaps), with horizontal, un-skewed text (`>= 12 px`).
 
 ## interactive blocks
 
