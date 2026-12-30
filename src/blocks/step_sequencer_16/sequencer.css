@@ -472,7 +472,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: clamp(48px, calc(25dvh - 146px), 58px);
+  height: clamp(48px, calc(var(--app-height, 100dvh) * 0.25 - 146px), 58px);
   min-height: 48px;
   min-width: 48px;
   padding: 0;

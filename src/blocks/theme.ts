@@ -63,7 +63,7 @@ export const BLOCK_TOP_AREA_STYLE: React.CSSProperties = {
 export const BLOCK_FOOTER_STYLE: React.CSSProperties = {
   marginTop: 'auto',
   paddingTop: '12px',
-  paddingBottom: 'max(4px, env(safe-area-inset-bottom))',
+  paddingBottom: '4px',
   display: 'flex',
   flexDirection: 'column',
   gap: '10px',

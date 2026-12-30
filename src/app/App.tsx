@@ -631,7 +631,7 @@ export function App() {
           : 'home';
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${showBottomNav ? ' app-shell-with-nav' : ''}`}>
       {updateAvailable && (
         <div className="update-banner" data-testid="pwa-update-banner" role="alert">
           <p className="update-banner-text">! update available — reload when you finish this step</p>
@@ -1325,7 +1325,7 @@ export function App() {
       ) : null}
 
       {showBottomNav && (
-        <nav className="bottom-nav" aria-label="primary navigation">
+        <nav className="bottom-nav" aria-label="primary navigation" data-testid="bottom-nav">
           <button
             type="button"
             className={`nav-btn ${activeNavTab === 'home' ? 'nav-btn-active' : ''}`}
