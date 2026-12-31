@@ -23,8 +23,8 @@ Route new bugs, ideas, features, and lessons to the lightest lane that matches h
 ### fast routing rules
 
 - **Just spotted a bug or small idea while playing?** Flag it in-app or share a screenshot — never break flow to open a chat.
-- **Want to pick between 2–3 UI layouts asynchronously on your phone?** Flag or file an issue asking for interactive prototypes (triggers `.agents/skills/design-prototypes/SKILL.md` Stage 1 -> live GitHub Pages options -> reply on the issue -> Stage 2 fresh `Orchestrator`).
-- **Want a live creative back-and-forth on a larger UX feature?** Run `/grill-me` (`Gemini Neon High`) to write `docs/specs/<slug>.md`, then open a **brand-new chat** running `/plan` (`Orchestrator`) to implement.
+- **Brainstorming any visual/UX change (default UX precedent)?** Start **prototypes-first** via `.agents/skills/design-prototypes/SKILL.md`: either kick off a direct `/swarm` (`Gemini Neon High`) pitching your own layout ideas + an optional agent wildcard, or file an async feedback/issue request. Tap through the live GitHub Pages prototypes on your phone first—then either pick/remix straight into a fresh `/plan` (`Orchestrator`) build, or run a short visual-anchored `/grill-me` *after* tapping the prototypes if non-visual edge cases remain.
+- **Designing non-visual mechanics, strategy, or post-prototype edge cases?** Run `/grill-me` (`Gemini Neon High`) to lock `docs/specs/<slug>.md`, then open a **brand-new chat** running `/plan` (`Orchestrator`) to implement.
 - **Clear goal, don't care about pixel hand-holding, want research rigor?** Run `/goal` (`Orchestrator`, or `Gemini Neon High` if research/engine-heavy) and let it research, document rules in `PEDAGOGY_PLAYBOOK.md`, build, verify, and auto-merge.
 - **Want new lessons?** Use Laptop `/run-workflow` on `scripts/workflows/author-unit.py` (single unit or multi-unit batch) or Remote `/swarm` from your phone for a single unit.
 
@@ -45,10 +45,10 @@ Route new bugs, ideas, features, and lessons to the lightest lane that matches h
 | command | role | typical model | use when |
 | :--- | :--- | :--- | :--- |
 | *(plain prompt)* | Quick Q&A, status check, or tiny `S` fix | `Orchestrator` | Single-turn question, status audit (`workflow-advisor`), or localized 1–2 file edit. |
-| `/grill-me` | Interactive design interview | `Gemini Neon (High)` | Solidifying creative taste, UX flows, and trade-offs into `docs/specs/<slug>.md` (stop before coding). |
-| `/plan` | Implementation plan + Proceed | `Orchestrator` | Turning a locked spec or `M` feature into an ordered file/test plan and executing it in a **fresh chat**. |
+| `/grill-me` | Interactive design interview | `Gemini Neon (High)` | Locking non-visual mechanics, strategy, or post-prototype edge cases into `docs/specs/<slug>.md` (stop before coding). |
+| `/plan` | Implementation plan + Proceed | `Orchestrator` | Turning a chosen prototype, locked spec, or `M` feature into an ordered file/test plan and executing it in a **fresh chat**. |
 | `/goal` | Unattended end-to-end delivery | `Orchestrator` (or `Neon High`) | Research-backed or multi-step work that must not stop early until CI, Playwright, and auto-merge PR are green. |
-| `/swarm` | Parallel breadth + shared board | `Gemini Neon (High)` | Triage + multi-issue batch PRs, blueprint + adversarial critic audits, or Remote single-unit curriculum authoring on disjoint YAML paths. |
+| `/swarm` | Parallel breadth + shared board | `Gemini Neon (High)` | Prototypes-first UX exploration (`design-prototypes`), triage + multi-issue batch PRs, research/blueprint + critic audits, or Remote single-unit curriculum authoring on disjoint files. |
 | `/run-workflow` | Deterministic Python fan-out (Laptop) | `Gemini Neon (High)` | Running `scripts/workflows/author-unit.py` for single or multi-unit curriculum generation (`unit` or `units`). |
 | `/boost` | Deep single-problem challenge rounds | `Gemini Neon (High)` | Slippery audio clock, Android lifecycle, or race-condition bugs that need test-backed challenge-and-retry loops. |
 | `/learn` | Persist workflow lessons | `Orchestrator` | End of any chat where you corrected an agent or discovered a repeatable pattern worth saving into `.agents/` or this playbook. |
@@ -67,27 +67,44 @@ Surface: Remote or Laptop · Model: `Orchestrator (Neon High + Helium High)`
 Follow .agents/skills/workflow-advisor/SKILL.md and audit where learn-hub stands right now (origin/main commits, open PRs/issues, both CI and Deploy Pages runs, and origin/feedback inbox/). Keep everything spoiler-free and recommend the cleanest next step.
 ```
 
-### 2. async UI exploration via github issue (`design-prototypes`)
+### 2. prototypes-first UX exploration (`design-prototypes`)
 
-Surface: In-app **Settings -> send feedback** (`feature`) or GitHub Issue
+Preferred default for visual UX brainstorming so you can tap real mobile screens on GitHub Pages before answering abstract design questions or touching `src/app/`.
+
+**Direct `/swarm` (pitch your own variants)** — Surface: Remote or Laptop · Model: `Gemini Neon (High)`
+
+```text
+/swarm Explore interactive mobile UX prototypes for <feature> under public/prototypes/<slug>/ per .agents/skills/design-prototypes/SKILL.md (Stage 1 only — do NOT edit src/app/). Read relevant docs/specs/ and current app styling/tokens first (never spoil lesson answers or pattern strings).
+
+Build genuinely distinct options (one disjoint option-*.html file per worker, preserving OLED cyberpunk dark + light toggle, lowercase labels, colorblind-safe states, >= 48 px touch targets, zero overflow at 411x816 and 360x800, and ?clean=1 demo toolbar toggle):
+- Option A: <your idea 1>
+- Option B: <your idea 2>
+- Option C: <your idea 3, or "agent wildcard direction">
+
+Coordinator builds index.html comparison hub, captures & visually inspects 411x816 PNG previews under previews/, extends tests/e2e/prototypes.spec.ts, runs npm run check && npm run build && npx playwright test, adds changes/<slug>-prototypes.yaml, and opens an auto-merge Stage 1 PR (plus per-option preview comments labeled needs-you on a tracking GitHub Issue).
+```
+
+**Async via phone feedback / GitHub Issue** — Surface: In-app **Settings -> send feedback** (`feature`) or GitHub Issue
 
 ```text
 Feature / UX idea: <describe the screen or interaction you want to improve>.
 Please explore 2–3 interactive HTML prototype options first per .agents/skills/design-prototypes/SKILL.md (Stage 1: publish under public/prototypes/<slug>/, post previews and live links on this issue, and label needs-you before touching src/app/).
 ```
 
-### 3. live creative spec -> fresh implementation (`/grill-me` -> `/plan`)
+### 3. spec interview -> fresh implementation (`/grill-me` -> `/plan`)
+
+Best for non-visual mechanics/strategy or a quick visual-anchored follow-up *after* tapping live prototypes.
 
 **Chat 1 (Spec only)** — Surface: Remote or Laptop · Model: `Gemini Neon (High)`
 
 ```text
-/grill-me Help me design <feature>. Read the relevant files under src/ and docs/ first (never spoil lesson answers or pattern strings). Pitch 2–3 creative directions with an interactive visual mockup (generative_ui) or crisp diagrams, then grill me one decision at a time until we lock every detail. Do NOT write app code here—save the approved spec to docs/specs/<slug>.md so a fresh planning agent can build it.
+/grill-me Help me lock the spec for <feature>. Read the relevant files under src/, docs/, and any existing public/prototypes/<slug>/ first (never spoil lesson answers or pattern strings). Grill me one decision at a time on remaining edge cases and trade-offs until every detail is locked. Do NOT write app code here—save the approved spec to docs/specs/<slug>.md so a fresh planning agent can build it.
 ```
 
 **Chat 2 (Fresh build)** — Surface: Remote or Laptop · Model: `Orchestrator (Neon High + Helium High)`
 
 ```text
-/plan Read docs/specs/<slug>.md along with .agents/rules/app-engineering.md and relevant src/ files, then plan and implement the feature cleanly with unit tests, mobile Playwright e2e coverage (411x816 and 360x800), visual screenshot verification, changes/<slug>.yaml, and an auto-merge PR.
+/plan Read docs/specs/<slug>.md (and any chosen public/prototypes/<slug>/option-*.html) along with .agents/rules/app-engineering.md and relevant src/ files, then plan and implement the feature cleanly with unit tests, mobile Playwright e2e coverage (411x816 and 360x800), visual screenshot verification, changes/<slug>.yaml, and an auto-merge PR.
 ```
 
 ### 4. unattended research-backed feature (`/goal`)
@@ -126,18 +143,27 @@ Surface: Remote (or **Settings -> feedback outbox & settings -> run antigravity 
 
 ### 7. music expansion — phase 1–2: multi-course ux + cross-course compiler
 
-Follows `docs/specs/music-curriculum-roadmap.md` (5 parallelizable courses, strict Box >= 2 cross-course gating from Lesson 1).
+Follows `docs/specs/music-curriculum-roadmap.md` (5 parallelizable courses, strict Box >= 2 cross-course gating from Lesson 1), using the **prototypes-first** UX workflow so you can tap real mobile screens before locking details.
 
-**Session 1 (UX Spec only)** — Surface: Remote or Laptop · Model: `Gemini Neon (High)`
+**Session 1 (Prototypes-First `/swarm` — no `src/app/` edits)** — Surface: Remote or Laptop · Model: `Gemini Neon (High)`
 
 ```text
-/grill-me Help me design the multi-course UX for learn-hub. Read docs/specs/music-curriculum-roadmap.md, docs/specs/lesson-map.md, and relevant files under src/app/ and src/engine/ first (never spoil lesson answers or pattern strings). Pitch 2–3 creative directions with an interactive visual mockup (generative_ui) covering 5 courses (live + locked/upcoming), parallel study switching, cross-course blocking prerequisite callouts with jump links, and global vs. per-course due reviews. Grill me one decision at a time until every detail is locked. Do NOT write app code here—save the approved spec to docs/specs/multi-course-ux.md.
+/swarm Explore multi-course UX prototypes for learn-hub per .agents/skills/design-prototypes/SKILL.md (Stage 1 only — do NOT edit src/app/). Read docs/specs/music-curriculum-roadmap.md, docs/specs/lesson-map.md, and current app styling/tokens first (never spoil lesson answers or pattern strings).
+
+Build interactive mobile prototypes under public/prototypes/multi-course-ux/ covering 5 courses (drum-sequencing live, keys-scales-and-ear + chords-and-progressions + melody-and-lead Wave 1, loop-to-track-arrangement Wave 2), parallel study switching, strict Box >= 2 cross-course locked prerequisite callouts with jump links, and global vs. per-course due reviews:
+- Option A: <your idea 1>
+- Option B: <your idea 2>
+- Option C: <your idea 3, or "agent wildcard direction">
+
+Coordinator assigns one disjoint option-*.html file per worker (preserving OLED cyberpunk dark + light toggle, lowercase labels, colorblind-safe states, >= 48 px touch targets, zero overflow at 411x816 and 360x800, and ?clean=1 demo toolbar toggle). Then build index.html comparison hub, capture & visually inspect 411x816 PNG previews under previews/, extend tests/e2e/prototypes.spec.ts, run npm run check && npm run build && npx playwright test, add changes/multi-course-ux-prototypes.yaml, and open an auto-merge Stage 1 PR (plus per-option preview comments labeled needs-you on a tracking GitHub Issue).
 ```
+
+*(Tap through the live GitHub Pages prototypes on your phone first. If one option or a clean trait mix is already clear, go straight to Session 2; only run a short visual-anchored `/grill-me` via Recipe #3 if non-visual edge cases like review-queue priority or re-locking rules still feel fuzzy.)*
 
 **Session 2 (Fresh build: UX + cross-course compiler)** — Surface: Remote or Laptop · Model: `Orchestrator (Neon High + Helium High)`
 
 ```text
-/plan Read docs/specs/multi-course-ux.md, docs/specs/music-curriculum-roadmap.md, .agents/rules/app-engineering.md, and scripts/compile-curriculum.ts. Plan and implement the multi-course UX plus global cross-course `lesson.uses` validation and global cycle detection in scripts/compile-curriculum.ts (preserving duplicate-ID checks across courses). Verify with unit tests, mobile Playwright e2e coverage (411x816 and 360x800), screenshot inspection, changes/multi-course-ux.yaml, and an auto-merge PR.
+/plan Read the chosen prototype under public/prototypes/multi-course-ux/ (plus any tracking issue comments or docs/specs/multi-course-ux.md), docs/specs/music-curriculum-roadmap.md, .agents/rules/app-engineering.md, and scripts/compile-curriculum.ts. Plan and implement the chosen multi-course UX plus global cross-course `lesson.uses` validation and global cycle detection in scripts/compile-curriculum.ts (preserving duplicate-ID checks across courses). Verify with unit tests, mobile Playwright e2e coverage (411x816 and 360x800), screenshot inspection, changes/multi-course-ux.yaml, and an auto-merge PR.
 ```
 
 ### 8. music expansion — phase 3–4: wave 1 batched research, blueprints & block rfcs
@@ -184,9 +210,9 @@ Build and ship one course vertically at a time so real Pixel 11 Pro feedback sha
 
 Use **in-app Flag / Screenshot Share / GitHub Issue** whenever something can happen asynchronously without live back-and-forth: bugs, confusing lesson prompts, timbre tweaks, `S`/`M` polish, or async multi-option UI prototypes. Spin up a **Remote or Laptop chat** when you want live creative iteration (`/grill-me`), a self-contained research-and-ship push (`/goal`), multi-unit curriculum authoring (`/run-workflow`), or real-device LAN testing.
 
-### q: when should i use async `design-prototypes` on an issue vs. live `/grill-me` in chat?
+### q: when should i use `design-prototypes` vs. live `/grill-me` in chat?
 
-Use **async `design-prototypes`** when you want to tap through 2–3 real HTML prototypes on your phone at your own pace and reply `"option B"` (or mix traits) on the GitHub Issue. Use **live `/grill-me`** when the problem itself is still fuzzy and you want an agent to interview you one decision at a time before locking a written spec in `docs/specs/<slug>.md`.
+Default to **prototypes-first (`design-prototypes`)** for any visual or UX brainstorming—either via a direct `/swarm` (pitching your own layout ideas + an optional agent wildcard) or an async feedback/GitHub Issue—so you can tap real HTML screens on your phone before making calls. Reserve **live `/grill-me`** for non-visual mechanics/strategy or a quick visual-anchored follow-up *after* tapping live prototypes to lock edge cases into `docs/specs/<slug>.md`.
 
 ### q: why start a fresh chat between `/grill-me` and `/plan` (or stage 1 prototypes and stage 2 build)?
 
@@ -222,7 +248,7 @@ Check **Actions -> Deploy Pages** in GitHub first (`CI` can be green on `main` w
 
 Unordered, pull-when-wanted menu (zero session numbers, zero mandatory bookkeeping). `drum-sequencing` Units 1–5 are shipped and live.
 
-- **Multi-Course UX & Cross-Course Compiler** (`docs/specs/music-curriculum-roadmap.md` Phases 1–2): `/grill-me` multi-course UX spec -> `/plan` UI + global cross-course `lesson.uses` validation in `scripts/compile-curriculum.ts`.
+- **Multi-Course UX & Cross-Course Compiler** (`docs/specs/music-curriculum-roadmap.md` Phases 1–2): prototypes-first `/swarm` (`design-prototypes`) -> optional visual-anchored `/grill-me` -> `/plan` UI + global cross-course `lesson.uses` validation in `scripts/compile-curriculum.ts`.
 - **Music Curriculum Expansion — Wave 1** (`docs/specs/music-curriculum-roadmap.md` Phases 3–7; 100% keyboard geometry + scale-degree numbers + pitched step-grid, zero sheet music):
   - **Shared Research + Coordinated Blueprints/RFCs:** pitched Web Audio synth voices + `RFC-003` (`piano_keyboard`), `RFC-004` (`chord_loop_builder`), `RFC-005` (`melodic_sequencer`).
   - **`keys-scales-and-ear`:** tonic/key hunting, functional intervals & scale degrees, keyboard tentpoles across non-C keys, Major/Minor/Pentatonic/Dorian/Mixolydian (~5 units).
