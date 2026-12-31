@@ -1,0 +1,203 @@
+conceptId: four-beat-cell-rearrangement
+items:
+  - id: four-beat-cell-rearrangement-p1-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    hints:
+      - compare bar 2 against bar 1 right after the halfway mark.
+      - listen for the beat-2 snare jumping onto beat 3 under a ringing open-hat crash.
+    variation:
+      bpm: [164, 184]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which 2-bar clip rearranges bar 2 into a swapped cell chop with a crash stab?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|....|X..x|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|....|X..x|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+            open_hat: "....|....|....|...."
+          resolveDownbeat: true
+          bpm: 170
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|....|X..x|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|X..x|....|...."
+            snare: "....|.g..|X..g|..X."
+            hat: "Xgxg|Xgxg|....|Xgxg"
+            open_hat: "....|....|X...|...."
+          resolveDownbeat: true
+          bpm: 170
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: B
+      explanation: clip b swaps the middle cells into [a][c][b][d'] with an unmasked open-hat crash on beat 3 and a delayed 4& snare, while clip a repeats bar 1 unchanged.
+
+  - id: four-beat-cell-rearrangement-p2-mc
+    blockType: multiple_choice
+    hints:
+      - listen right at the start of bar 2 when the open-hat crash rings out.
+      - notice which drum opens bar 2 instead of the beat-1 kick, and where that kick pair shifts.
+    variation:
+      bpm: [164, 184]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: in this 2-bar clip, how does bar 2 rearrange bar 1's four beat cells?
+      audio:
+        tracks:
+          kick: "X.x.|....|..xx|...."
+          snare: "....|X..g|.g..|X..g"
+          hat: "x.x.|x.x.|x.x.|x.x."
+          open_hat: "....|....|....|...."
+        bar2Tracks:
+          kick: "....|X.x.|..xx|...."
+          snare: "X..g|....|.g..|..X."
+          hat: "....|x.x.|x.x.|x.x."
+          open_hat: "X...|....|....|...."
+        resolveDownbeat: true
+        bpm: 172
+        swing: 0
+        bars: 2
+        kit: "808"
+      shuffleOptions: true
+      options:
+        - id: cell-order-b-a-c-d-prime
+          label: "[b][a][c][d'] snare-first flip on beat 1"
+        - id: cell-order-a-b-a-d-prime
+          label: "[a][b][a][d'] kick return on beat 3"
+          diagnosticTag: confuses_chop_cell_order
+        - id: cell-order-a-a-a-d-prime
+          label: "[a][a][a][d'] triple kick stutter"
+          diagnosticTag: confuses_repeated_kick_cell
+        - id: cell-order-overfilled-roll
+          label: "linear [a][b][c] into a 16th roll"
+          diagnosticTag: overfilled_turnaround
+      correctOptionId: cell-order-b-a-c-d-prime
+      explanation: bar 2 inverts the opening two cells to [b][a][c][d'], launching beat 1 with the snare cell and an open-hat stab before shifting cell [a]'s kick pair to beat 2 and delaying beat 4's snare to 4&.
+
+  - id: four-beat-cell-rearrangement-p3-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+    hints:
+      - compare play target against play mine from the opening beat-1 kick pair.
+      - play mine begins an octave below the breakbeat grid—try doubling the tempo before fine-tuning.
+    variation:
+      kits: ["808"]
+    props:
+      prompt: match this chopped 2-bar breakbeat's full tempo, not its half-time pulse
+      tracks:
+        kick: "X.x.|....|..xx|...."
+        snare: "....|X..g|.g..|X..g"
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      bar2Tracks:
+        kick: "X.x.|X.x.|X.x.|...."
+        snare: "....|....|....|..X."
+        hat: "x.x.|x.x.|x.x.|...."
+        open_hat: "....|....|....|X..."
+      kit: "808"
+      targetBpm: 168
+      initialBpm: 84
+      bpmTolerance: 13
+      allowOctaveFlip: true
+      targetSwingPreset: straight
+      initialSwingPreset: straight
+      explanation: the triple-kick [a][a][a][d'] chop drives at 168 bpm straight; doubling out of the 84 bpm octave trap locks the 16th-note grid to play target.
+
+  - id: four-beat-cell-rearrangement-p4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - beats 1 and 2 match bar 1; listen closely to what shifts on beats 3 and 4.
+      - on beat 3, copy beat 1's kick pair (X on 3, x on 3&) and clear the 3e ghost snare.
+      - on beat 4, clear 4 and 4a on snare, leaving a single accented X snare on 4&.
+    variation:
+      bpm: [164, 182]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: rearrange bar 2's kick and snare into an [a][b][a][d'] chop under the locked crash
+      bpm: 168
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X.x.|....|..xx|...."
+        snare: "....|X..g|.g..|X..g"
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      targetTracks:
+        kick: "X.x.|....|X.x.|...."
+        snare: "....|X..g|....|..X."
+        hat: "x.x.|x.x.|....|x.x."
+        open_hat: "....|....|X...|...."
+      lockedTracks:
+        - hat
+        - open_hat
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: returning cell [a]'s X-then-x kick on beat 3 under the locked open-hat stab builds [a][b][a][d'], while clearing 3e's ghost and delaying beat 4's snare to 4& snaps cleanly into bar 1.
+
+  - id: four-beat-cell-rearrangement-p5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - beats 1 and 3 keep bar 1's kick and 3e ghost snare; focus your edits on beats 2 and 4.
+      - on beat 2, swap the snare for cell [a]'s X-then-x kick, clear beat-2 hats, and place an X open-hat on 2.
+      - on beat 4, clear 4 and 4a on snare and place an accented X snare on 4&.
+    variation:
+      bpm: [166, 184]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: chop bar 2 into [a][a][c][d'] with an unmasked beat-2 open-hat crash
+      bpm: 180
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X.x.|....|..xx|...."
+        snare: "....|X..g|.g..|X..g"
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      targetTracks:
+        kick: "X.x.|X.x.|..xx|...."
+        snare: "....|....|.g..|..X."
+        hat: "x.x.|....|x.x.|x.x."
+        open_hat: "....|X...|....|...."
+      lockedTracks: []
+      bar2Starter: copy_bar1
+      bar2Label: your fill
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: doubling cell [a] on beat 2 with an unmasked open-hat crash preserves cell [c]'s 3e ghost snare before the delayed 4& snare resolves into bar 1.

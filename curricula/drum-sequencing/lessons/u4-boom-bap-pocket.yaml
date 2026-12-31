@@ -1,0 +1,241 @@
+id: u4-boom-bap-pocket
+title: boom-bap & lofi pocket
+summary: combine 16th swing, syncopated kicks, ghost-snare pickups, and bar-2 rim responses in 82-92 bpm grooves.
+estimatedMinutes: 6
+teaches:
+  - boom-bap-skeleton
+uses:
+  - sixteenth-swing-pocket
+  - two-bar-variation
+steps:
+  - id: u4-boom-bap-pocket-s1-ab
+    blockType: audio_ab_compare
+    judge:
+      - swing
+    hints:
+      - listen closely to the quiet 2a/3e/4a ghost snares and the syncopated 2a kick pickup.
+      - one clip spaces every 16th evenly, while the other leans weak e/a 16ths late into a laid-back pocket.
+    props:
+      focusTag: swing
+      prompt: which clip swings the weak e/a 16ths into a laid-back boom-bap pocket?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 86
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|...x|..x.|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "X.x.|X.xg|X.x.|X.xg"
+      clipB:
+        label: clip b
+        audio:
+          bpm: 86
+          swing: 0.6
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|...x|..x.|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "X.x.|X.xg|X.x.|X.xg"
+      correctChoice: B
+      explanation: clip b applies 0.60 swing, leaning the 2a kick, 2a/3e/4a ghost snares, and 2a/4a hats late into a laid-back boom-bap pocket while clip a stays straight.
+
+  - id: u4-boom-bap-pocket-s2-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+      - swing
+    hints:
+      - lock the backbeat tempo first—toggle play target and play mine until beats 2 and 4 match pace.
+      - next, hear how far the weak e/a ghost snares and 2a kick lean late between even straight 16ths and a heavy triplet lilt.
+    props:
+      prompt: lock this boom-bap groove's tempo and 16th swing feel by ear.
+      tracks:
+        kick: "X...|...x|..x.|...."
+        snare: "....|X..g|.g..|X..g"
+        hat: "X.x.|X.xg|X.x.|X.xg"
+      kit: "808"
+      targetBpm: 86
+      initialBpm: 110
+      bpmTolerance: 8
+      allowOctaveFlip: false
+      swingPresets:
+        - straight
+        - pocket
+        - shuffle
+      targetSwingPreset: pocket
+      initialSwingPreset: straight
+      explanation: locking the 86 bpm head-nod first makes the 58% pocket swing on the 2a/3e/4a pickups stand out cleanly from straight 16ths or heavy triplet shuffle.
+
+  - id: u4-boom-bap-pocket-s3-callout
+    blockType: markdown_callout
+    props:
+      title: the boom-bap & lofi skeleton
+      emphasis: neutral
+      ctaLabel: continue
+      body: |-
+        **boom-bap** locks a syncopated **2a** / **3&** kick, quiet `g` ghost snares on **2a**, **3e**, and **4a**, and `X.xg` hats under `58%` pocket swing.
+
+        this quantized skeleton, its `X`/`x`/`g` dynamics, and global 16th swing transfer straight to real tracks. unquantized j dilla per-hit micro-timing (rushing kicks or dragging snares independently) and vinyl grit belong in an mpc or daw.
+      audioPreview:
+        bpm: 86
+        swing: 0.6
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|...x|..x.|...."
+          snare: "....|X..g|.g..|X..g"
+          hat: "X.x.|X.xg|X.x.|X.xg"
+
+  - id: u4-boom-bap-pocket-s4-mc
+    blockType: multiple_choice
+    tags:
+      - ghost_note
+    hints:
+      - compare bar 1 against bar 2—the tempo, swing, and kick pattern stay identical across both bars.
+      - listen to the weak 2a, 3e, and 4a snare hits in bar 2 as their loudness jumps up to match beats 2 and 4.
+    props:
+      prompt: in this 2-bar clip, why does bar 2 lose bar 1's laid-back pocket?
+      shuffleOptions: true
+      audio:
+        bpm: 86
+        swing: 0.6
+        bars: 2
+        resolveDownbeat: false
+        kit: "808"
+        tracks:
+          kick: "X...|...x|..x.|...."
+          snare: "....|X..g|.g..|X..g"
+          hat: "X.x.|X.xg|X.x.|X.xg"
+        bar2Tracks:
+          kick: "X...|...x|..x.|...."
+          snare: "....|X..X|.X..|X..X"
+          hat: "X.x.|X.xg|X.x.|X.xg"
+      options:
+        - id: ghosts-turned-full
+          label: ghost snares turned into full-volume hits
+        - id: swing-switched-off
+          label: 16th swing switched off into straight time
+          diagnosticTag: straight_vs_swing_missed
+        - id: kick-snapped-beat3
+          label: syncopated kick snapped onto beat 3
+          diagnosticTag: syncopated_kick_pulled_to_downbeat
+        - id: bpm-sped-up
+          label: bpm sped up so the groove rushes
+          diagnosticTag: confuses_swing_with_tempo
+      correctOptionId: ghosts-turned-full
+      explanation: tempo, 0.60 swing, and kicks stay unchanged in bar 2, but raising the 2a, 3e, and 4a ghost snares from g to full X accents flattens dynamic hierarchy and stiffens the pocket.
+
+  - id: u4-boom-bap-pocket-s5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - hats are locked—use play target to build the kick layer first, then switch to snare.
+      - on kick, keep beat 1 accented (X) and add normal x kicks on 2a and 3&.
+      - on snare, keep X backbeats on beats 2 and 4, then long-press 2a, 3e, and 4a to quiet g ghosts.
+    props:
+      prompt: complete the swung boom-bap kick and ghost-snare pocket by ear.
+      bpm: 86
+      swing: 0.6
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks:
+        - hat
+      initialFocusTrack: kick
+      starterTracks:
+        kick: "X...|....|....|...."
+        snare: "....|X...|....|X..."
+        hat: "X.x.|X.xg|X.x.|X.xg"
+      targetTracks:
+        kick: "X...|...x|..x.|...."
+        snare: "....|X..g|.g..|X..g"
+        hat: "X.x.|X.xg|X.x.|X.xg"
+      explanation: placing normal x kicks on 2a and 3& with quiet g ghost snares on 2a, 3e, and 4a locks the classic swung boom-bap pocket under the X.xg hats.
+
+  - id: u4-boom-bap-pocket-s6-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    hints:
+      - both clips share the exact same bar 1—focus on beat 4 of bar 2 right before bar 1 beat 1 returns.
+      - listen for the hats opening up on beat 4 so a dry woody rim click on 4& and a soft kick pickup lead into beat 1.
+    props:
+      focusTag: hits
+      prompt: which 2-bar clip opens beat 4 of bar 2 for a rim answer and soft kick pickup?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 86
+          swing: 0.6
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|...x|..x.|...."
+            snare: "....|X..g|.g..|X..."
+            hat: "X.x.|X.xg|X.x.|X.xg"
+            rim: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|...x|..x.|...."
+            snare: "....|X..g|.g..|X..."
+            hat: "X.x.|X.xg|X.x.|X.xg"
+            rim: "....|....|....|...."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 86
+          swing: 0.6
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|...x|..x.|...."
+            snare: "....|X..g|.g..|X..."
+            hat: "X.x.|X.xg|X.x.|X.xg"
+            rim: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|...x|..x.|...g"
+            snare: "....|X..g|.g..|X..."
+            hat: "X.x.|X.xg|X.x.|X..."
+            rim: "....|....|....|..X."
+      correctChoice: B
+      explanation: clip a repeats bar 1 unchanged, while clip b clears the 4& and 4a hats in bar 2 so an accented 4& rim click and soft 4a ghost kick resolve cleanly into bar 1 beat 1.
+
+  - id: u4-boom-bap-pocket-s7-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    hints:
+      - snare is locked and bar 2 starts copied from bar 1—focus only on beat 4 across rim, hat, and kick.
+      - on rim, long-press 4& to an accented X click, then switch to hat and clear 4& and 4a for space.
+      - finish on kick by long-pressing 4a to a quiet g pickup that leads straight into bar 1 beat 1.
+    props:
+      prompt: in bar 2, sculpt the 4& rim response, hat dropout, and 4a ghost kick.
+      bpm: 86
+      swing: 0.6
+      kit: "808"
+      bar2Label: your variation
+      bar2Starter: copy_bar1
+      allowPlayTarget: true
+      lockedTracks:
+        - snare
+      initialFocusTrack: rim
+      bar1Context:
+        kick: "X...|...x|..x.|...."
+        snare: "....|X..g|.g..|X..."
+        hat: "X.x.|X.xg|X.x.|X.xg"
+        rim: "....|....|....|...."
+      targetTracks:
+        kick: "X...|...x|..x.|...g"
+        snare: "....|X..g|.g..|X..."
+        hat: "X.x.|X.xg|X.x.|X..."
+        rim: "....|....|....|..X."
+      explanation: clearing 4& and 4a hats opens clean space for the accented 4& rim answer and quiet 4a ghost kick pickup, resolving the swung 2-bar lofi loop straight onto bar 1 beat 1.

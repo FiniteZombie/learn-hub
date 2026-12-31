@@ -1,0 +1,247 @@
+id: u4-amen-think-breaks
+title: amen & think break skeletons
+summary: build straight-feel amen and think break skeletons with ghost-snare rolls, delayed 4& snares, and Xgxg 16th hat shimmer.
+estimatedMinutes: 6
+teaches:
+  - classic-breakbeat-skeletons
+uses:
+  - ghost-snare-pickups
+  - space-and-dropouts
+steps:
+  - id: u4-amen-think-breaks-s1-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    hints:
+      - bar 1 is identical in both clips—focus your ears on bar 2 beat 4 right before the downbeat.
+      - listen for whether bar 2's snare lands straight on beat 4 or hangs late onto 4&.
+      - one clip repeats bar 1 unchanged; the other leaves beat 4 open and strikes the snare late on 4&.
+    props:
+      focusTag: hits
+      prompt: which clip delays bar 2's beat-4 snare onto 4& for the classic amen turnaround hang?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 156
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X.x.|....|..xx|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "x.x.|x.x.|x.x.|x.x."
+          bar2Tracks:
+            kick: "X.x.|....|..xx|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "x.x.|x.x.|x.x.|x.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 156
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X.x.|....|..xx|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "x.x.|x.x.|x.x.|x.x."
+          bar2Tracks:
+            kick: "X.x.|....|..x.|...."
+            snare: "....|X..g|.g..|..X."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      correctChoice: B
+      explanation: clip b opens up bar 2 beat 4 and delays the accented snare onto 4& before resolving into bar 1 beat 1, creating the classic amen hang. clip a repeats bar 1 unchanged.
+
+  - id: u4-amen-think-breaks-s2-callout
+    blockType: markdown_callout
+    props:
+      title: amen & think break skeletons
+      emphasis: neutral
+      ctaLabel: continue
+      body: |
+        both straight-feel (`swing: 0`) breakbeats share rolling `g` ghost snares on `2a`, `3e`, and `4a`.
+
+        **amen** pairs `1, 1&, 3&, 3a` kicks and 8th ride with a delayed `4&` bar-2 snare; **think** pairs `1, 3, 3a` kicks with `Xgxg` 16th shimmer.
+
+        syncopation, ghost rolls, `4&` displacement, and `Xgxg` contour transfer directly; acoustic tambourine/vocal overtones, ride wash, and vinyl break grit belong in a daw sampler.
+      audioPreview:
+        bpm: 156
+        swing: 0
+        bars: 2
+        resolveDownbeat: true
+        kit: "808"
+        tracks:
+          kick: "X.x.|....|..xx|...."
+          snare: "....|X..g|.g..|X..g"
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X.x.|....|..x.|...."
+          snare: "....|X..g|.g..|..X."
+          hat: "x.x.|x.x.|x.x.|x.x."
+
+  - id: u4-amen-think-breaks-s3-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - hat is locked—start on kick, keep beat 1 as X, and add normal x kicks on 1&, 3&, and 3a.
+      - switch to snare and leave the full X backbeats on beats 2 and 4 untouched.
+      - long-press 2a, 3e, and 4a on snare to tuck quiet g ghost snares between the backbeats.
+    props:
+      prompt: "build the amen bar-1 skeleton: add syncopated x kicks and quiet g ghost snares."
+      bpm: 148
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks:
+        - hat
+      initialFocusTrack: kick
+      starterTracks:
+        kick: "X...|....|....|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      targetTracks:
+        kick: "X.x.|....|..xx|...."
+        snare: "....|X..g|.g..|X..g"
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: pairing 1, 1&, 3&, 3a kicks with unmasked g ghost snares on 2a, 3e, and 4a locks in the rolling amen anchor under straight 8th hats.
+
+  - id: u4-amen-think-breaks-s4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - bar 2 starts copied from bar 1 with hat locked—focus on snare beat 4 first.
+      - shift beat 4's accented X snare late onto 4&, and clear the trailing 4a ghost snare.
+      - switch to kick and trim the 3a kick so bar 2 breathes into the delayed 4& snare.
+    props:
+      prompt: in bar 2, shift beat 4's X snare onto 4&, clear 4a, and trim 3a kick.
+      bpm: 156
+      swing: 0
+      kit: "808"
+      bar2Label: your variation
+      bar2Starter: copy_bar1
+      allowPlayTarget: true
+      lockedTracks:
+        - hat
+      initialFocusTrack: snare
+      bar1Context:
+        kick: "X.x.|....|..xx|...."
+        snare: "....|X..g|.g..|X..g"
+        hat: "x.x.|x.x.|x.x.|x.x."
+      targetTracks:
+        kick: "X.x.|....|..x.|...."
+        snare: "....|X..g|.g..|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: trimming the 3a kick and delaying beat 4's accented snare to 4& without a 4a ghost creates tension that snaps cleanly back into bar 1 beat 1.
+
+  - id: u4-amen-think-breaks-s5-mc
+    blockType: multiple_choice
+    hints:
+      - focus on the high cymbal layer as the clip crosses from bar 1 into bar 2.
+      - notice the backbeats stay at the exact same speed while top-end subdivision density doubles.
+      - listen for accented and soft alternating 16ths replacing steady 8th notes on the hi-hat.
+    props:
+      prompt: "in this 2-bar clip, what drives bar 2's rush of top-end energy over bar 1?"
+      shuffleOptions: true
+      audio:
+        bpm: 154
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: "808"
+        tracks:
+          kick: "X.x.|....|..xx|...."
+          snare: "....|X..g|.g..|X..g"
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X...|....|X..x|...."
+          snare: "....|X..g|.g..|X..g"
+          hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+      options:
+        - id: hat-shifts-xgxg-16ths
+          label: hat shifts from 8ths to Xgxg 16ths
+        - id: bpm-jumped-faster
+          label: bpm jumped faster with 8th hats
+          diagnosticTag: mistakes_density_for_higher_bpm
+        - id: ghosts-full-volume
+          label: ghost snares became full-volume hits
+          diagnosticTag: ghost_as_full_hit
+        - id: heavy-swing-on
+          label: heavy 16th swing turned on
+          diagnosticTag: straight_vs_swing_missed
+      correctOptionId: hat-shifts-xgxg-16ths
+      explanation: both bars stay straight at 154 bpm with the same ghost-snare roll; bar 2 switches from steady 8th hats to a contoured Xgxg 16th shimmer that doubles top-end motion.
+
+  - id: u4-amen-think-breaks-s6-ab
+    blockType: audio_ab_compare
+    judge:
+      - velocity
+    hints:
+      - kick and snare stay identical in both clips—focus only on the continuous 16th hi-hats.
+      - compare whether every 16th hat sounds equally loud or breathes with strong beats and soft weak 16ths.
+      - listen for a pulsing loud-soft-mid-soft shimmer rather than flat machine-gun 16ths.
+    props:
+      focusTag: velocity
+      prompt: which clip shapes the 16th hats into pulsing Xgxg shimmer instead of flat machine-gun 16ths?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 160
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|....|X..x|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+      clipB:
+        label: clip b
+        audio:
+          bpm: 160
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|....|X..x|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "xxxx|xxxx|xxxx|xxxx"
+      correctChoice: A
+      explanation: clip a sculpts the 16th hats into pulsing Xgxg accents and ghosts so the think break breathes; clip b strikes every 16th flat at x, sounding stiff and mechanical.
+
+  - id: u4-amen-think-breaks-s7-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - "kick: keep beat 1 as X, then add an accented X on beat 3 and a normal x on 3a."
+      - "snare: keep beats 2 and 4 as X, and long-press 2a, 3e, and 4a for quiet g ghost snares."
+      - "hat: finish beat 4 with X on 4, g on 4e, x on 4&, and g on 4a to match beats 1–3."
+    props:
+      prompt: "finish the think break by ear: syncopated kick, g ghost snares, and beat-4 Xgxg hats."
+      bpm: 162
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      initialFocusTrack: kick
+      starterTracks:
+        kick: "X...|....|....|...."
+        snare: "....|X...|....|X..."
+        hat: "Xgxg|Xgxg|Xgxg|...."
+      targetTracks:
+        kick: "X...|....|X..x|...."
+        snare: "....|X..g|.g..|X..g"
+        hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+      explanation: anchoring beats 1 and 3 with an X kick plus a 3a push, rolling 2a/3e/4a g ghost snares, and full-bar Xgxg hats locks in the classic think break skeleton.

@@ -1,0 +1,180 @@
+conceptId: punk-skank-dbeat
+items:
+  - id: punk-skank-dbeat-p1-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - listen to the metallic shimmer right after beats 1 and 3.
+      - a closed hi-hat on 1& and 3& cuts each open crash tight against the snare.
+    variation:
+      bpm: [96, 112]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which punk groove chokes the beats 1 and 3 open-hat crashes cleanly?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..x"
+            snare: "..X.|..X.|..X.|..X."
+            hat: "..x.|x.x.|..x.|x.x."
+            open_hat: "X...|....|X...|...."
+          bpm: 106
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..x"
+            snare: "..X.|..X.|..X.|..X."
+            hat: "....|....|....|...."
+            open_hat: "X...|....|X...|...."
+          bpm: 106
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: A
+      explanation: clip a closes each beat 1 and beat 3 open-hat crash with a tight closed hat on 1& and 3&, keeping the fast snare punchy instead of letting cymbal wash bleed across the bar.
+
+  - id: punk-skank-dbeat-p2-mc
+    blockType: multiple_choice
+    hints:
+      - focus on the low kick drum across both bars while the snare stays locked on every &.
+      - bar 1 tumbles with a quick double-kick gallop between snares; listen to how bar 2 straightens out.
+    variation:
+      bpm: [96, 112]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: in this 2-bar clip, what changes in bar 2 compared to bar 1?
+      audio:
+        tracks:
+          kick: "X..x|.x..|X..x|.x.."
+          snare: "..X.|..X.|..X.|..X."
+          hat: "..x.|x.x.|..x.|x.x."
+          open_hat: "X...|....|X...|...."
+        bar2Tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "..X.|..X.|..X.|..X."
+          hat: "..x.|x.x.|..x.|x.x."
+          open_hat: "X...|....|X...|...."
+        resolveDownbeat: false
+        bpm: 108
+        swing: 0
+        bars: 2
+        kit: "808"
+      shuffleOptions: true
+      options:
+        - id: opt-skank-square
+          label: kick squares to a skank pulse
+        - id: opt-snare-half
+          label: snare drops to half-speed 2 & 4
+          diagnosticTag: half_time_double_time_confusion
+        - id: opt-snare-downbeat
+          label: snare flips onto beats 1 & 3
+          diagnosticTag: backbeat_on_1_and_3
+        - id: opt-faster-bpm
+          label: tempo speeds up in bar 2
+          diagnosticTag: mistakes_density_for_higher_bpm
+      correctOptionId: opt-skank-square
+      explanation: bar 1 drives with the syncopated d-beat kick gallop on 1a, 2e, 3a, and 4e, while bar 2 squares the kicks onto beats 1, 2, 3, and 4 for a classic punk skank beat.
+
+  - id: punk-skank-dbeat-p3-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+    hints:
+      - alternate play target and play mine; your clip starts near twice the target grid speed.
+      - because snare hits on every &, this frantic feel lives on a mid-tempo double-time grid.
+      - use ÷2 to drop down an octave, then nudge by ±5 until both gallops lock.
+    variation:
+      kits: ["808"]
+    props:
+      prompt: match this d-beat tempo. watch out for the double-time octave trap.
+      tracks:
+        kick: "X..x|.x..|X..x|.x.x"
+        snare: "..X.|..X.|..X.|..X."
+        hat: "..x.|x.x.|..x.|x.x."
+        open_hat: "X...|....|X...|...."
+      kit: "808"
+      targetBpm: 108
+      initialBpm: 205
+      bpmTolerance: 9
+      allowOctaveFlip: true
+      targetSwingPreset: straight
+      initialSwingPreset: straight
+      explanation: four offbeat snares per bar make a 108 bpm double-time grid feel like 216 bpm punk speed, so dropping from 205 bpm with ÷2 lands right in the pocket.
+
+  - id: punk-skank-dbeat-p4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - beats 1 and 2 already gallop; listen to how beats 3 and 4 match play target.
+      - mirror the first half on beats 3 and 4 by adding 3a and moving beat 4 onto 4e.
+      - finish with one extra kick pickup on 4a right before the bar loops back to beat 1.
+    variation:
+      bpm: [94, 112]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: turn the second half of this hybrid beat into a d-beat with a 4a pickup.
+      bpm: 98
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X..x|.x..|X..x|.x.x"
+        snare: "..X.|..X.|..X.|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      starterTracks:
+        kick: "X..x|.x..|X...|X..."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      lockedTracks:
+        - snare
+        - hat
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: mirroring the gallop on 3a and 4e turns the straight skank half into a full d-beat, and the 4a kick pickup launches straight back into beat 1.
+
+  - id: punk-skank-dbeat-p5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - start with kick—beats 1 and 2 play straight skank downbeats, then beats 3 and 4 gallop.
+      - o-hat crashes hit only beats 1 and 3, never stacked on the same step as closed hat.
+      - fill the remaining 8th-note spots (1&, 2, 2&, 3&, 4, 4&) with closed hat to choke both crashes.
+    variation:
+      bpm: [94, 112]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: transcribe the kick, hat, and choked o-hat crashes against the offbeat snare.
+      bpm: 106
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X..x|.x.."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "..x.|x.x.|..x.|x.x."
+        open_hat: "X...|....|X...|...."
+      starterTracks:
+        kick: "....|....|....|...."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "....|....|....|...."
+        open_hat: "....|....|....|...."
+      lockedTracks:
+        - snare
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: pairing straight skank kicks on beats 1 and 2 with a d-beat gallop on beats 3 and 4 builds drive, while closed hats on 1& and 3& choke both open-hat crashes cleanly.

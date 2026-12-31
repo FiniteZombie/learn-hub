@@ -1,0 +1,250 @@
+id: u4-breakcore-cell-chops
+title: 4-beat cell rearrangement
+summary: slice an amen bar into four beat cells and rearrange bar 2 with beat-3 open-hat stabs and delayed 4& snares.
+estimatedMinutes: 6
+teaches:
+  - four-beat-cell-rearrangement
+uses:
+  - classic-breakbeat-skeletons
+  - turnaround-fills
+steps:
+  - id: u4-breakcore-cell-chops-s1-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    hints:
+      - listen past bar 1's steady amen groove and focus on beat 3 of bar 2.
+      - one clip repeats bar 1 unchanged; the other doubles beat 2's snare onto beat 3 under an open-hat stab.
+    props:
+      prompt: which clip repeats beat 2's snare cell onto beat 3 with an open-hat stab in bar 2?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          bpm: 174
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X.x.|....|..xx|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X.x.|....|..xx|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 174
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X.x.|....|..xx|...."
+            snare: "....|X..g|.g..|X..g"
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X.x.|....|....|x..."
+            snare: "....|X..g|X..g|..X."
+            hat: "x.x.|x.x.|....|x.x."
+            open_hat: "....|....|X...|...."
+      correctChoice: B
+      explanation: clip b rearranges bar 2 into [A][B][B][D'], doubling beat 2's snare cell onto beat 3 under an open-hat crash stab and delaying the final snare to 4&, while clip a repeats bar 1 unchanged.
+
+  - id: u4-breakcore-cell-chops-s2-callout
+    blockType: markdown_callout
+    props:
+      title: slicing a break into four beat cells
+      emphasis: neutral
+      ctaLabel: continue
+      body: |-
+        think of the four rows of the 4×4 grid as four modular beat cells: `[A][B][C][D]` for beats 1 through 4.
+
+        rearranging bar 2 into `[A][B][B][D']` doubles beat 2's snare cell onto beat 3 and delays the turnaround snare to `4&`.
+
+        clearing beat 3's closed `hat` lets a single `open_hat` crash ring unmasked, building focused breakcore tension instead of random note spam.
+      audioPreview:
+        bpm: 174
+        swing: 0
+        bars: 2
+        resolveDownbeat: true
+        kit: "808"
+        tracks:
+          kick: "X.x.|....|..xx|...."
+          snare: "....|X..g|.g..|X..g"
+          hat: "x.x.|x.x.|x.x.|x.x."
+          open_hat: "....|....|....|...."
+        bar2Tracks:
+          kick: "X.x.|....|....|x..."
+          snare: "....|X..g|X..g|..X."
+          hat: "x.x.|x.x.|....|x.x."
+          open_hat: "....|....|X...|...."
+
+  - id: u4-breakcore-cell-chops-s3-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+    hints:
+      - compare play target against play mine—your starting tempo runs roughly half as fast as the target break.
+      - tap ×2 first to jump up into the fast breakcore range before using the step buttons to fine-tune.
+      - lock onto the rapid 8th-note hi-hat pulse and backbeat snare spacing until both clips move together.
+    props:
+      prompt: match the chopped breakcore groove's true fast tempo by ear.
+      kit: "808"
+      tracks:
+        kick: "X.x.|....|..xx|...."
+        snare: "....|X..g|.g..|X..g"
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      bar2Tracks:
+        kick: "X.x.|....|....|x..."
+        snare: "....|X..g|X..g|..X."
+        hat: "x.x.|x.x.|....|x.x."
+        open_hat: "....|....|X...|...."
+      targetBpm: 175
+      initialBpm: 90
+      bpmTolerance: 14
+      allowOctaveFlip: true
+      targetSwingPreset: straight
+      initialSwingPreset: straight
+      explanation: the target runs straight at 175 bpm—nearly double the 90 bpm start—so tapping ×2 escapes the half-time trap before fine-tuning the rapid break.
+
+  - id: u4-breakcore-cell-chops-s4-mc
+    blockType: multiple_choice
+    hints:
+      - track bar 1's four beat cells [A][B][C][D], then listen for which beat repeats in bar 2.
+      - focus on beat 3 of bar 2—an accented snare and open-hat crash replace bar 1's rolling kick pickup.
+    props:
+      prompt: in this 2-bar clip, which beat-cell chop rearranges bar 2 from bar 1's [A][B][C][D]?
+      shuffleOptions: true
+      audio:
+        bpm: 174
+        swing: 0
+        bars: 2
+        resolveDownbeat: true
+        kit: "808"
+        tracks:
+          kick: "X.x.|....|..xx|...."
+          snare: "....|X..g|.g..|X..g"
+          hat: "x.x.|x.x.|x.x.|x.x."
+          open_hat: "....|....|....|...."
+        bar2Tracks:
+          kick: "X.x.|....|....|x..."
+          snare: "....|X..g|X..g|..X."
+          hat: "x.x.|x.x.|....|x.x."
+          open_hat: "....|....|X...|...."
+      options:
+        - id: abbd-prime
+          label: "[A][B][B][D'] — beat-2 snare repeats on 3"
+        - id: aacd-repeat
+          label: "[A][A][C][D] — beat-1 kick repeats on 2"
+          diagnosticTag: confuses_chop_cell_order
+        - id: abcc-repeat
+          label: "[A][B][C][C] — beat-3 kick repeats on 4"
+          diagnosticTag: overfilled_turnaround
+        - id: half-time-drop
+          label: bar 2 drops to half-time feel
+          diagnosticTag: half_time_double_time_confusion
+      correctOptionId: abbd-prime
+      explanation: bar 2 copies beat 2's accented snare and ghost pickup onto beat 3 under an open-hat stab, then shifts beat 4's snare to 4&—forming [A][B][B][D'].
+
+  - id: u4-breakcore-cell-chops-s5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - bar 2 starts copied from bar 1 while the locked hats hold the beat-3 open-hat crash—reshape snare first, then kick.
+      - on snare, duplicate beat 2's X..g cell onto beat 3, then move beat 4's snare to an accented X on 4& with no 4a ghost.
+      - on kick, keep beat 1 (X.x.), clear beat 3's double kick, and add a single normal x kick on beat 4.
+    props:
+      prompt: rearrange bar 2's snare and kick into [A][B][B][D'] against the locked beat-3 crash.
+      bpm: 174
+      swing: 0
+      kit: "808"
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      allowPlayTarget: true
+      lockedTracks:
+        - hat
+        - open_hat
+      initialFocusTrack: snare
+      bar1Context:
+        kick: "X.x.|....|..xx|...."
+        snare: "....|X..g|.g..|X..g"
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      targetTracks:
+        kick: "X.x.|....|....|x..."
+        snare: "....|X..g|X..g|..X."
+        hat: "x.x.|x.x.|....|x.x."
+        open_hat: "....|....|X...|...."
+      explanation: repeating beat 2's X..g snare cell onto beat 3 under the open-hat stab, dropping beat 3's kicks, and kicking beat 4 into a delayed 4& snare locks in [A][B][B][D'].
+
+  - id: u4-breakcore-cell-chops-s6-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - start on kick—duplicate beat 1's X.x. cell onto beat 2 and clear beat 3's double kick for [A][A] momentum.
+      - switch to snare—clear beat 2, shift the X..g cell onto beat 3, and place an accented X turnaround on 4&.
+      - finish the high layer—clear beat 3 on hat so an accented X open_hat crash rings unmasked on beat 3.
+    props:
+      prompt: build bar 2's full [A][A][B][D'] chop across all four tracks by ear.
+      bpm: 176
+      swing: 0
+      kit: "808"
+      bar2Starter: copy_bar1
+      bar2Label: your fill
+      allowPlayTarget: true
+      lockedTracks: []
+      initialFocusTrack: kick
+      bar1Context:
+        kick: "X.x.|....|..xx|...."
+        snare: "....|X..g|.g..|X..g"
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      targetTracks:
+        kick: "X.x.|X.x.|....|...."
+        snare: "....|....|X..g|..X."
+        hat: "x.x.|x.x.|....|x.x."
+        open_hat: "....|....|X...|...."
+      explanation: doubling cell A's X.x. kick across beats 1 and 2 delays the snare arrival until beat 3's open-hat crash, then resolves via the 4& snare back onto bar 1 beat 1.
+
+  - id: u4-breakcore-cell-chops-s7-callout
+    blockType: markdown_callout
+    props:
+      title: from 4-beat cells to trackers and daws
+      emphasis: tip
+      ctaLabel: finish unit
+      body: |-
+        slicing breaks into `[A][B][C][D]` beat cells, beat-3 `open_hat` crash stabs, and delayed `4&` snare resolutions transfer directly to any sequencer, groovebox, or daw.
+
+        when you want 32nd- or 64th-note tracker retrigger drills, pitch-ramped snare rolls, reversed slices, and bitcrush or distortion chains, take these same cell maps into renoise, openmpt, or a daw sampler.
+      audioPreview:
+        bpm: 176
+        swing: 0
+        bars: 2
+        resolveDownbeat: true
+        kit: "808"
+        tracks:
+          kick: "X.x.|....|..xx|...."
+          snare: "....|X..g|.g..|X..g"
+          hat: "x.x.|x.x.|x.x.|x.x."
+          open_hat: "....|....|....|...."
+        bar2Tracks:
+          kick: "X.x.|X.x.|....|...."
+          snare: "....|....|X..g|..X."
+          hat: "x.x.|x.x.|....|x.x."
+          open_hat: "....|....|X...|...."

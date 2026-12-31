@@ -1,0 +1,220 @@
+id: u4-punk-skank-dbeat
+title: punk skank & d-beat
+summary: frame double-time & snares at 95-110 bpm, shift skank kicks into the d-beat gallop, and choke downbeat open-hat crashes.
+estimatedMinutes: 5
+teaches:
+  - punk-skank-dbeat
+uses:
+  - tempo-feel-framing
+  - kick-anticipation
+steps:
+  - id: u4-punk-skank-dbeat-s1-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    hints:
+      - focus on the low kick drum—both clips share the exact same & snares and 8th hats.
+      - listen for a rolling double kick crossing into beats 2 and 4 instead of square quarter notes.
+    props:
+      prompt: which clip shifts the kick into a rolling double-hit gallop (d-beat) around the & snares?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          bpm: 100
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "..X.|..X.|..X.|..X."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 100
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X..x|.x..|X..x|.x.."
+            snare: "..X.|..X.|..X.|..X."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      correctChoice: B
+      explanation: clip b is the d-beat—it lifts beats 2 and 4 off the downbeat into a rolling 1a-to-2e and 3a-to-4e double-kick gallop, while clip a keeps square skank kicks on every beat.
+
+  - id: u4-punk-skank-dbeat-s2-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+    hints:
+      - toggle play target and play mine—your starting tempo runs roughly twice as fast on this double-time grid.
+      - try ÷2 to drop into the lower double-time band, then nudge with the steppers until the & snares lock.
+    props:
+      prompt: match this double-time punk skank's tempo framing by ear.
+      tracks:
+        kick: "X...|X...|X...|X..."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      kit: "808"
+      targetBpm: 100
+      initialBpm: 195
+      bpmTolerance: 8
+      allowOctaveFlip: true
+      targetSwingPreset: straight
+      initialSwingPreset: straight
+      explanation: framing a 200 bpm punk feel at 100 bpm packs four & snares into one bar—starting near 195 bpm doubles the double-time grid into an octave trap, so ÷2 locks the pulse.
+
+  - id: u4-punk-skank-dbeat-s3-callout
+    blockType: markdown_callout
+    props:
+      title: skank to d-beat gallop
+      emphasis: neutral
+      ctaLabel: continue
+      body: |-
+        - **double-time frame:** `100 bpm` with `&` snares packs four backbeats per bar (`200 bpm` punk feel).
+        - **d-beat gallop:** swap square skank kicks (`1, 2, 3, 4`) for `1, 1a, 2e` and `3, 3a, 4e`.
+        - **daw boundary:** framing, gallop kicks, and downbeat crashes choked on `&` transfer directly; acoustic snare buzz, thrashy crash-ride wash, and live rush belong on acoustic kits or saturated daw buses.
+      audioPreview:
+        bpm: 102
+        swing: 0
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X..x|.x..|X..x|.x.."
+          snare: "..X.|..X.|..X.|..X."
+          hat: "..x.|..x.|..x.|..x."
+          open_hat: "X...|X...|X...|X..."
+
+  - id: u4-punk-skank-dbeat-s4-mc
+    blockType: multiple_choice
+    hints:
+      - listen as bar 1 crosses into bar 2—the & snares and 8th hats stay completely unchanged.
+      - check the low track on the 16-step beat strip—extra weak 16ths bridge across each snare without raising the tempo.
+    props:
+      prompt: in this 2-bar clip, what creates bar 2's forward gallop over bar 1?
+      shuffleOptions: true
+      audio:
+        bpm: 102
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: "808"
+        tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "..X.|..X.|..X.|..X."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X..x|.x..|X..x|.x.."
+          snare: "..X.|..X.|..X.|..X."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      patternPreview:
+        kick: "X..x|.x..|X..x|.x.."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: kick-gallop-shift
+          label: kicks shift into a 1a-to-2e double gallop
+        - id: doubled-bpm
+          label: bar 2 doubled bpm with identical kicks
+          diagnosticTag: half_time_double_time_confusion
+        - id: snare-on-downbeats
+          label: snare shifted onto beats 1 & 3
+          diagnosticTag: backbeat_on_1_and_3
+        - id: hats-doubled-16ths
+          label: kicks stayed square, hats doubled to 16ths
+          diagnosticTag: mistakes_density_for_higher_bpm
+      correctOptionId: kick-gallop-shift
+      explanation: both bars share 102 bpm, & snares, and 8th hats—the forward surge comes purely from shifting beats 2 and 4 off the downbeat into the 1a-to-2e and 3a-to-4e double-kick gallop shown on the 16-step beat strip.
+
+  - id: u4-punk-skank-dbeat-s5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - snare and hat stay locked—toggle play target and play mine to isolate how the kick changes.
+      - keep the strong kicks on beats 1 and 3, then clear beats 2 and 4 off the downbeat.
+      - add the rolling double kick around the & snares on 1a and 2e, then repeat on 3a and 4e.
+    props:
+      prompt: mutate the skank kick into the rolling d-beat gallop by ear.
+      bpm: 100
+      swing: 0
+      kit: "808"
+      lockedTracks:
+        - snare
+        - hat
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      starterTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      targetTracks:
+        kick: "X..x|.x..|X..x|.x.."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: lifting kicks off beats 2 and 4 onto 1a, 2e, 3a, and 4e flips a straight skank beat into the classic boom-tah-boom-boom-tah d-beat gallop without touching snare or hat.
+
+  - id: u4-punk-skank-dbeat-s6-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - focus on the top cymbal layer—both clips share the exact same d-beat kick and & snare.
+      - listen for metallic shimmer bursting open on beats 1, 2, 3, and 4 before snapping shut on every &.
+    props:
+      prompt: which clip adds downbeat open-hat crashes choked sharply on every &?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          bpm: 104
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X..x|.x..|X..x|.x.."
+            snare: "..X.|..X.|..X.|..X."
+            hat: "..x.|..x.|..x.|..x."
+            open_hat: "X...|X...|X...|X..."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 104
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X..x|.x..|X..x|.x.."
+            snare: "..X.|..X.|..X.|..X."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+      correctChoice: A
+      explanation: clip a replaces the downbeat closed hats with open-hat crashes on beats 1, 2, 3, and 4, then chokes each crash cleanly with a closed hat on every & alongside the snare.
+
+  - id: u4-punk-skank-dbeat-s7-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - work in passes—lock the 1, 1a, 2e and 3, 3a, 4e kick gallop first, then place snares on every &.
+      - add open-hat crashes on every downbeat (1, 2, 3, 4) to drive the pulse.
+      - place closed hats strictly on every & so each downbeat crash gets choked two steps later without colliding on the same step.
+    props:
+      prompt: transcribe the full 4-track d-beat with choked downbeat open-hat crashes by ear.
+      bpm: 104
+      swing: 0
+      kit: "808"
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      targetTracks:
+        kick: "X..x|.x..|X..x|.x.."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "..x.|..x.|..x.|..x."
+        open_hat: "X...|X...|X...|X..."
+      explanation: pairing the 1, 1a, 2e and 3, 3a, 4e kick gallop with & snares, downbeat open-hat crashes, and & closed-hat chokes locks the full 104 bpm double-time d-beat drive.
