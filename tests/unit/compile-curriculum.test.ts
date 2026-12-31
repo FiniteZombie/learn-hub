@@ -1023,17 +1023,44 @@ describe('compile-curriculum', () => {
     if (real.ok) {
       const course = real.bundle.courses.find((c) => c.id === 'drum-sequencing');
       assert.ok(course);
-      assert.ok(course.units.some((u) => u.id === 'unit-2-syncopation-pocket'));
-      assert.equal(course.upcomingUnits.length, 3);
-      assert.deepEqual(
-        course.upcomingUnits.map((u) => u.id),
-        [
-          'unit-3-phrasing-fills',
-          'unit-4-boom-bap-breakbeat',
-          'unit-5-latin-live-remix',
-        ],
-      );
+      assert.ok(course.units.some((u) => u.id === 'unit-3-phrasing-fills'));
+      const liveIds = new Set(course.units.map((u) => u.id));
+      const upcomingIds = new Set(course.upcomingUnits.map((u) => u.id));
+      assert.equal(upcomingIds.size, course.upcomingUnits.length);
+      for (const upcoming of course.upcomingUnits) {
+        assert.equal(liveIds.has(upcoming.id), false);
+        assert.ok(upcoming.lessonCount >= 1);
+      }
+      assert.equal(course.units.length + course.upcomingUnits.length, 5);
     }
+
+    withTempCurricula(
+      {
+        course: {
+          id: 'test-course',
+          title: 'test course',
+          summary: 'valid upcoming fixture',
+          concepts: [{ id: 'c-one', title: 'concept one', summary: 'first concept' }],
+          units: [{ id: 'u-one', title: 'unit one', summary: 'first unit', lessonIds: ['l-one'] }],
+          upcomingUnits: [
+            { id: 'u-two', title: 'unit two', summary: 'second unit', lessonCount: 4 },
+            { id: 'u-three', title: 'unit three', summary: 'third unit', lessonCount: 3 },
+          ],
+        },
+      },
+      (dir) => {
+        const res = compileCurriculum({ curriculaDir: dir });
+        assert.equal(res.ok, true);
+        if (!res.ok) return;
+        assert.deepEqual(
+          res.bundle.courses[0]?.upcomingUnits.map((u) => ({ id: u.id, lessonCount: u.lessonCount })),
+          [
+            { id: 'u-two', lessonCount: 4 },
+            { id: 'u-three', lessonCount: 3 },
+          ],
+        );
+      },
+    );
 
     withTempCurricula(
       {

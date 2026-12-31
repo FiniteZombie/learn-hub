@@ -1,0 +1,185 @@
+conceptId: staged-phrase-transcription
+items:
+  - id: staged-phrase-transcription-p1-feel
+    blockType: feel_matcher
+    judge: [bpm, swing]
+    hints:
+      - start by stepping bpm down until the beats 2 and 4 snare backbeats line up.
+      - listen to the weak 1a and 3a hi-hats plus the quiet 3a ghost snare—they lean late compared to your straight start.
+      - compare the swung presets by ear to hear whether those weak e/a 16ths sit in a tight groove or stretch into a wide triplet gallop.
+    props:
+      prompt: match the target tempo and 16th-note swing feel before transcribing.
+      tracks:
+        kick: "X...|...x|..x.|...."
+        snare: "....|X...|...g|X..."
+        hat: "x.xg|x.x.|x.xg|x.x."
+      kit: "808"
+      targetBpm: 86
+      initialBpm: 118
+      bpmTolerance: 8
+      allowOctaveFlip: true
+      swingPresets: [straight, pocket, shuffle]
+      targetSwingPreset: pocket
+      initialSwingPreset: straight
+      explanation: the target settles at 86 bpm with a 58% pocket swing, letting the 2a kick, 3a ghost snare, and 1a/3a hi-hats bounce without stretching into a full triplet shuffle.
+    variation:
+      kits: ["808"]
+
+  - id: staged-phrase-transcription-p2-feel
+    blockType: feel_matcher
+    judge: [bpm, swing]
+    hints:
+      - listen to the rapid 16th hi-hat flurry on beat 3, not just the slow beat-3 snare.
+      - your starting tempo sits an octave below the target grid—try the ×2 flip to double the grid speed.
+      - once the rapid hi-hat bursts lock in speed, listen to their even spacing—your starting preset pushes weak e/a 16ths too late.
+    props:
+      prompt: match the target tempo and swing feel. watch for the half-time snare trap.
+      tracks:
+        kick: "X...|..x.|....|...x"
+        snare: "....|....|X...|...."
+        hat: "x.xx|x.x.|xxxx|x.x."
+      kit: "808"
+      targetBpm: 156
+      initialBpm: 78
+      bpmTolerance: 13
+      allowOctaveFlip: true
+      swingPresets: [straight, pocket, shuffle]
+      targetSwingPreset: straight
+      initialSwingPreset: shuffle
+      explanation: one snare on beat 3 creates a 78 bpm head-nod inside a 156 bpm straight half-time grid, keeping the beat-3 16th hi-hat flurry and 4a kick evenly spaced.
+    variation:
+      kits: ["808"]
+
+  - id: staged-phrase-transcription-p3-mc
+    blockType: multiple_choice
+    hints:
+      - keep your ear on the steady 8th hi-hats and low kick thump—notice which layers stay unchanged across both bars.
+      - count beats 2 and 4 in bar 1, then listen to those exact backbeat spots in bar 2.
+    props:
+      prompt: in this 2-bar phrase, which single-track change turns bar 2 into a breakdown?
+      audio:
+        bpm: 102
+        swing: 0
+        bars: 2
+        resolveDownbeat: true
+        kit: "808"
+        tracks:
+          kick: "X...|..x.|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X...|..x.|X...|...."
+          snare: "....|....|....|...."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: opt-bar2-snare-drop
+          label: bar 2 drops the snare
+        - id: opt-bar2-kick-drop
+          label: bar 2 drops the kick
+          diagnosticTag: misses_bar2_change_voice
+        - id: opt-bar1-snare-drop
+          label: bar 1 drops the snare
+          diagnosticTag: confuses_bar1_and_bar2
+        - id: opt-tempo-drops
+          label: bar 2 slows the tempo
+          diagnosticTag: confuses_dropout_with_tempo_drop
+      correctOptionId: opt-bar2-snare-drop
+      shuffleOptions: true
+      explanation: bar 2 keeps the same tempo, kick pattern, and 8th hi-hats while dropping the snare completely, pulling out the backbeat for a clean breakdown before bar 1 beat 1 returns.
+    variation:
+      bpm: [88, 114]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: staged-phrase-transcription-p4-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    tags: [ghost_note]
+    hints:
+      - "pass 1 (kick): accent beats 1 and 3 (X), then place a normal swung pickup (x) on 2a."
+      - "pass 2 (snare): accent backbeats 2 and 4 (X), then long-press 3a for a quiet ghost note (g)."
+      - "pass 3 (hat): place normal 8th hats (x) on every beat and &, plus a soft ghost tick (g) on 3a."
+    props:
+      prompt: feel is locked—transcribe kick, snare, and hi-hat with accents and ghost notes.
+      bpm: 90
+      swing: 0.5
+      kit: "808"
+      targetTracks:
+        kick: "X...|...x|X...|...."
+        snare: "....|X...|...g|X..."
+        hat: "x.x.|x.x.|x.xg|x.x."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: with tempo and 58% pocket swing locked, the 2a normal kick (x) and quiet 3a ghost snare and hat (g) swing smoothly into beats 3 and 4 against the accented (X) anchors.
+    variation:
+      bpm: [86, 102]
+      swing: [0.45, 0.58]
+      kits: ["808"]
+
+  - id: staged-phrase-transcription-p5-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    hints:
+      - keep beats 1 to 3 intact—only beat 4 changes from bar 1.
+      - clear the beat-4 hi-hats so the turnaround opens up, then split beat 4 between snare and tom.
+      - place snare normal then accent (x, X) on 4 and 4e, and tom normal then accent (x, X) on 4& and 4a.
+    props:
+      prompt: transcribe the bar 2 beat-4 snare-to-tom turnaround fill with rising accents.
+      bpm: 104
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|....|X.x.|...."
+        snare: "....|X...|....|X..."
+        hat: "X.x.|X.x.|X.x.|X.x."
+        tom: "....|....|....|...."
+      bar2Starter: copy_bar1
+      bar2Label: your fill
+      targetTracks:
+        kick: "X...|....|X.x.|...."
+        snare: "....|X...|....|xX.."
+        hat: "X.x.|X.x.|X.x.|...."
+        tom: "....|....|....|..xX"
+      lockedTracks: [kick]
+      initialFocusTrack: snare
+      allowPlayTarget: true
+      explanation: dropping the beat-4 hi-hat clears room for the rising x-to-X snare (4, 4e) into tom (4&, 4a) turnaround, launching cleanly back onto bar 1 beat 1.
+    variation:
+      bpm: [94, 118]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: staged-phrase-transcription-p6-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    tags: [open_hat_choke]
+    hints:
+      - on kick, listen right before beat 3 for an extra normal pickup (x) on 2a.
+      - on beat 4, clear both closed hi-hat ticks so the turnaround opens space before bar 1 returns.
+      - place an accented open hat (X) on 4&—the bar 1 beat 1 closed hat will choke it cleanly.
+    props:
+      prompt: transcribe the bar 2 kick pickup and beat-4 open-hat turnaround variation.
+      bpm: 112
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      targetTracks:
+        kick: "X...|...x|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|...."
+        open_hat: "....|....|....|..X."
+      lockedTracks: [snare]
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: bar 2 adds a normal 2a kick pickup (x), clears beat-4 closed hats, and lifts into an accented 4& open hat (X) that chokes sharply on bar 1 beat 1.
+    variation:
+      bpm: [98, 118]
+      swing: [0, 0]
+      kits: ["808"]

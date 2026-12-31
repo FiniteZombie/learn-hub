@@ -1,0 +1,193 @@
+id: u3-staged-phrase-transcription
+title: staged 2-bar transcription
+summary: lock tempo, octave framing, and swing outside the grid first, then transcribe full 2-bar grooves and turnarounds by ear.
+estimatedMinutes: 7
+teaches:
+  - staged-phrase-transcription
+uses:
+  - sixteenth-swing-pocket
+  - turnaround-fills
+steps:
+  - id: u3-staged-phrase-transcription-s1-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+      - swing
+    hints:
+      - toggle play target and play mine to match the backbeat snare pace first, before judging swing.
+      - once the tempo locks, listen to the quiet snare and hat pickup on 2a plus the 4a kick.
+      - compare whether those weak e/a 16ths sit completely even, lean gently behind, or bounce in a heavy triplet lilt.
+    props:
+      prompt: lock the tempo and 16th-note swing feel of this funk groove by ear.
+      tracks:
+        kick: "X...|..x.|....|...x"
+        snare: "....|X..g|....|X..."
+        hat: "x.x.|x.xg|x.x.|x.x."
+      kit: "808"
+      targetBpm: 92
+      initialBpm: 125
+      bpmTolerance: 8
+      allowOctaveFlip: true
+      swingPresets:
+        - straight
+        - pocket
+        - shuffle
+      targetSwingPreset: pocket
+      initialSwingPreset: straight
+      explanation: locking tempo near 92 bpm first lets you hear the medium pocket (58%) swing nudging the 2a ghost snare, 2a hat, and 4a kick pickup gently behind the grid.
+
+  - id: u3-staged-phrase-transcription-s2-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - work in 3 passes—lock the low kick hits first, then snare backbeats and ghost, then closed hats.
+      - kick accents beat 1 (X) with normal (x) hits on 2& and the swung 4a pickup; hats play normal 8ths plus a ghost (g) on 2a.
+      - accent snare on beats 2 and 4 (X), and tuck one quiet ghost (g) snare right on 2a beneath the ghost hat.
+    props:
+      prompt: transcribe bar 1's swung 3-track groove by ear, including accents (X) and ghosts (g).
+      bpm: 92
+      swing: 0.5
+      kit: "808"
+      targetTracks:
+        kick: "X...|..x.|....|...x"
+        snare: "....|X..g|....|X..."
+        hat: "x.x.|x.xg|x.x.|x.x."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: with 92 bpm and 0.50 swing locked, the 2a ghost snare, 2a ghost hat, and 4a kick pickup automatically fall into the same funk pocket you matched in step 1.
+
+  - id: u3-staged-phrase-transcription-s3-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - bar 2 starts copied from bar 1—focus only on what drops out and enters on beat 4.
+      - clear the closed hats across beat 4 and remove the 4a kick pickup so the turnaround breathes.
+      - keep the beat-4 accented snare (X), then answer it on tom with a normal (x) 4& rising into an accented (X) 4a.
+    props:
+      prompt: transcribe bar 2's beat-4 dropout and rising tom turnaround fill by ear.
+      bpm: 92
+      swing: 0.5
+      kit: "808"
+      bar1Context:
+        kick: "X...|..x.|....|...x"
+        snare: "....|X..g|....|X..."
+        hat: "x.x.|x.xg|x.x.|x.x."
+        tom: "....|....|....|...."
+      targetTracks:
+        kick: "X...|..x.|....|...."
+        snare: "....|X..g|....|X..."
+        hat: "x.x.|x.xg|x.x.|...."
+        tom: "....|....|....|..xX"
+      bar2Starter: copy_bar1
+      bar2Label: your fill
+      lockedTracks: []
+      initialFocusTrack: tom
+      allowPlayTarget: true
+      explanation: clearing beat-4 hats and the 4a kick pickup opens space for the rising x-to-X tom turnaround on 4& and 4a to launch cleanly back onto bar 1 beat 1.
+
+  - id: u3-staged-phrase-transcription-s4-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+      - swing
+    hints:
+      - listen to the fast 16th-note hat bursts on 2a and beat 4—your starting speed runs roughly half as fast.
+      - tap ×2 to jump into the faster tempo band, then fine-tune until the beat-3 snare lines up with play target.
+      - compare the beat-4 hat burst between play target and play mine to hear whether the weak e/a 16ths are completely even or swung.
+    props:
+      prompt: lock the half-time tempo framing and swing feel by ear; use ×2 to escape half-speed.
+      tracks:
+        kick: "X...|....|....|..x."
+        snare: "....|....|X...|...."
+        hat: "x.x.|x.xx|x.x.|xxxx"
+      kit: "808"
+      targetBpm: 148
+      initialBpm: 80
+      bpmTolerance: 12
+      allowOctaveFlip: true
+      swingPresets:
+        - straight
+        - pocket
+        - shuffle
+      targetSwingPreset: straight
+      initialSwingPreset: pocket
+      explanation: doubling out of the 80 bpm trap lands near 148 bpm half-time (snare on beat 3), where the even 16th-note hat bursts on 2a and beat 4 confirm straight (50%) timing.
+
+  - id: u3-staged-phrase-transcription-s5-mc
+    blockType: multiple_choice
+    hints:
+      - compare the low, mid, and high layers as the clip crosses from bar 1 into bar 2.
+      - notice which steady foundation vanishes in bar 2 while the beat-3 snare and crisp hats keep driving.
+    props:
+      prompt: in this 2-bar half-time clip, which single-track mutation turns bar 2 into a breakdown?
+      shuffleOptions: true
+      audio:
+        bpm: 148
+        swing: 0
+        bars: 2
+        resolveDownbeat: true
+        kit: "808"
+        tracks:
+          kick: "X...|....|....|..x."
+          snare: "....|....|X...|...."
+          hat: "x.x.|x.xx|x.x.|x.x."
+        bar2Tracks:
+          kick: "....|....|....|...."
+          snare: "....|....|X...|...."
+          hat: "x.x.|x.xx|x.x.|x.x."
+      options:
+        - id: kick-drops-out
+          label: kick drops out while snare and hat stay
+        - id: snare-drops-out
+          label: snare drops out while kick carries bar 2
+          diagnosticTag: misses_bar2_change_voice
+        - id: switch-to-double-time
+          label: bar 2 switches from half-time to double-time
+          diagnosticTag: half_time_double_time_confusion
+        - id: unchoked-open-hat
+          label: an unchoked open hat washes over bar 2
+          diagnosticTag: open_hat_unchoked_bleed
+      correctOptionId: kick-drops-out
+      explanation: bar 2 mutes only the kick while the beat-3 half-time snare and 16th-accented hats continue, creating a stripped breakdown that makes bar 1 beat 1 hit harder on the return.
+
+  - id: u3-staged-phrase-transcription-s6-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - snare stays locked on beat 3—listen first to where the second kick hit moves in bar 2.
+      - move the 4& kick earlier to 2&, then clear the closed hats on beat 4 to make room for the turnaround.
+      - place an open hat on 4& so it lifts across the bar line and gets choked cleanly by bar 1 beat 1's closed hat.
+    props:
+      prompt: transcribe bar 2's 2& kick shift, beat-4 hat clear, and 4& open-hat lift by ear.
+      bpm: 148
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|....|....|..x."
+        snare: "....|....|X...|...."
+        hat: "x.x.|x.xx|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      targetTracks:
+        kick: "X...|..x.|....|...."
+        snare: "....|....|X...|...."
+        hat: "x.x.|x.xx|x.x.|...."
+        open_hat: "....|....|....|..X."
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      lockedTracks:
+        - snare
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: shifting the second kick earlier to 2& and clearing beat-4 closed hats lets the 4& open-hat lift bloom across the bar line before bar 1 beat 1's closed hat chokes it tight.

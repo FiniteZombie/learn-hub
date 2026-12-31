@@ -35,6 +35,18 @@ concepts:
   - id: tresillo-clave-pulse
     title: tresillo & son clave
     summary: internalize additive 3+3+2 tresillo cross-rhythms and 3-2 / 2-3 son clave inside a 4/4 grid.
+  - id: two-bar-variation
+    title: 2-bar call-and-response variation
+    summary: keep bar 1 steady as the call and shift 1-3 bar-2 details as a musical response that preserves backbeat identity.
+  - id: space-and-dropouts
+    title: space, dropouts & bar-boundary lifts
+    summary: drop beat-4 layers or place a 4& open-hat lift in bar 2 so bar 1 beat 1 lands with stronger impact.
+  - id: turnaround-fills
+    title: turnaround fills
+    summary: clear the hi-hat, descend from snare into tom with rising velocity toward step 16, and resolve cleanly onto bar 1 beat 1.
+  - id: staged-phrase-transcription
+    title: staged 2-bar phrase transcription
+    summary: lock tempo, octave framing, and swing outside the grid first, then transcribe bar 1 and bar 2 turnarounds by ear.
 units:
   - id: unit-1-grid-pulse
     title: pulse, backbeat & the 16-step grid
@@ -55,11 +67,15 @@ units:
       - u2-ghost-snare-pickups
       - u2-swing-and-pocket
       - u2-tresillo-and-clave
-upcomingUnits:
   - id: unit-3-phrasing-fills
     title: 2-bar phrasing, variations & fills
-    summary: bar 1 to bar 2 call-and-response, space & dropouts, turnaround fills, and staged 2-bar transcription.
-    lessonCount: 4
+    summary: build musical phrasing inside 2-bar call-and-response loops with variations, dropouts, turnaround fills, and staged 2-bar transcription.
+    lessonIds:
+      - u3-call-and-response-bars
+      - u3-space-and-dropouts
+      - u3-turnaround-fills
+      - u3-staged-phrase-transcription
+upcomingUnits:
   - id: unit-4-boom-bap-breakbeat
     title: "applied lenses: boom-bap, punk & breakbeats"
     summary: boom-bap/lofi pocket, skank & d-beat, amen & think skeletons, and 4-beat cell rearrangement.

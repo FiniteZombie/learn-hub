@@ -1,0 +1,243 @@
+id: u3-space-and-dropouts
+title: space, dropouts & lifts
+summary: carve beat-4 dropouts and bar-boundary open-hat lifts in bar 2 so bar 1 beat 1 hits harder.
+estimatedMinutes: 5
+teaches:
+  - space-and-dropouts
+uses:
+  - open-hat-choke
+  - two-bar-variation
+steps:
+  - id: u3-space-and-dropouts-s1-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    hints:
+      - ignore bar 1—both clips share the same opening bar before changing on bar 2 beat 4.
+      - listen to the high cymbal layer on bar 2 beat 4 right before the downbeat lands.
+      - one clip keeps closed 8th hats steady; the other clears beat-4 hats for a bright 4& open-hat lift.
+    props:
+      focusTag: hits
+      prompt: which clip drops beat-4 hats and lifts 4& with an open hat into beat 1?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 112
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|....|X...|X..."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 112
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|...."
+            open_hat: "....|....|....|..X."
+      correctChoice: B
+      explanation: clip b clears bar 2 beat-4 hats and lifts 4& with an open hat that chokes cleanly on bar 1 beat 1. clip a adds a beat-4 kick and keeps hats dense.
+
+  - id: u3-space-and-dropouts-s2-callout
+    blockType: markdown_callout
+    props:
+      title: space, dropouts & lifts
+      emphasis: neutral
+      ctaLabel: continue
+      body: |
+        subtraction builds tension just as strongly as adding extra hits.
+
+        clearing beat-4 `kick` and `hat` in bar 2 carves brief breathing room right before the phrase turns around.
+
+        placing an `o-hat` lift on `4&`—choked sharply by bar 1 beat 1 `hat`—makes the loop restart hit harder in live jams.
+      audioPreview:
+        bpm: 112
+        swing: 0
+        bars: 2
+        resolveDownbeat: true
+        kit: "808"
+        tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+          open_hat: "....|....|....|...."
+        bar2Tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|...."
+          open_hat: "....|....|....|..X."
+
+  - id: u3-space-and-dropouts-s3-mc
+    blockType: multiple_choice
+    hints:
+      - listen to what disappears on bar 2 beat 4 while the pulse stays locked at the same tempo.
+      - notice how the 4& open hat cuts off cleanly when bar 1 beat 1 returns.
+      - compare the sudden empty pocket on beat 4 with the weight of the returning downbeat.
+    props:
+      prompt: "in this 2-bar clip, why does bar 1 beat 1 hit harder after bar 2's beat-4 dropout?"
+      shuffleOptions: true
+      audio:
+        bpm: 110
+        swing: 0
+        bars: 2
+        resolveDownbeat: true
+        kit: "808"
+        tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+          open_hat: "....|....|....|...."
+        bar2Tracks:
+          kick: "X...|X...|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|...."
+          open_hat: "....|....|....|..X."
+      options:
+        - id: space-builds-tension
+          label: beat-4 space builds tension before downbeat
+        - id: more-hits-energy
+          label: more hits on beat 4 add more impact
+          diagnosticTag: thinks_more_hits_more_energy
+        - id: unchoked-bleed
+          label: the open hat bleeds unchoked past beat 1
+          diagnosticTag: open_hat_unchoked_bleed
+        - id: tempo-slows
+          label: the tempo slows down during beat 4
+          diagnosticTag: confuses_dropout_with_tempo_drop
+      correctOptionId: space-builds-tension
+      explanation: clearing beat-4 kick and hats creates contrast and anticipation at constant tempo, and the 4& open hat chokes cleanly on bar 1 beat 1 so the downbeat lands with extra impact.
+
+  - id: u3-space-and-dropouts-s4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - bar 2 starts copied from bar 1 with snare locked—use play target to hear beat 4 open up.
+      - on hat, clear both beat-4 hits (4 and 4&); on kick, remove the beat-4 downbeat.
+      - switch to o-hat and place one lift on 4& so bar 1 beat 1 chokes it cleanly.
+    props:
+      prompt: in bar 2, clear beat-4 kick and hats, then add a 4& o-hat lift.
+      bpm: 110
+      swing: 0
+      kit: "808"
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      allowPlayTarget: true
+      lockedTracks:
+        - snare
+      initialFocusTrack: hat
+      bar1Context:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      targetTracks:
+        kick: "X...|X...|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|...."
+        open_hat: "....|....|....|..X."
+      explanation: dropping beat-4 kick and hats leaves the beat-4 snare exposed in space, while the 4& o-hat lifts cleanly into the bar 1 beat 1 choke.
+
+  - id: u3-space-and-dropouts-s5-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    hints:
+      - both clips play the exact same bar 1 groove—focus on bar 2 beat 4.
+      - listen for which ending crowds every 16th with stacked hits versus opening up around the snare.
+      - notice which turnaround uses empty space and a single 4& open hat to launch bar 1 beat 1.
+    props:
+      focusTag: hits
+      prompt: which clip leaves clean breathing room on beat 4 instead of spamming 16ths?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 108
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|..x.|X...|xxxx"
+            snare: "....|X...|....|xxxx"
+            hat: "x.x.|x.x.|x.x.|xxxx"
+            open_hat: "....|....|....|...."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 108
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|..x.|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|...."
+            open_hat: "....|....|....|..X."
+      correctChoice: B
+      explanation: clip b clears beat-4 hats around the snare and lifts 4& with one open hat so bar 1 hits cleanly. clip a crowds beat 4 with dense 16th spam that buries the turnaround.
+
+  - id: u3-space-and-dropouts-s6-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - all four tracks are unlocked and start copied from bar 1—compare play target with play mine on beat 4.
+      - keep the beat-4 snare stop intact, clear both beat-4 hats, and drop the late 4& kick.
+      - finish by placing a single o-hat lift on 4& so it resolves straight into bar 1 beat 1.
+    props:
+      prompt: carve bar 2's beat-4 dropout, snare stop, and 4& o-hat lift by ear.
+      bpm: 106
+      swing: 0
+      kit: "808"
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      allowPlayTarget: true
+      lockedTracks: []
+      initialFocusTrack: hat
+      bar1Context:
+        kick: "X...|..x.|X...|..x."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      targetTracks:
+        kick: "X...|..x.|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|...."
+        open_hat: "....|....|....|..X."
+      explanation: removing the 4& kick and beat-4 hats isolates the beat-4 snare stop, and the 4& o-hat lift launches the phrase cleanly back into bar 1 beat 1.
