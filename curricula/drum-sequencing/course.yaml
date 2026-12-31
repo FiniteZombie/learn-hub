@@ -47,6 +47,18 @@ concepts:
   - id: staged-phrase-transcription
     title: staged 2-bar phrase transcription
     summary: lock tempo, octave framing, and swing outside the grid first, then transcribe bar 1 and bar 2 turnarounds by ear.
+  - id: boom-bap-skeleton
+    title: boom-bap & lofi pocket
+    summary: combine 16th swing, syncopated kicks, ghost-snare pickups, and spacious bar-2 rim responses in 82-92 bpm grooves.
+  - id: punk-skank-dbeat
+    title: punk skank & d-beat
+    summary: frame double-time & offbeat snares at 95-110 bpm, shift skank kicks into the d-beat gallop, and choke downbeat open-hat crashes.
+  - id: classic-breakbeat-skeletons
+    title: classic breakbeat skeletons
+    summary: build straight-feel amen break and think break skeletons with ghost-snare rolls, delayed 4& snares, and Xgxg 16th hat shimmer.
+  - id: four-beat-cell-rearrangement
+    title: 4-beat cell rearrangement
+    summary: slice a 16-step break into four 4-step beat cells and re-sequence bar 2 with beat-3 open-hat stabs and delayed 4& turnarounds.
 units:
   - id: unit-1-grid-pulse
     title: pulse, backbeat & the 16-step grid
@@ -75,11 +87,15 @@ units:
       - u3-space-and-dropouts
       - u3-turnaround-fills
       - u3-staged-phrase-transcription
-upcomingUnits:
   - id: unit-4-boom-bap-breakbeat
     title: "applied lenses: boom-bap, punk & breakbeats"
-    summary: boom-bap/lofi pocket, skank & d-beat, amen & think skeletons, and 4-beat cell rearrangement.
-    lessonCount: 4
+    summary: apply 16th swing, velocity hierarchy, double-time framing, open-hat choke, and 2-bar phrasing to boom-bap, punk skank & d-beat, classic breakbeats, and 4-beat cell chops.
+    lessonIds:
+      - u4-boom-bap-pocket
+      - u4-punk-skank-dbeat
+      - u4-amen-think-breaks
+      - u4-breakcore-cell-chops
+upcomingUnits:
   - id: unit-5-latin-live-remix
     title: "applied lenses: latin grooves & live transfer"
     summary: dembow, psychedelic electronic cumbia, cross-genre ear transcription, and live layer-shifting.

@@ -1,0 +1,194 @@
+conceptId: boom-bap-skeleton
+items:
+  - id: boom-bap-skeleton-p1-ab
+    blockType: audio_ab_compare
+    judge: [swing]
+    hints:
+      - listen closely to the 1a/3a ghost hats, 2a/3a ghost snares, and 4a kick pickup.
+      - one clip spaces those weak e/a 16ths rigidly while the other leans them late into each beat.
+    props:
+      prompt: which boom-bap clip swings the weak 16ths into a laid-back pocket?
+      focusTag: swing
+      clipA:
+        label: clip a
+        audio:
+          bpm: 84
+          swing: 0.55
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|.x..|...x"
+            snare: "....|X..g|...g|X..."
+            hat: "X.xg|X.x.|X.xg|X.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 84
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|.x..|...x"
+            snare: "....|X..g|...g|X..."
+            hat: "X.xg|X.x.|X.xg|X.x."
+      correctChoice: A
+      explanation: clip a applies 59% 16th swing (0.55), delaying the 1a/3a ghost hats, 2a/3a ghost snares, and 3e/4a kicks into a loose boom-bap pocket while clip b locks every 16th straight.
+    variation:
+      bpm: [80, 92]
+      kits: ["808"]
+
+  - id: boom-bap-skeleton-p2-mc
+    blockType: multiple_choice
+    tags: [ghost_note]
+    hints:
+      - snare backbeats, ghost notes, and accented hats stay identical across both bars.
+      - track the low kick around beat 3 in bar 1 versus bar 2.
+    props:
+      prompt: in this 2-bar clip, why does bar 2 lose bar 1's boom-bap bounce?
+      audio:
+        bpm: 88
+        swing: 0.58
+        bars: 2
+        resolveDownbeat: false
+        kit: "808"
+        tracks:
+          kick: "X...|..x.|.x..|...."
+          snare: "....|X...|...g|X..g"
+          hat: "X.xg|X.x.|X.x.|X.xg"
+        bar2Tracks:
+          kick: "X...|....|X...|...."
+          snare: "....|X...|...g|X..g"
+          hat: "X.xg|X.x.|X.x.|X.xg"
+      options:
+        - id: kick-squared-beat-3
+          label: kick snaps onto square beat 3
+        - id: ghost-snares-too-loud
+          label: ghost snares jump to full volume
+          diagnosticTag: ghost_as_full_hit
+        - id: hats-flatten-velocity
+          label: hi-hats flatten to equal volume
+          diagnosticTag: accent_hierarchy_flat
+        - id: swing-drops-straight
+          label: 16th swing resets to straight
+          diagnosticTag: straight_vs_swing_missed
+      correctOptionId: kick-squared-beat-3
+      shuffleOptions: true
+      explanation: bar 1 leaves beat 3 open and syncopates the kick onto 2& and 3e, whereas bar 2 pulls the kick onto a square beat 3 and flattens the boom-bap bounce.
+    variation:
+      bpm: [82, 94]
+      swing: [0.5, 0.65]
+      kits: ["808"]
+
+  - id: boom-bap-skeleton-p3-feel
+    blockType: feel_matcher
+    judge: [bpm, swing]
+    hints:
+      - dial the tempo down first—your starting speed runs well ahead of the target backbeats.
+      - use -10 and -5 steps until beats 2 and 4 line up between play target and play mine.
+      - once tempo locks, tighten the swung 1a kick and 2a/4a ghost snares—your starting bounce rides too wide.
+    props:
+      prompt: match the target boom-bap tempo and 16th-note swing feel.
+      tracks:
+        kick: "X..x|....|..x.|...."
+        snare: "....|X..g|....|X..g"
+        hat: "X.xg|X.x.|X.xg|X.x."
+      kit: "808"
+      targetBpm: 90
+      initialBpm: 118
+      bpmTolerance: 8
+      allowOctaveFlip: false
+      swingPresets: [straight, pocket, shuffle]
+      targetSwingPreset: pocket
+      initialSwingPreset: shuffle
+      explanation: the target boom-bap groove sits at 90 bpm in a medium 58% pocket swing—slower than the 118 bpm start and tighter than a 66% triplet shuffle.
+    variation:
+      kits: ["808"]
+
+  - id: boom-bap-skeleton-p4-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    tags: [ghost_note]
+    hints:
+      - "pass 1 (kick): beat 1 is set—listen for syncopated normal hits (x) around beat 3 and into the loop."
+      - "pass 2 (snare): beats 2 and 4 are anchored—listen right before beat 4 for a quiet pickup."
+      - "place normal kicks (x) on 2&, 3&, and 4a, then long-press 3a on snare for a ghost hit (g)."
+    props:
+      prompt: fill the syncopated kicks and ghost snare over the locked swung hats.
+      bpm: 84
+      swing: 0.55
+      kit: "808"
+      targetTracks:
+        kick: "X...|..x.|..x.|...x"
+        snare: "....|X...|...g|X..."
+        hat: "X.x.|X.xg|X.x.|X.x."
+      starterTracks:
+        kick: "X...|....|....|...."
+        snare: "....|X...|....|X..."
+        hat: "X.x.|X.xg|X.x.|X.x."
+      lockedTracks: [hat]
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: keeping beat 3 open for 2&, 3&, and 4a kicks while slipping a quiet g snare on 3a creates classic boom-bap pull under the swung hats.
+    variation:
+      bpm: [80, 92]
+      swing: [0.5, 0.68]
+      kits: ["808"]
+
+  - id: boom-bap-skeleton-p5-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    tags: [ghost_note]
+    hints:
+      - "pass 1 (kick): accent beat 1 (X), leave beat 3 open, and listen for two syncopated normal kicks (x)."
+      - "pass 2 (snare): accent beats 2 and 4 (X), and listen right after beat 2 for a quiet pickup."
+      - "place kicks on 3e and 4&, long-press 2a on snare for g, and program 8th hats accented (X) on beats 1–4 with normal ticks (x) on every &."
+    props:
+      prompt: transcribe all three lofi tracks with accents and ghost snare from scratch.
+      bpm: 90
+      swing: 0.58
+      kit: "808"
+      targetTracks:
+        kick: "X...|....|.x..|..x."
+        snare: "....|X..g|....|X..."
+        hat: "X.x.|X.x.|X.x.|X.x."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: a swung 3e kick and 4& bounce pair with the 2a ghost snare and accented 8th hats (X on beats, x on &) for a spacious lofi pocket.
+    variation:
+      bpm: [82, 94]
+      swing: [0.5, 0.65]
+      kits: ["808"]
+
+  - id: boom-bap-skeleton-p6-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    hints:
+      - compare play target and play mine on bar 2—kick stays locked across both bars.
+      - on bar 2, a quiet ghost snare leads into beat 4, where the hat drops out and woody rim replaces snare.
+      - long-press 3a on snare for g, clear beat 4 snare and beat 4/4& hats, and accent beat 4 rim (X).
+    props:
+      prompt: shape bar 2's ghost snare and spacious rim answer to match target.
+      bpm: 82
+      swing: 0.6
+      kit: "808"
+      bar1Context:
+        kick: "X...|..x.|....|..x."
+        snare: "....|X..g|....|X..."
+        hat: "X.x.|X.x.|X.xg|X.x."
+        rim: "....|....|....|...."
+      targetTracks:
+        kick: "X...|..x.|....|..x."
+        snare: "....|X..g|...g|...."
+        hat: "X.x.|X.x.|X.xg|...."
+        rim: "....|....|....|X..."
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      lockedTracks: [kick]
+      initialFocusTrack: snare
+      allowPlayTarget: true
+      explanation: adding a swung 3a ghost snare, clearing the beat-4 hats, and swapping the beat-4 snare for a dry woody rim (X) creates a spacious bar-2 lofi answer before the 4& kick pulls back to bar 1.
+    variation:
+      bpm: [80, 92]
+      swing: [0.5, 0.68]
+      kits: ["808"]

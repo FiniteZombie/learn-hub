@@ -14,7 +14,11 @@
     "two-bar-variation",
     "space-and-dropouts",
     "turnaround-fills",
-    "staged-phrase-transcription"
+    "staged-phrase-transcription",
+    "boom-bap-skeleton",
+    "punk-skank-dbeat",
+    "classic-breakbeat-skeletons",
+    "four-beat-cell-rearrangement"
   ],
   "lessons": [
     "u1-pulse-and-grid",
@@ -31,7 +35,11 @@
     "u3-call-and-response-bars",
     "u3-space-and-dropouts",
     "u3-turnaround-fills",
-    "u3-staged-phrase-transcription"
+    "u3-staged-phrase-transcription",
+    "u4-boom-bap-pocket",
+    "u4-punk-skank-dbeat",
+    "u4-amen-think-breaks",
+    "u4-breakcore-cell-chops"
   ],
   "renamed": {
     "concepts": {},

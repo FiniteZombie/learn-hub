@@ -1,0 +1,184 @@
+conceptId: classic-breakbeat-skeletons
+items:
+  - id: classic-breakbeat-skeletons-p1-ab
+    blockType: audio_ab_compare
+    judge:
+      - velocity
+    hints:
+      - focus on the fast 16th hi-hat layer rather than the kick or snare.
+      - one clip accents the beats and &s while ghosting weak e and a ticks so the shimmer breathes.
+    variation:
+      bpm: [138, 168]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which clip shapes the 16th breakbeat hats with accented shimmer instead of flat hits?
+      focusTag: velocity
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|..x.|X..x|...."
+            snare: "....|X..g|.g..|X..."
+            hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+          bpm: 150
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|..x.|X..x|...."
+            snare: "....|X..g|.g..|X..."
+            hat: "xxxx|xxxx|xxxx|xxxx"
+          bpm: 150
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: A
+      explanation: clip a uses Xgxg velocity contour so strong beats pop and weak 16ths tuck underneath; clip b plays flat xxxx hits that sound stiff.
+
+  - id: classic-breakbeat-skeletons-p2-mc
+    blockType: multiple_choice
+    tags:
+      - ghost_note
+    hints:
+      - keep nodding to the beats 2 and 4 snares to check whether the tempo actually moves.
+      - listen to the top hi-hat layer between the beats as bar 2 begins.
+    variation:
+      bpm: [140, 170]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: in this 2-bar clip, what makes bar 2 surge faster than bar 1?
+      audio:
+        tracks:
+          kick: "X...|..x.|..x.|...x"
+          snare: "....|X..g|.g..|X..."
+          hat: "X.x.|X.x.|X.x.|X.x."
+        bar2Tracks:
+          kick: "X...|..x.|..x.|...x"
+          snare: "....|X..g|.g..|X..."
+          hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+        resolveDownbeat: false
+        bpm: 158
+        swing: 0
+        bars: 2
+        kit: "808"
+      shuffleOptions: true
+      options:
+        - id: hat-shimmer-16ths
+          label: hats switch from 8ths to accented 16ths
+        - id: tempo-jumped-faster
+          label: tempo speeds up on bar 2
+          diagnosticTag: mistakes_density_for_higher_bpm
+        - id: ghosts-turned-loud
+          label: ghost snares turn into loud X hits
+          diagnosticTag: ghost_as_full_hit
+        - id: snare-delayed-late
+          label: beat 4 snare shifts late onto 4&
+          diagnosticTag: shift_off_by_one_16th
+      correctOptionId: hat-shimmer-16ths
+      explanation: the tempo and kick-snare skeleton stay locked; bar 2 doubles hat subdivision from 8ths into contoured Xgxg 16th shimmer for think-break urgency.
+
+  - id: classic-breakbeat-skeletons-p3-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - lock in the kick bounces first on 2& and the tight double kick on 3& and 3a.
+      - switch to snare and listen around beat 3 for two soft ghost taps.
+      - use normal x kicks on 2&, 3&, and 3a, then long-press 2a and 3e on snare for g hits.
+    variation:
+      bpm: [138, 166]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: complete the syncopated breakbeat kicks and g snare pickups to match target
+      bpm: 144
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|..x.|..xx|...."
+        snare: "....|X..g|.g..|X..."
+        hat: "X.x.|X.x.|X.x.|X.x."
+      starterTracks:
+        kick: "X...|....|....|...."
+        snare: "....|X...|....|X..."
+        hat: "X.x.|X.x.|X.x.|X.x."
+      lockedTracks:
+        - hat
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: normal x kicks on 2&, 3&, and 3a weave around the 2a and 3e ghost snares so the break rolls forward without crowding the beats 2 and 4 backbeats.
+
+  - id: classic-breakbeat-skeletons-p4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - compare bar 2 against bar 1 on beats 3 and 4 while toggling play target.
+      - on kick, drop the beat 3 downbeat and place a quick double bounce on 3& and 3a.
+      - on snare, clear beat 4 and its 4a ghost, then long-press 4& for an X accent.
+    variation:
+      bpm: [140, 170]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: edit bar 2 to match the beat 3 kick response and delayed snare
+      bpm: 152
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|..x.|X...|...."
+        snare: "....|X..g|....|X..g"
+        hat: "X.x.|X.x.|X.x.|X.x."
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      targetTracks:
+        kick: "X...|..x.|..xx|...."
+        snare: "....|X..g|....|..X."
+        hat: "X.x.|X.x.|X.x.|X.x."
+      lockedTracks:
+        - hat
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: shifting beat 3 kick onto 3& and 3a while delaying the beat 4 snare to 4& creates breakbeat tension that snaps cleanly back onto bar 1.
+
+  - id: classic-breakbeat-skeletons-p5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - start low on kick with X accents on 1 and 3 plus normal x bounces on 1& and 3a.
+      - place X backbeat snares on 2 and 4, then add quiet g snare taps on 3& and 4a.
+      - switch to hat and continue the Xgxg shimmer across beat 4.
+    variation:
+      bpm: [144, 170]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: transcribe the think-style break and finish beat 4 of the 16th hat shimmer
+      bpm: 164
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X.x.|....|X..x|...."
+        snare: "....|X...|..g.|X..g"
+        hat: "Xgxg|Xgxg|Xgxg|Xgxg"
+      starterTracks:
+        hat: "Xgxg|Xgxg|Xgxg|...."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: the 1& and 3a kicks lock with 3& and 4a ghost snares beneath continuous Xgxg 16th hats to drive a fast think-style break.
