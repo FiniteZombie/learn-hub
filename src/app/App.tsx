@@ -1582,13 +1582,13 @@ export function App() {
               </p>
             )}
             <a
-              href="./roadmap.html"
+              href="./playbook.html"
               target="_blank"
               rel="noreferrer"
               className="card-action-link"
-              data-testid="settings-open-roadmap"
+              data-testid="settings-open-playbook"
             >
-              <span>open roadmap &amp; sessions</span>
+              <span>open dev playbook &amp; q&amp;a</span>
               <span aria-hidden="true">↗</span>
             </a>
             <button

@@ -1,10 +1,10 @@
 # schema governance rules
 
-Applies to `src/contract/`, `scripts/compile-*.ts`, `curricula/`, `roadmap/`, `changes/`, and `rfcs/`.
+Applies to `src/contract/`, `scripts/compile-*.ts`, `curricula/`, `changes/`, and `rfcs/`.
 
 ## single source of truth
 
-- `src/contract/` defines every Zod schema for the course envelope, step patterns, interactive blocks, compiled outputs, progress/outbox/settings storage, feedback payloads, `changes/` entries, and `roadmap/plan.yaml` (`src/contract/roadmap.ts`).
+- `src/contract/` defines every Zod schema for the course envelope, step patterns, interactive blocks, compiled outputs, progress/outbox/settings storage, feedback payloads, and `changes/` entries.
 - Export plain TypeScript types via `z.infer<>` and keep relative imports using explicit `.ts` extensions so Node 24 runs scripts natively without a build step.
 - Include concise plain-English `.describe()` notes on every schema and block, stating what each block teaches well and when not to use it. Curriculum agents read these files directly.
 
@@ -37,16 +37,11 @@ Applies to `src/contract/`, `scripts/compile-*.ts`, `curricula/`, `roadmap/`, `c
 5. `ids.ledger.json` rename/retire enforcement so stored progress migrates safely.
 6. Deterministic `contentHash` generation and spoiler-free summaries.
 
-Every change to `src/contract/roadmap.ts` or `roadmap/plan.yaml` must keep `npm run compile-roadmap` (`scripts/compile-roadmap.ts`) green:
-1. Schema conformance against `RoadmapPlanSchema` in `src/contract/roadmap.ts`.
-2. Referential integrity: unique item and session IDs, valid `nextSessionId`, every `sessionId` and `coversRoadmapIds` reference resolves, and at most one session with `status: 'next'` matching `nextSessionId`.
-3. Deterministic formatted output to both `public/roadmap.json` and `src/generated/roadmap.json`.
-
-**Mutable sanity checks & workflow machinery (kaizen):** per-block sanity checks in `scripts/compile-curriculum.ts` (non-silent audio, valid `correctOptionId`, distinct A/B clips, ghost-note presence, swing/tempo/velocity focus checks, with unit tests), `scripts/workflows/*`, `PEDAGOGY_PLAYBOOK.md`, `.agents/skills/**`, `roadmap/plan.yaml`, and docs are mutable workflow machinery. Tighten or refine them **inline in the same PR** whenever a new defect pattern or cleaner workflow emerges—no separate zero-app-code `plan-update` PR gate required.
+**Mutable sanity checks & workflow machinery (kaizen):** per-block sanity checks in `scripts/compile-curriculum.ts` (non-silent audio, valid `correctOptionId`, distinct A/B clips, ghost-note presence, swing/tempo/velocity focus checks, with unit tests), `scripts/workflows/*`, `PEDAGOGY_PLAYBOOK.md`, `.agents/skills/**`, and docs (`docs/dev-playbook.md`, architecture docs) are mutable workflow machinery. Tighten or refine them **inline in the same PR** whenever a new defect pattern or cleaner workflow emerges.
 
 ## rfcs and changes entries
 
 - New interactive blocks require an RFC under `rfcs/RFC-NNN-<block>.md` based on `rfcs/TEMPLATE.md`, including a mandatory `Dependencies` section (`none` is valid).
 - Approving agents open any needed `dep-request` PRs immediately at RFC approval time (keeping `dep-request` PRs allowlist-only) and label the implementation issue `blocked`.
 - Every PR adds `changes/<slug>.yaml` validated by `npm run compile-changes` (`date`, optional/recommended ISO-8601 `timestamp` with explicit timezone such as UTC `YYYY-MM-DDTHH:MM:SSZ` for chronological sorting and local time display, lowercase `summary`, `feedbackIds`, `placeholders`). Keep `summary` spoiler-free—never reveal lesson answers or target step patterns.
-- Roadmap, doc, RFC, and skill improvements discovered mid-task ship **inline in the same PR** (running `npm run compile-roadmap` whenever `roadmap/plan.yaml` changes). Reserve `needs-you` issues strictly for real owner product or dependency trade-offs.
+- Doc, playbook, RFC, and skill improvements discovered mid-task ship **inline in the same PR**. Reserve `needs-you` issues strictly for real owner product or dependency trade-offs.

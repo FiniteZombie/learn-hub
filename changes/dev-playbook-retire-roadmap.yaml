@@ -1,0 +1,5 @@
+date: "2026-12-31"
+timestamp: "2026-12-31T00:57:00Z"
+summary: retire bootstrap roadmap machinery and replace it with a single-source dev playbook & q&a viewer (docs/dev-playbook.md -> playbook.html), steady-state feedback triage with backlog lane, standalone gemini neon (high) /swarm & /run-workflow defaults, and a new workflow-advisor skill.
+feedbackIds: []
+placeholders: []

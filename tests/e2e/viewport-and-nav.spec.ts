@@ -117,7 +117,7 @@ test('settings scrolls bottom links cleanly above locked bottom-nav', async ({ p
   );
 
   for (const locator of [
-    page.getByTestId('settings-open-roadmap'),
+    page.getByTestId('settings-open-playbook'),
     page.getByRole('button', { name: /open block playground/i }),
   ]) {
     await expect(locator).toBeVisible();

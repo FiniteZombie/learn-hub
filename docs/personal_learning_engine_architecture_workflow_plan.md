@@ -222,19 +222,15 @@ Each item auto-attaches `kind`, `source` (`flag_button` | `share_target` | `sett
   - checks its own work with Playwright mobile-viewport screenshots.
 - **Agents approve RFCs.** An implemented RFC unblocks the curriculum work that waits on it.
 - **feedback-triage** (skill, Remote Agent, on demand or daily):
-  - reads `roadmap/plan.yaml` from `main` before classifying any item;
   - reads the `feedback` branch inbox, splits `kind: "bug" | "feature"` (with `source: "flag_button" | "share_target" | "settings"`), archives handled items to `processed/`, decomposes bundled submissions before classification, and deduplicates against open and closed GitHub Issues;
-  - applies a 3-way roadmap comparison:
-    1. **already covered by planned future work** — files the issue labeled with its kind/domain + `covered-by-roadmap`, cites the exact roadmap item ID, phase, and session ID, and closes it immediately as not planned to avoid premature or duplicate work;
-    2. **changes or extends planned work** — opens a `plan-update` issue capturing the planned-scope adjustment so triage does not spawn premature implementation tickets; agents fold it in inline during the relevant session or in a focused PR (pairing with `needs-you` only when an owner trade-off decision is required);
-    3. **net-new actionable work** — estimates rough size (`S`/`M`/`L`), splits `L` work into independently verifiable `S`/`M` issues with explicit ordering (reserving `blocked` strictly for `dep-request` PRs), and opens actionable issues labeled `bug`, `widget-ux`, `content`, or `feature` (keeping legacy `idea` compatible), or `needs-you` with one question, a worked example, and a recommended answer;
-  - links screenshots from `processed/`, writes crisp Orchestrator-ready handoffs, and maintains `blocked` issues whose `dep-request` PRs merged or closed.
-- **Continuous process improvement (kaizen) & live roadmap maintenance:** `roadmap/plan.yaml` is the agent-maintained source of truth for phases, planned scope, session runbooks, and next steps (compiled by `npm run compile-roadmap` into `public/roadmap.json` and `src/generated/roadmap.json`).
+  - routes each item into steady-state lanes: actionable `S`/`M` issues (`bug`, `widget-ux`, `content`, `feature`, plus two-stage `design-prototypes` for exploratory UI), `backlog` for unscheduled large epics or future-course ideas (skipped by unattended dev runs), or `needs-you` (one question, worked example, recommended answer) for genuine owner decisions;
+  - links screenshots from `processed/`, writes crisp Orchestrator-ready handoffs, maintains `blocked` issues whose `dep-request` PRs merged or closed, and handles new owner comments on open issues.
+- **workflow-advisor** (skill): audits live `origin/main`, open PRs/issues, both `CI` and `Deploy Pages` runs, and `origin/feedback inbox/`, and advises on intake routing, model/effort selection, and slash commands using `docs/dev-playbook.md`.
+- **Continuous process improvement (kaizen):**
   - **Safety invariants stay locked:** protected paths (`tests/smoke/**`, `playwright.config.ts`, `.github/**`, `.github/CODEOWNERS`), allowlist-only dependencies, `ids.ledger.json` progress safety, Zod contract conformance with green compilers/tests/Playwright, colorblind-safe portrait UX, and spoiler-free lesson content are non-negotiable on every PR.
-  - **Mutable workflow machinery evolves inline (no two-PR `plan-update` gate):** skills (`.agents/skills/**`), `.agents/rules/**`, `scripts/workflows/*`, `PEDAGOGY_PLAYBOOK.md`, compiler sanity checks (`scripts/compile-*.ts`), `roadmap/plan.yaml`, blueprints, RFCs, and this architecture doc may be improved **inline in the same PR** whenever an agent completes a session, adjusts future scope, tightens a check, or finds a cleaner pattern.
-  - **Optional `plan-update` issues:** open `plan-update` issues (for example, filed by `feedback-triage`) are folded directly into the relevant session PR or applied standalone when convenient—there is no hard pre-session stop gate. `needs-you` is reserved strictly for genuine owner product, creative, or dependency trade-offs.
-  - **End-of-session kaizen habit:** before finalizing a PR, fix any small harness, skill, compiler-check, doc, or roadmap friction hit during the task inline in the same PR (keeping `npm run check` green), or file a focused `S`/`M` GitHub Issue if the improvement is larger or out of scope.
-- **Execution agent assumption:** individual actionable GitHub Issues are scoped to one **Orchestrator (`Gemini Neon (High)` planner + `Gemini Helium (High)` executor)** session (`S`/`M`); anything larger (`L`) is split into independently verifiable PR-sized issues or routed to a roadmap/plan update.
+  - **Mutable workflow machinery evolves inline:** skills (`.agents/skills/**`), `.agents/rules/**`, `scripts/workflows/*`, `PEDAGOGY_PLAYBOOK.md`, compiler sanity checks (`scripts/compile-*.ts`), `docs/dev-playbook.md`, blueprints, RFCs, and this architecture doc may be improved **inline in the same PR** whenever an agent hits friction or finds a cleaner pattern.
+  - **End-of-session kaizen habit:** before finalizing a PR, fix any small harness, skill, compiler-check, or doc friction hit during the task inline in the same PR (keeping `npm run check` green), or file a focused `S`/`M` GitHub Issue if the improvement is larger or out of scope.
+- **Execution agent assumption:** individual actionable GitHub Issues are scoped to one **Orchestrator (`Gemini Neon (High)` planner + `Gemini Helium (High)` executor)** session (`S`/`M`); outer multi-agent harnesses (`/swarm`, `/run-workflow`) and `/boost` run on standalone **`Gemini Neon (High)`**.
 - **PEDAGOGY_PLAYBOOK.md:** agents add rules distilled from feedback ("boring" and "confusing" patterns) or authoring/QA discoveries inline so every future course benefits.
 
 ### Owner conventions for agents
@@ -266,14 +262,15 @@ The owner's global prefs don't reach Remote Agents, so `AGENTS.md` and `.agents/
 - **Unblocking:** the daily triage run removes `blocked` from open issues whose request merged. On a denial, the agent builds the feature without the dependency if feasible; otherwise it closes the issue with a note.
 
 ### Where work runs
-- **Remote Agents**, triggered from the phone or on a schedule: triage, curriculum, and app updates (blocks, fixes, UX changes) that can be checked in CI.
-- **Laptop sessions:** audio feel, touch feel on the phone over LAN, and anything CI can't judge.
+- **Phone / GitHub Issues (async):** bugs, content fixes, `S`/`M` polish, and Stage 1/2 `design-prototypes` exploration via scheduled triage or Settings -> Launch Antigravity Job.
+- **Remote Agents:** live `/grill-me` -> fresh `/plan` features, unattended `/goal` research+build runs, on-demand `/swarm` issue sweeps, and single-unit curriculum `/swarm` runs.
+- **Laptop sessions:** `/run-workflow` multi-unit `author-unit.py` runs, live LAN phone audio/touch testing (`npx vite --host`), and `/boost` deep Web Audio/lifecycle knots.
 
 ### Merge policy
 **Every agent PR auto-merges when CI is green.**
 
 ### Guardrails
-- **CI** runs typecheck, unit tests, the curriculum/changes/roadmap compilers and the smoke tests, requires a `changes/` entry and fails if `package.json` adds a dependency outside the allowlist. The allowlist lives in `.github/dependency-allowlist.json`, so the CODEOWNERS rule below covers it and agents can't widen it themselves.
+- **CI** runs typecheck, unit tests, the curriculum and changes compilers, and the smoke/e2e tests, requires a `changes/` entry and fails if `package.json` adds a dependency outside the allowlist. The allowlist lives in `.github/dependency-allowlist.json`, so the CODEOWNERS rule below covers it and agents can't widen it themselves.
 - **Data & UX invariants:** `ids.ledger.json` protects stored learner progress across renames and retirements, UI preserves colorblind-safe portrait ergonomics (`360–411 px`, zero overflow, `>= 48 px` targets), and PR descriptions, `changes/` summaries, and owner notes stay spoiler-free.
 - **Protected smoke tests** (`tests/smoke/`, Playwright) check that:
   - the app boots offline from the service worker;
@@ -282,26 +279,12 @@ The owner's global prefs don't reach Remote Agents, so `AGENTS.md` and `.agents/
 - **CODEOWNERS** assigns `tests/smoke/**`, `playwright.config.ts`, `.github/**` and `CODEOWNERS` itself to the owner, with code-owner review required. PRs touching these wait for the owner; nothing else does.
 - **Rollback:** `deploy-pages.yml` tags each successful deploy. `rollback.yml` (`workflow_dispatch`, runnable from the GitHub phone app) redeploys the previous tag. The owner then reports the breakage through feedback, which still works on the rolled-back build.
 
-## 10. Roadmap
+## 10. Operating Playbook & Optional Backlog
 
-Build the feedback loop first, then grow the app through it. Live phase/item status, planned scope, session runbooks, and copyable prompts live in `roadmap/plan.yaml` and render at `roadmap.html` on GitHub Pages (`docs/human-dev-plan.md` points there).
+The bootstrap phases (PWA shell, feedback/triage loop, Web Audio lookahead synth, `step_sequencer_16`, `feel_matcher`, study-day Leitner engine + unscheduled practice drills, 2.5D synth-city lesson map, and Drum Sequencing Units 1–2) are live. Ongoing development follows a pull-when-wanted steady-state model documented in [`docs/dev-playbook.md`](dev-playbook.md) and rendered on mobile/desktop at `playbook.html`:
 
-1. **Phase 0: the loop.**
-   - **Repo and content:** single package, the contract with `markdown_callout`, `multiple_choice` and `audio_ab_compare`, the compiler with the ledger and sanity checks.
-   - **CI and deploy:** CI with smoke tests, deploy, rollback, branch protection, auto-merge and CODEOWNERS.
-   - **App shell:** a minimal installable offline PWA running one placeholder lesson.
-   - **Feedback:** form, share target, outbox, `feedback` branch upload, `changes/` and "what's new".
-   - **Agents:** `AGENTS.md`, `.agents/` rules and skills, and `environment.json`.
-   - **Done when:**
-     - the WebAPK opens in airplane mode;
-     - a shared screenshot becomes a GitHub Issue through a Remote Agent triage run;
-     - a Remote Agent PR fixing it auto-merges and appears in "what's new" on the phone.
-2. **Phase 1:** Remote Agent researches pedagogy/domain and writes the drum sequencing blueprint (a focused 4–5 unit fundamentals-first arc, detailing Units 1–3 first) plus RFC-001 (and a lightweight tempo/swing feel-matcher RFC only if needed).
-3. **Phase 2:** audio clock and approved synth voices (≤ 7 total), `step_sequencer_16` (≤ 4 active tracks per step, reference-clip transcription, and 2-bar phrase-context mode) + any approved feel-matcher block, Leitner reviews, unlocks, hearts/XP/streak, progress export.
-4. **Phase 3:** drum Unit 1 goes live. Daily play; the feedback loop drives changes.
-5. **Phase 4:** Music Theory Unit 1, once Phase 3 has run for a while. It tests block reuse and new RFCs (e.g. `piano_voicing_2oct`).
-   - Staff notation is the first likely dependency request: a library such as VexFlow, or hand-drawn SVG. It comes up when the course's RFCs are written, before anything is built.
-   - Phases 0–3 need nothing outside the allowlist.
+- **Intake, model/command selection, prompt recipes, and owner Q&A:** live in `docs/dev-playbook.md`.
+- **Optional curriculum expansion:** Drum Sequencing Units 3–5 are blueprinted in `curricula/drum-sequencing/blueprint.md` and ship on demand via `scripts/workflows/author-unit.py` (or Remote `/swarm`); future courses such as Music Theory (`piano_voicing_2oct` + staff notation `dep-request` decision) reuse the same research -> blueprint + RFCs -> blocks -> `author-unit.py` pipeline.
 
 ## 11. Deferred
 

@@ -141,8 +141,8 @@ test('feedback triage status updates from awaiting triage to triaged and job she
   expect(devPrompt.startsWith('/swarm')).toBe(true);
   expect(devPrompt).toContain('needs-you');
   expect(devPrompt).toContain('blocked');
-  expect(devPrompt).toContain('plan-update');
-  expect(devPrompt).not.toContain('without mixing them with app code');
+  expect(devPrompt).toContain('backlog');
+  expect(devPrompt).not.toContain('plan-update');
   expect(devPrompt).toContain('kaizen');
 
   // Edit prompt manually, verify reset prompt and deep link encoding.

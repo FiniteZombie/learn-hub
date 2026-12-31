@@ -13,7 +13,7 @@ export const ANTIGRAVITY_JOB_MODE_META: Record<
   both: {
     label: 'triage + dev',
     shortDesc: 'triage inbox feedback first, then batch-fix open unblocked issues',
-    recommendedSetup: 'orchestrator (neon + helium) · /swarm',
+    recommendedSetup: 'gemini neon (high) · /swarm',
   },
   triage: {
     label: 'triage only',
@@ -23,7 +23,7 @@ export const ANTIGRAVITY_JOB_MODE_META: Record<
   dev: {
     label: 'dev only',
     shortDesc: 'batch-fix open unblocked github issues in parallel',
-    recommendedSetup: 'orchestrator (neon + helium) · /swarm',
+    recommendedSetup: 'gemini neon (high) · /swarm',
   },
 };
 
@@ -49,9 +49,9 @@ export function buildAntigravityJobPrompt(
   if (mode === 'triage') {
     return (
       `follow .agents/skills/feedback-triage/SKILL.md to triage all pending feedback in ${targetRepo}. ` +
-      `read roadmap/plan.yaml from main, fetch origin/feedback, and inspect every item in inbox/. ` +
-      `apply the 3-way classification against the roadmap (covered-by-roadmap closed immediately, plan-update for changes to planned work, or net-new S/M actionable issues). ` +
-      `move handled inbox/ folders to processed/, and check/unblock any open blocked issues whose dep-request PRs have merged or closed. ` +
+      `fetch origin/feedback and inspect every item in inbox/. ` +
+      `classify into actionable S/M issues (or backlog for unscheduled epics, needs-you for owner trade-offs), ` +
+      `move handled inbox/ folders to processed/, process unhandled owner comments on open issues, and unblock issues whose dep-request PRs merged or closed. ` +
       `do not write app code in this session.` +
       awaitingLine
     );
@@ -59,16 +59,16 @@ export function buildAntigravityJobPrompt(
 
   if (mode === 'dev') {
     return (
-      `/swarm inspect open unblocked github issues on ${targetRepo} (skip needs-you and blocked; actionable plan-update issues may be handled directly or folded into related PRs). ` +
-      `assign workers in share workspaces (one PR per issue or shared-component cluster, each with its own changes/<slug>.yaml; inline skill, doc, compiler-check, or roadmap kaizen improvements are welcome in the same PR). ` +
+      `/swarm inspect open unblocked github issues on ${targetRepo} (skip needs-you, blocked, and backlog). ` +
+      `assign workers cleanly (isolate parallel authors in sibling git worktrees when needed; one PR per issue or shared-component cluster, each with its own changes/<slug>.yaml; inline skill, doc, compiler-check, or playbook kaizen improvements are welcome in the same PR). ` +
       `verify CI and Playwright with @verifier (distinct PLAYWRIGHT_PORT per workspace), and open auto-merge PRs (gh pr merge --auto --squash --delete-branch).`
     );
   }
 
   return (
-    `/swarm first triage all pending items in origin/feedback inbox/ on ${targetRepo} per .agents/skills/feedback-triage/SKILL.md (read roadmap/plan.yaml from main, apply 3-way classification, archive handled items to processed/, and update blocked issues whose dep-request PRs merged/closed). ` +
-    `then inspect open unblocked github issues on ${targetRepo} (skip needs-you and blocked; actionable plan-update issues may be handled directly or folded into related PRs). ` +
-    `assign workers in share workspaces (one PR per issue or shared-component cluster, each with its own changes/<slug>.yaml; inline skill, doc, compiler-check, or roadmap kaizen improvements are welcome in the same PR), verify CI and Playwright with @verifier (distinct PLAYWRIGHT_PORT per workspace), and open auto-merge PRs (gh pr merge --auto --squash --delete-branch).` +
+    `/swarm first triage all pending items in origin/feedback inbox/ on ${targetRepo} per .agents/skills/feedback-triage/SKILL.md (classify into S/M actionable issues or backlog/needs-you, archive handled items to processed/, process unhandled owner comments, and update blocked issues whose dep-request PRs merged/closed). ` +
+    `then inspect open unblocked github issues on ${targetRepo} (skip needs-you, blocked, and backlog). ` +
+    `assign workers cleanly (isolate parallel authors in sibling git worktrees when needed; one PR per issue or shared-component cluster, each with its own changes/<slug>.yaml; inline skill, doc, compiler-check, or playbook kaizen improvements are welcome in the same PR), verify CI and Playwright with @verifier (distinct PLAYWRIGHT_PORT per workspace), and open auto-merge PRs (gh pr merge --auto --squash --delete-branch).` +
     awaitingLine
   );
 }

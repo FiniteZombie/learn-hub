@@ -121,14 +121,14 @@ export function DevHubScreen({
           <span aria-hidden="true">›</span>
         </button>
         <a
-          href="./roadmap.html"
+          href="./playbook.html"
           target="_blank"
           rel="noreferrer"
           className="card-action-link"
-          data-testid="dev-open-roadmap"
+          data-testid="dev-open-playbook"
           style={{ minHeight: '48px', textDecoration: 'none' }}
         >
-          <span>roadmap &amp; sessions viewer</span>
+          <span>dev playbook &amp; q&amp;a</span>
           <span aria-hidden="true">↗</span>
         </a>
         <button
