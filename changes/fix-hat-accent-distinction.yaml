@@ -1,0 +1,6 @@
+date: "2026-12-31"
+timestamp: "2026-12-31T07:31:00Z"
+summary: fix accented hi-hat synthesis so X hits cut clearly above normal x hits on phone speakers by replacing inverted highpass velocity scaling on hat and open_hat with fixed highpass floors, directional lowpass brightness, wider accent gain and envelope contrast, and updated audio regression tests and synth guidelines.
+feedbackIds:
+  - fb-myb89xq5-ho35xf
+placeholders: []

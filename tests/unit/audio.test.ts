@@ -8,15 +8,18 @@ import { compileCurriculum } from '../../scripts/compile-curriculum.ts';
 import {
   AudioEngine,
   CLAP_BURST_OFFSETS,
+  HAT_HIGHPASS_HZ,
   LOOKAHEAD_INTERVAL_MS,
   MASTER_HEADROOM_GAIN,
   NOISE_BUFFER_OFFSETS,
   NOISE_DURATION_SEC,
+  OPEN_HAT_HIGHPASS_HZ,
   PLAYHEAD_RING_CAPACITY,
   PlayheadTracker,
   START_EPSILON_SEC,
   StepRingBuffer,
   TRACK_TRIGGER_ORDER,
+  VELOCITY_PARAMS,
   VoiceBank,
   clampBpm,
   clampSwing,
@@ -102,7 +105,10 @@ class FakeBiquadFilterNode implements BiquadFilterNodeLike {
   type: BiquadFilterType = 'lowpass';
   readonly frequency = new FakeAudioParam();
   readonly Q = new FakeAudioParam();
-  connect(_dest: AudioNodeLike): void {}
+  readonly connectedTo: AudioNodeLike[] = [];
+  connect(dest: AudioNodeLike): void {
+    this.connectedTo.push(dest);
+  }
 }
 
 class FakeOscillatorNode implements OscillatorNodeLike {
@@ -125,7 +131,10 @@ class FakeBufferSourceNode implements AudioBufferSourceNodeLike {
   startedOffset: number | undefined = undefined;
   startedDuration: number | undefined = undefined;
   stoppedAt: number[] = [];
-  connect(_dest: AudioNodeLike): void {}
+  readonly connectedTo: AudioNodeLike[] = [];
+  connect(dest: AudioNodeLike): void {
+    this.connectedTo.push(dest);
+  }
   start(when = 0, offset?: number, duration?: number): void {
     this.startedAt = when;
     this.startedOffset = offset;
@@ -537,10 +546,14 @@ describe('7-voice pure synth bank and velocity-to-timbre mapping', () => {
       }
     }
 
-    // Stacked snare(X) + clap(X) stays below unity even before soft-clipping.
+    // Stacked snare(X) + clap(X), kick(X) + hat(X), and snare(X) + hat(X) stay below unity before soft-clipping.
+    const kickAccent = computeVoiceTimbre('kick', 'X').gain;
     const snareAccent = computeVoiceTimbre('snare', 'X').gain + 0.22;
     const clapAccent = computeVoiceTimbre('clap', 'X').gain;
+    const hatAccent = computeVoiceTimbre('hat', 'X').gain;
     assert.ok((snareAccent + clapAccent) * MASTER_HEADROOM_GAIN < 1.0);
+    assert.ok((kickAccent + hatAccent) * MASTER_HEADROOM_GAIN < 1.0);
+    assert.ok((snareAccent + hatAccent) * MASTER_HEADROOM_GAIN < 1.0);
 
     // Audition oneShotGain also routes through masterGain.
     engine.stop();
@@ -625,6 +638,243 @@ describe('7-voice pure synth bank and velocity-to-timbre mapping', () => {
         'earlier lookahead-choked open_hat must also stop immediately on silenceActiveVoices(now)',
       );
     }
+  });
+
+  it('keeps highpass floors fixed on hat/open_hat and never raises highpass cutoff on accents across all 7 voices', () => {
+    const bank = new VoiceBank();
+
+    // Global velocity spread gives every voice meaningful X > x > g gain separation.
+    assert.ok(
+      VELOCITY_PARAMS.X.gain / VELOCITY_PARAMS.x.gain >= 1.5,
+      'VELOCITY_PARAMS X/x gain ratio should provide at least +3.5 dB accent lift',
+    );
+    assert.ok(
+      VELOCITY_PARAMS.x.gain / VELOCITY_PARAMS.g.gain >= 2.0,
+      'VELOCITY_PARAMS x/g gain ratio should keep ghost notes clearly softer than normal hits',
+    );
+
+    // No voice may invert brightness by pushing a highpass cutoff higher on X or lower on g.
+    for (const track of DRUM_TRACK_NAMES) {
+      const highpassFreqs = (['g', 'x', 'X'] as const).map((token) => {
+        const ctx = new FakeAudioContext(48000);
+        bank.triggerVoice(ctx, ctx.createGain(), track, token, 1.0);
+        return ctx.filters.filter((f) => f.type === 'highpass').map((f) => f.frequency.value);
+      });
+      const [gHps, xHps, accentHps] = highpassFreqs as [number[], number[], number[]];
+      assert.equal(gHps.length, xHps.length);
+      assert.equal(xHps.length, accentHps.length);
+      for (let i = 0; i < xHps.length; i += 1) {
+        assert.ok(
+          accentHps[i]! <= xHps[i]!,
+          `${track} highpass #${i} must not rise on X (${accentHps[i]}) vs x (${xHps[i]})`,
+        );
+        assert.ok(
+          gHps[i]! >= xHps[i]!,
+          `${track} highpass #${i} must not drop on g (${gHps[i]}) vs x (${xHps[i]})`,
+        );
+      }
+    }
+
+    // Closed hat: noise -> fixed highpass (> clap upper sheen) -> velocity lowpass -> vca.
+    const clapSheenAtAccent = 4400 * VELOCITY_PARAMS.X.filterScale;
+    assert.ok(
+      HAT_HIGHPASS_HZ > clapSheenAtAccent,
+      `HAT_HIGHPASS_HZ (${HAT_HIGHPASS_HZ}) must sit above clap accent sheen (${clapSheenAtAccent})`,
+    );
+    assert.ok(
+      OPEN_HAT_HIGHPASS_HZ > clapSheenAtAccent,
+      `OPEN_HAT_HIGHPASS_HZ (${OPEN_HAT_HIGHPASS_HZ}) must sit above clap accent sheen (${clapSheenAtAccent})`,
+    );
+
+    const hatSnapshots = (['g', 'x', 'X'] as const).map((token) => {
+      const ctx = new FakeAudioContext(48000);
+      const dest = ctx.createGain();
+      bank.triggerVoice(ctx, dest, 'hat', token, 1.0);
+      assert.equal(ctx.filters.length, 2, `hat(${token}) should chain fixed highpass + velocity lowpass`);
+      const [hp, lp] = ctx.filters as [FakeBiquadFilterNode, FakeBiquadFilterNode];
+      const vca = ctx.gains[1]!;
+      assert.equal(hp.type, 'highpass');
+      assert.equal(lp.type, 'lowpass');
+      assert.equal(hp.frequency.value, HAT_HIGHPASS_HZ);
+      assert.ok(ctx.sources[0]!.connectedTo.includes(hp));
+      assert.ok(hp.connectedTo.includes(lp));
+      assert.ok(lp.connectedTo.includes(vca));
+      assert.ok(vca.connectedTo.includes(dest));
+      return {
+        token,
+        hpHz: hp.frequency.value,
+        hpQ: hp.Q.value,
+        lpHz: lp.frequency.value,
+        peakGain: vca.gain.calls.find((c) => c.op === 'linear')?.value ?? 0,
+      };
+    });
+
+    const [hatG, hatXNorm, hatXAcc] = hatSnapshots as [
+      (typeof hatSnapshots)[number],
+      (typeof hatSnapshots)[number],
+      (typeof hatSnapshots)[number],
+    ];
+    assert.ok(hatXAcc.lpHz > hatXNorm.lpHz && hatXNorm.lpHz > hatG.lpHz, 'hat lowpass opens g < x < X');
+    assert.ok(hatXAcc.hpQ > hatXNorm.hpQ && hatXNorm.hpQ > hatG.hpQ, 'hat presence Q rises g < x < X');
+    assert.equal(hatXAcc.peakGain, computeVoiceTimbre('hat', 'X').gain);
+    assert.equal(hatXNorm.peakGain, computeVoiceTimbre('hat', 'x').gain);
+    assert.equal(hatG.peakGain, computeVoiceTimbre('hat', 'g').gain);
+
+    // Open hat: bandpass(8500) -> fixed highpass(6000) -> velocity lowpass(g < x < X) -> vca.
+    const openHatLowpasses = (['g', 'x', 'X'] as const).map((token) => {
+      const ctx = new FakeAudioContext(48000);
+      const dest = ctx.createGain();
+      bank.triggerVoice(ctx, dest, 'open_hat', token, 1.0);
+      assert.equal(ctx.filters.length, 3, `open_hat(${token}) chains bandpass -> highpass -> lowpass`);
+      const [bp, hp, lp] = ctx.filters as [
+        FakeBiquadFilterNode,
+        FakeBiquadFilterNode,
+        FakeBiquadFilterNode,
+      ];
+      assert.equal(bp.type, 'bandpass');
+      assert.equal(bp.frequency.value, 8500);
+      assert.equal(hp.type, 'highpass');
+      assert.equal(hp.frequency.value, OPEN_HAT_HIGHPASS_HZ);
+      assert.equal(lp.type, 'lowpass');
+      assert.ok(bp.connectedTo.includes(hp));
+      assert.ok(hp.connectedTo.includes(lp));
+      return lp.frequency.value;
+    });
+    assert.ok(
+      openHatLowpasses[2]! > openHatLowpasses[1]! && openHatLowpasses[1]! > openHatLowpasses[0]!,
+      'open_hat lowpass opens g < x < X',
+    );
+  });
+
+  it('delivers clear phone-speaker band (<=10 kHz) acoustic contrast between X, x, and g on hat and open_hat', () => {
+    // Evaluate W3C Web Audio BiquadFilterNode squared magnitude response at frequency f (48 kHz).
+    function biquadMagSq(type: BiquadFilterType, f0: number, Q: number, f: number): number {
+      const fs = 48000;
+      const w0 = (2 * Math.PI * f0) / fs;
+      const w = (2 * Math.PI * f) / fs;
+      const cosw0 = Math.cos(w0);
+      const sinw0 = Math.sin(w0);
+      let b0 = 1;
+      let b1 = 0;
+      let b2 = 0;
+      let a0 = 1;
+      let a1 = 0;
+      let a2 = 0;
+      if (type === 'highpass' || type === 'lowpass') {
+        const qLin = Math.pow(10, Q / 20);
+        const alpha = sinw0 / (2 * qLin);
+        if (type === 'highpass') {
+          b0 = (1 + cosw0) / 2;
+          b1 = -(1 + cosw0);
+          b2 = (1 + cosw0) / 2;
+        } else {
+          b0 = (1 - cosw0) / 2;
+          b1 = 1 - cosw0;
+          b2 = (1 - cosw0) / 2;
+        }
+        a0 = 1 + alpha;
+        a1 = -2 * cosw0;
+        a2 = 1 - alpha;
+      } else if (type === 'bandpass') {
+        const alpha = sinw0 / (2 * Q);
+        b0 = alpha;
+        b1 = 0;
+        b2 = -alpha;
+        a0 = 1 + alpha;
+        a1 = -2 * cosw0;
+        a2 = 1 - alpha;
+      }
+      const cosw = Math.cos(w);
+      const sinw = Math.sin(w);
+      const cos2w = Math.cos(2 * w);
+      const sin2w = Math.sin(2 * w);
+      const numRe = b0 + b1 * cosw + b2 * cos2w;
+      const numIm = -(b1 * sinw + b2 * sin2w);
+      const denRe = a0 + a1 * cosw + a2 * cos2w;
+      const denIm = -(a1 * sinw + a2 * sin2w);
+      return (numRe * numRe + numIm * numIm) / (denRe * denRe + denIm * denIm);
+    }
+
+    function measureHatPhoneBand(token: 'g' | 'x' | 'X') {
+      const bank = new VoiceBank();
+      const ctx = new FakeAudioContext(48000);
+      bank.triggerVoice(ctx, ctx.createGain(), 'hat', token, 1.0);
+      const timbre = computeVoiceTimbre('hat', token);
+      const bins = 480;
+      let pow10k = 0;
+      for (let i = 1; i <= bins; i += 1) {
+        const f = (i / bins) * 24000;
+        if (f > 10000) continue;
+        let m2 = 1;
+        for (const flt of ctx.filters) {
+          m2 *= biquadMagSq(flt.type, flt.frequency.value, flt.Q.value, f);
+        }
+        pow10k += m2;
+      }
+      const rms10k = Math.sqrt(((timbre.gain * timbre.gain) / 3) * (pow10k / bins));
+      const energy10k = Math.sqrt(rms10k * rms10k * timbre.decaySec);
+      return { rms10k, energy10k, timbre };
+    }
+
+    const hatG = measureHatPhoneBand('g');
+    const hatXNorm = measureHatPhoneBand('x');
+    const hatXAcc = measureHatPhoneBand('X');
+
+    const db = (a: number, b: number) => 20 * Math.log10(a / b);
+    assert.ok(
+      db(hatXAcc.rms10k, hatXNorm.rms10k) >= 5.5,
+      `hat X/x <=10 kHz peak RMS delta (${db(hatXAcc.rms10k, hatXNorm.rms10k).toFixed(2)} dB) must be >= 5.5 dB`,
+    );
+    assert.ok(
+      db(hatXAcc.energy10k, hatXNorm.energy10k) >= 8.0,
+      `hat X/x <=10 kHz integrated energy delta (${db(hatXAcc.energy10k, hatXNorm.energy10k).toFixed(2)} dB) must be >= 8.0 dB`,
+    );
+    assert.ok(
+      db(hatXNorm.rms10k, hatG.rms10k) >= 7.0,
+      `hat x/g <=10 kHz peak RMS delta (${db(hatXNorm.rms10k, hatG.rms10k).toFixed(2)} dB) must be >= 7.0 dB`,
+    );
+    assert.ok(
+      hatXAcc.timbre.decaySec >= hatXNorm.timbre.decaySec * 1.6,
+      'hat X decay should feel noticeably looser than normal x tick',
+    );
+    assert.ok(
+      hatXAcc.timbre.decaySec < computeVoiceTimbre('open_hat', 'x').decaySec * 0.5,
+      'hat X decay must stay less than half of open_hat(x) so accents never mimic open_hat',
+    );
+
+    // Open hat also achieves >= 4.0 dB <=10 kHz peak RMS contrast on X vs x and >= 7.0 dB on x vs g.
+    function measureOpenHatPhoneBand(token: 'g' | 'x' | 'X') {
+      const bank = new VoiceBank();
+      const ctx = new FakeAudioContext(48000);
+      bank.triggerVoice(ctx, ctx.createGain(), 'open_hat', token, 1.0);
+      const timbre = computeVoiceTimbre('open_hat', token);
+      const oscFreqs = ctx.oscs.map((o) => o.frequency.value);
+      let pow10k = 0;
+      for (const f0 of oscFreqs) {
+        for (let k = 1; k * f0 <= 10000; k += 2) {
+          const f = k * f0;
+          const amp = 4 / (Math.PI * k) / oscFreqs.length;
+          let m2 = 1;
+          for (const flt of ctx.filters) {
+            m2 *= biquadMagSq(flt.type, flt.frequency.value, flt.Q.value, f);
+          }
+          pow10k += ((amp * amp) / 2) * m2;
+        }
+      }
+      return timbre.gain * Math.sqrt(pow10k);
+    }
+
+    const ohG = measureOpenHatPhoneBand('g');
+    const ohXNorm = measureOpenHatPhoneBand('x');
+    const ohXAcc = measureOpenHatPhoneBand('X');
+    assert.ok(
+      db(ohXAcc, ohXNorm) >= 4.0,
+      `open_hat X/x <=10 kHz RMS delta (${db(ohXAcc, ohXNorm).toFixed(2)} dB) must be >= 4.0 dB`,
+    );
+    assert.ok(
+      db(ohXNorm, ohG) >= 7.0,
+      `open_hat x/g <=10 kHz RMS delta (${db(ohXNorm, ohG).toFixed(2)} dB) must be >= 7.0 dB`,
+    );
   });
 });
 

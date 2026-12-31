@@ -5,7 +5,7 @@ import type { ActiveVelocityChar, VelocityParams } from './types.ts';
 
 export const VELOCITY_PARAMS: Record<ActiveVelocityChar, VelocityParams> = {
   X: { gain: 1.0, decayScale: 1.15, filterScale: 1.25 },
-  x: { gain: 0.72, decayScale: 1.0, filterScale: 1.0 },
+  x: { gain: 0.62, decayScale: 1.0, filterScale: 1.0 },
   g: { gain: 0.28, decayScale: 0.58, filterScale: 0.42 },
 };
 
