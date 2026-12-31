@@ -1,0 +1,193 @@
+conceptId: dembow-skeleton
+items:
+  - id: dembow-skeleton-p1-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    hints:
+      - bar 1 matches in both clips—focus on beat 4 of bar 2 right before the loop resolves.
+      - listen for the low kick and closed hat cutting out on beat 4 so a bright open-hat lift blooms on 4&.
+    variation:
+      bpm: [90, 106]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which 2-bar dembow clip drops beat 4 into a 4& open-hat lift before bar 1?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          bpm: 100
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "...X|..x.|...X|..x."
+            hat: "X.x.|X.x.|X.x.|X.x."
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "...X|..x.|...X|..x."
+            hat: "X.x.|X.x.|X.x.|X.x."
+            open_hat: "....|....|....|...."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 100
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "...X|..x.|...X|..x."
+            hat: "X.x.|X.x.|X.x.|X.x."
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|X...|X...|...."
+            snare: "...X|..x.|...X|..X."
+            hat: "X.x.|X.x.|X.x.|...."
+            open_hat: "....|....|....|..X."
+      correctChoice: B
+      explanation: clip b clears beat 4's kick and closed hat so the 4& open-hat lift pulls cleanly into bar 1 beat 1, while clip a repeats bar 1 unchanged.
+
+  - id: dembow-skeleton-p2-mc
+    blockType: multiple_choice
+    hints:
+      - kick and accented 8th hats stay identical across both bars—track the rim and clap answers.
+      - in bar 1, rim and clap weave between the kicks on 1a, 2&, 3a, and 4&; notice where they land in bar 2.
+    variation:
+      bpm: [90, 106]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: in this 2-bar clip, why does bar 2 lose bar 1's dembow interlock?
+      audio:
+        bpm: 94
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: "808"
+        tracks:
+          kick: "X...|X...|X...|X..."
+          rim: "...X|....|...X|...."
+          clap: "....|..X.|....|..X."
+          hat: "X.x.|X.x.|X.x.|X.x."
+        bar2Tracks:
+          kick: "X...|X...|X...|X..."
+          rim: "....|X...|....|X..."
+          clap: "....|X...|....|X..."
+          hat: "X.x.|X.x.|X.x.|X.x."
+      shuffleOptions: true
+      options:
+        - id: opt-squared-to-2-4
+          label: rim and clap flatten onto 2 and 4
+        - id: opt-early-16ths
+          label: rim shifts early onto 1e and 3e
+          diagnosticTag: shift_off_by_one_16th
+        - id: opt-kick-drops
+          label: kick drops out on 2 and 4
+          diagnosticTag: confuses_kick_and_snare_roles
+        - id: opt-tempo-drops
+          label: tempo slows down in bar 2
+          diagnosticTag: mistakes_density_for_higher_bpm
+      correctOptionId: opt-squared-to-2-4
+      explanation: bar 1 weaves rim (1a, 3a) and clap (2&, 4&) around the steady kicks to complete 3+3+2, while bar 2 flattens both onto beats 2 and 4 like a square backbeat.
+
+  - id: dembow-skeleton-p3-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - start with kick on all four beats (1, 2, 3, 4) to anchor the bar.
+      - on snare, weave the dembow answers between kicks on 1a, 2&, 3a, and 4&.
+      - switch to clap and double only the second answer of each half-bar on 2& and 4&.
+    variation:
+      bpm: [90, 106]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: transcribe the 3-track dembow groove with layered claps from play target
+      bpm: 102
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "...X|..x.|...X|..x."
+        clap: "....|..X.|....|..X."
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: four-on-the-floor kicks pair with 1a, 2&, 3a, and 4& snares to lock the 3+3+2 dembow cycle, while bright claps accent 2& and 4&.
+
+  - id: dembow-skeleton-p4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - kick and woody rim (1a, 3a) are already locked—focus on snare first, then high closed hats.
+      - snare completes the dembow cycle on 2& and 4&, then adds one quick pickup on 4a.
+      - switch to hat and place steady offbeat ticks on every & (1&, 2&, 3&, 4&).
+    variation:
+      bpm: [90, 106]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: finish the split dembow by transcribing snare and offbeat hats over locked kick and rim
+      bpm: 92
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        rim: "...X|....|...X|...."
+        snare: "....|..X.|....|..Xx"
+        hat: "..x.|..x.|..x.|..x."
+      starterTracks:
+        kick: "X...|X...|X...|X..."
+        rim: "...X|....|...X|...."
+        snare: "....|....|....|...."
+        hat: "....|....|....|...."
+      lockedTracks:
+        - kick
+        - rim
+      initialFocusTrack: snare
+      allowPlayTarget: true
+      explanation: splitting 1a and 3a onto rim and 2& and 4& onto snare gives dembow two-tone call-and-response, while the 4a snare pickup and offbeat & hats push into beat 1.
+
+  - id: dembow-skeleton-p5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - snare and accented 8th hats stay locked across both bars—listen to the low end in bar 2.
+      - on kick, clear beats 3 and 4 so the second half of bar 2 floats over the snare.
+      - switch to tom and place two turnaround hits on beat 4 and 4a to launch back into bar 1.
+    variation:
+      bpm: [90, 106]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: drop bar 2's late kicks and add the beat-4 tom turnaround to match target
+      bpm: 100
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|X...|X...|X..."
+        snare: "...X|..x.|...X|..x."
+        hat: "X.x.|X.x.|X.x.|X.x."
+        tom: "....|....|....|...."
+      targetTracks:
+        kick: "X...|X...|....|...."
+        snare: "...X|..x.|...X|..x."
+        hat: "X.x.|X.x.|X.x.|X.x."
+        tom: "....|....|....|x..X"
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      lockedTracks:
+        - snare
+        - hat
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: clearing kicks on beats 3 and 4 suspends the low end while the 4 and 4a tom hits weave around the 4& snare to launch back into bar 1 beat 1.

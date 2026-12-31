@@ -18,7 +18,10 @@
     "boom-bap-skeleton",
     "punk-skank-dbeat",
     "classic-breakbeat-skeletons",
-    "four-beat-cell-rearrangement"
+    "four-beat-cell-rearrangement",
+    "dembow-skeleton",
+    "electronic-cumbia-skeleton",
+    "cross-genre-groove-transfer"
   ],
   "lessons": [
     "u1-pulse-and-grid",
@@ -39,7 +42,10 @@
     "u4-boom-bap-pocket",
     "u4-punk-skank-dbeat",
     "u4-amen-think-breaks",
-    "u4-breakcore-cell-chops"
+    "u4-breakcore-cell-chops",
+    "u5-dembow-skeleton",
+    "u5-electronic-cumbia",
+    "u5-live-groove-transfer"
   ],
   "renamed": {
     "concepts": {},

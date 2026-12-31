@@ -1,0 +1,181 @@
+conceptId: cross-genre-groove-transfer
+items:
+  - id: cross-genre-groove-transfer-p1-feel
+    blockType: feel_matcher
+    judge: [bpm, swing]
+    hints:
+      - step the tempo down until the beats 2 and 4 snare backbeats line up between target and mine.
+      - listen to the 1a/3a hats, 3e kick, and 2a/4a ghost snares—your starting feel stretches those weak e/a 16ths too wide.
+      - step back from the widest triplet bounce until the weak e/a 16ths lean smoothly without locking rigid.
+    props:
+      prompt: match the target boom-bap tempo and 16th-note groove feel.
+      tracks:
+        kick: "X...|..x.|.x..|..x."
+        snare: "....|X..g|....|X..g"
+        hat: "X.xg|X.x.|X.xg|X.x."
+      kit: "808"
+      targetBpm: 92
+      initialBpm: 122
+      bpmTolerance: 8
+      allowOctaveFlip: false
+      swingPresets: [straight, pocket, shuffle]
+      targetSwingPreset: pocket
+      initialSwingPreset: shuffle
+      explanation: the target locks at 92 bpm with a 58% pocket swing, letting the 3e kick, 2a/4a ghost snares, and 1a/3a hats bounce cleanly without stretching into a triplet shuffle.
+    variation:
+      kits: ["808"]
+
+  - id: cross-genre-groove-transfer-p2-feel
+    blockType: feel_matcher
+    judge: [bpm, swing]
+    hints:
+      - your starting tempo runs at half the target's grid speed—try the ×2 flip to jump up an octave.
+      - track the rapid 1a/4e kicks and 2a/3e ghost snares to lock the fast breakbeat speed.
+      - listen to how evenly those weak e/a 16ths space out—your starting feel delays them too late.
+    props:
+      prompt: match the breakbeat tempo and 16th-note feel—watch for the octave trap.
+      tracks:
+        kick: "X..x|....|..x.|.x.."
+        snare: "....|X..g|.g..|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      kit: "808"
+      targetBpm: 170
+      initialBpm: 85
+      bpmTolerance: 14
+      allowOctaveFlip: true
+      swingPresets: [straight, pocket, shuffle]
+      targetSwingPreset: straight
+      initialSwingPreset: pocket
+      explanation: flipping up with ×2 jumps from 85 bpm into the 170 bpm straight breakbeat grid, locking the 1a/4e kicks, 2a/3e ghost snares, and delayed 4& snare onto even 16ths.
+    variation:
+      kits: ["808"]
+
+  - id: cross-genre-groove-transfer-p3-mc
+    blockType: multiple_choice
+    hints:
+      - keep your ear on the steady low four-on-the-floor thump and even 8th ticks—both stay locked across bar 1 and bar 2.
+      - listen to the mid-band backbeat voice in bar 1, then track where its hits move in bar 2.
+      - in bar 2, that middle voice leaves beats 2 and 4 for the rolling 1a/2& and 3a/4& interlock.
+    props:
+      prompt: in this 2-bar jam, which single track mutates in bar 2 from club to dembow?
+      audio:
+        bpm: 96
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: "808"
+        tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "...X|..x.|...X|..x."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: opt-snare-dembow
+          label: snare shifts to tresillo offbeats
+        - id: opt-kick-dembow
+          label: kick shifts off four-on-the-floor
+          diagnosticTag: confuses_kick_and_snare_roles
+        - id: opt-hat-cumbia
+          label: hi-hat flips to chucu-chucu 16ths
+          diagnosticTag: attributes_mutation_to_hat
+        - id: opt-tempo-jumps
+          label: tempo speeds up without changing hits
+          diagnosticTag: mistakes_syncopation_for_higher_bpm
+      correctOptionId: opt-snare-dembow
+      shuffleOptions: true
+      explanation: bar 2 keeps the four-on-the-floor kick, 8th hi-hats, and 96 bpm tempo locked while mutating only the snare from beats 2 and 4 into the 1a/2& and 3a/4& dembow tresillo interlock.
+    variation:
+      bpm: [92, 104]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: cross-genre-groove-transfer-p4-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    tags: [ghost_note]
+    hints:
+      - "pass 1 (kick): accent beat 1 (X), skip beat 3, and listen for two normal pickups (x) in beats 2 and 4."
+      - "pass 2 (snare): accent backbeats 2 and 4 (X), then listen on the weak a-16ths right before beat 4 and the loop wrap."
+      - "place normal kicks (x) on 2a and 4&, then long-press 3a and 4a on snare for quiet ghost hits (g)."
+    props:
+      prompt: transcribe the swung boom-bap kick and ghost-snare pocket over the locked hats.
+      bpm: 84
+      swing: 0.55
+      kit: "808"
+      targetTracks:
+        kick: "X...|...x|....|..x."
+        snare: "....|X...|...g|X..g"
+        hat: "X.x.|X.xg|X.x.|X.x."
+      starterTracks:
+        hat: "X.x.|X.xg|X.x.|X.x."
+      lockedTracks: [hat]
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: leaving beat 3 open for a swung 2a kick (x) and 4& bounce while slipping quiet ghost snares (g) on 3a and 4a locks the boom-bap pocket into the swung hats.
+    variation:
+      bpm: [80, 92]
+      swing: [0.48, 0.64]
+      kits: ["808"]
+
+  - id: cross-genre-groove-transfer-p5-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - "start with kick (beats 1, 2, 3 plus a 4& pickup) and the repeating long-short-short hat pulse (1, &, a every beat)."
+      - "split the tresillo interlock across rim and snare—listen for woody clicks on the weak a-16ths of beats 1 and 3."
+      - "place rim on 1a and 3a, then answer with snare on 2& and 4&."
+    props:
+      prompt: transcribe this straight latin dembow-cumbia hybrid from scratch across all four tracks.
+      bpm: 98
+      swing: 0
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|..x."
+        rim: "...X|....|...X|...."
+        snare: "....|..X.|....|..X."
+        hat: "X.xx|X.xx|X.xx|X.xx"
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: splitting the 3+3+2 dembow interlock across rim (1a, 3a) and snare (2&, 4&) over a 1/2/3/4& kick and repeating 1/&/a cumbia hat fuses both latin grooves cleanly.
+    variation:
+      bpm: [92, 106]
+      swing: [0, 0]
+      kits: ["808"]
+
+  - id: cross-genre-groove-transfer-p6-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    tags: [open_hat_choke]
+    hints:
+      - "snare stays locked on every &—first reshape kick from steady downbeats into the two-beat d-beat gallop."
+      - "on kick, accent beats 1 and 3 (X) and add normal gallop hits (x) on 1a, 2e, 3a, and 4e."
+      - "clear downbeat closed hats so beats 1–4 ring with accented open-hat crashes (X), choked by normal closed hats (x) on every &."
+    props:
+      prompt: mutate bar 2 from skank to d-beat gallop with accented open-hat crashes choked on &.
+      bpm: 100
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|X...|X...|X..."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      targetTracks:
+        kick: "X..x|.x..|X..x|.x.."
+        snare: "..X.|..X.|..X.|..X."
+        hat: "..x.|..x.|..x.|..x."
+        open_hat: "X...|X...|X...|X..."
+      lockedTracks: [snare]
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: keeping the & snare locked while shifting kick into the X-x-x gallop (1/1a/2e, 3/3a/4e) and swapping downbeat closed hats for accented open-hat crashes (X) choked on every & transforms skank into d-beat live.
+    variation:
+      bpm: [94, 108]
+      swing: [0, 0]
+      kits: ["808"]

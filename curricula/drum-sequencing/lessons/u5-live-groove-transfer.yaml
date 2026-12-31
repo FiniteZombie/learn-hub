@@ -1,0 +1,209 @@
+id: u5-live-groove-transfer
+title: cross-genre groove transfer
+summary: lock tempo and swing by ear, transcribe unseen grooves, and mutate single layers live across all three palettes.
+estimatedMinutes: 7
+teaches:
+  - cross-genre-groove-transfer
+uses:
+  - staged-phrase-transcription
+  - boom-bap-skeleton
+  - four-beat-cell-rearrangement
+  - electronic-cumbia-skeleton
+steps:
+  - id: u5-live-groove-transfer-s1-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+      - swing
+    hints:
+      - match the backbeat speed first by stepping tempo down until play mine locks with play target.
+      - once tempo locks, listen to how far the weak e/a ghost snares and 2a kick lean late between even and triplet bounce.
+    props:
+      prompt: lock this boom-bap groove's tempo and 16th swing feel by ear.
+      tracks:
+        kick: "X...|...x|..x.|...."
+        snare: "....|X..g|.g..|X..."
+        hat: "x.x.|x.xg|x.x.|x.x."
+      kit: "808"
+      targetBpm: 86
+      initialBpm: 116
+      bpmTolerance: 8
+      allowOctaveFlip: false
+      swingPresets:
+        - straight
+        - pocket
+        - shuffle
+      targetSwingPreset: pocket
+      initialSwingPreset: straight
+      explanation: locking the 86 bpm head-nod first lets you hear the 58% pocket swing pulling the 2a and 3e pickups gently behind the grid.
+
+  - id: u5-live-groove-transfer-s2-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - "pass 1 on kick: accent beat 1 with X, then add normal x kicks on 2a and 3&."
+      - "pass 2 on snare: accent beats 2 and 4 with X, then tuck quiet g ghosts on 2a and 3e."
+      - "pass 3 on hat: place normal x 8th notes across all four beats plus one quiet g ghost on 2a."
+    props:
+      prompt: transcribe all three tracks of the swung boom-bap groove with dynamics.
+      bpm: 86
+      swing: 0.5
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      initialFocusTrack: kick
+      targetTracks:
+        kick: "X...|...x|..x.|...."
+        snare: "....|X..g|.g..|X..."
+        hat: "x.x.|x.xg|x.x.|x.x."
+      explanation: with 86 bpm and 58% pocket swing locked, pairing the 2a and 3& kick anticipations with quiet g snare pickups and a 2a hat ghost completes the boom-bap groove.
+
+  - id: u5-live-groove-transfer-s3-feel
+    blockType: feel_matcher
+    judge:
+      - bpm
+      - swing
+    hints:
+      - your starting pace runs half as fast as the target break—try the ×2 flip first to escape the half-time trap.
+      - once tempo locks, check whether the weak e/a snare pickups and 3a kick stay rigid and even or swing late.
+    props:
+      prompt: match this fast breakbeat's tempo framing and 16th feel by ear.
+      tracks:
+        kick: "X...|....|X..x|...."
+        snare: "....|X..g|.g..|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      kit: "808"
+      targetBpm: 164
+      initialBpm: 82
+      bpmTolerance: 13
+      allowOctaveFlip: true
+      swingPresets:
+        - straight
+        - pocket
+        - shuffle
+      targetSwingPreset: straight
+      initialSwingPreset: pocket
+      explanation: doubling from 82 to 164 bpm clears the half-time octave trap, and straight 50% timing keeps the breakbeat 16ths razor-crisp.
+
+  - id: u5-live-groove-transfer-s4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - "pass 1 on kick: lock beats 1 and 3, then add the quick 3a kick pickup."
+      - "pass 2 on snare: place backbeats on 2 and 4 with weak e/a pickups on 2a and 3e."
+      - "pass 3 on hat: drive steady straight 8th notes on every beat and &."
+    props:
+      prompt: transcribe this fast straight breakbeat skeleton across all three tracks.
+      bpm: 164
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      initialFocusTrack: kick
+      targetTracks:
+        kick: "X...|....|X..x|...."
+        snare: "....|X..g|.g..|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: once 164 bpm and straight feel are locked, separating a fast breakbeat into kick, snare, and hat passes makes the 3a kick and 2a/3e snare pickups easy to place.
+
+  - id: u5-live-groove-transfer-s5-mc
+    blockType: multiple_choice
+    hints:
+      - compare bar 1 against bar 2—tempo, the offbeat & snare, and the 8th-note hats never budge.
+      - focus on the low end in bar 2 as the steady quarter-note pulse breaks into a rolling double-hit pattern.
+    props:
+      prompt: in this 2-bar live jam, which single track mutates in bar 2 to flip skank into d-beat?
+      shuffleOptions: true
+      audio:
+        bpm: 100
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: "808"
+        tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "..X.|..X.|..X.|..X."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X..x|.x..|X..x|.x.."
+          snare: "..X.|..X.|..X.|..X."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: kick-gallop-mutation
+          label: kick shifts from quarter notes into the gallop
+        - id: snare-moves-2-4
+          label: snare moves off the & offbeats onto beats 2 and 4
+          diagnosticTag: confuses_kick_and_snare_roles
+        - id: tempo-jumps-up
+          label: tempo jumps up while all three tracks stay identical
+          diagnosticTag: mistakes_density_for_higher_bpm
+        - id: hat-doubles-16ths
+          label: hat switches from 8ths into continuous 16ths
+          diagnosticTag: attributes_mutation_to_hat
+      correctOptionId: kick-gallop-mutation
+      explanation: mutating only the kick from quarter notes into the 1, 1a, 2e and 3, 3a, 4e gallop flips a punk skank straight into a discharge d-beat live.
+
+  - id: u5-live-groove-transfer-s6-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    hints:
+      - kick and snare stay locked across both bars—only hat and rim change in bar 2.
+      - on hat, add the weak a hits on every beat and long-press beats 1 through 4 to accent X.
+      - switch to rim and add normal x woody clicks on every & offbeat across all four beats.
+    props:
+      prompt: in bar 2, flip straight 8th hats into X.xx cumbia and add offbeat rim clicks.
+      bpm: 102
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      bar2Label: your variation
+      bar2Starter: copy_bar1
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: hat
+      bar1Context:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        rim: "....|....|....|...."
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        hat: "X.xx|X.xx|X.xx|X.xx"
+        rim: "..x.|..x.|..x.|..x."
+      explanation: flipping hats into the accented X.xx cumbia pattern and bringing in normal x offbeat & rim clicks turns a plain straight club beat into electronic cumbia live.
+
+  - id: u5-live-groove-transfer-s7-callout
+    blockType: markdown_callout
+    props:
+      title: take these skeletons anywhere
+      emphasis: tip
+      ctaLabel: finish course
+      body: |-
+        locking tempo and swing by ear, transcribing in three frequency passes, and shifting one layer at a time transfer straight to any drum machine, daw piano roll, or tracker.
+
+        next horizons for solo hardware or daw practice: unquantized j dilla per-hit micro-timing on an mpc/daw, 32nd/64th tracker sample stutters and pitch ramps in renoise/openmpt, acoustic hand percussion with dub delay/reverb sends, and live pad finger-drumming against a metronome.
+      audioPreview:
+        bpm: 100
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: "808"
+        tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+          rim: "....|....|....|...."
+        bar2Tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "....|X...|....|X..."
+          hat: "X.xx|X.xx|X.xx|X.xx"
+          rim: "..x.|..x.|..x.|..x."

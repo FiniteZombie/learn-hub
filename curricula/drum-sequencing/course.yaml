@@ -59,6 +59,15 @@ concepts:
   - id: four-beat-cell-rearrangement
     title: 4-beat cell rearrangement
     summary: slice a 16-step break into four 4-step beat cells and re-sequence bar 2 with beat-3 open-hat stabs and delayed 4& turnarounds.
+  - id: dembow-skeleton
+    title: dembow skeleton
+    summary: interlock four-on-the-floor kick with 3+3+2 tresillo rim and snare responses and beat-4 dropout turnarounds.
+  - id: electronic-cumbia-skeleton
+    title: electronic cumbia skeleton
+    summary: build long-short-short X.xx chucu-chucu hats, swaying kicks, offbeat rim clicks, and 2-bar beat-4 tom turnarounds.
+  - id: cross-genre-groove-transfer
+    title: cross-genre groove transfer
+    summary: lock tempo and swing by ear, transcribe unseen multi-track skeletons, and mutate single layers live across boom-bap, breakbeat, and latin grooves.
 units:
   - id: unit-1-grid-pulse
     title: pulse, backbeat & the 16-step grid
@@ -95,8 +104,11 @@ units:
       - u4-punk-skank-dbeat
       - u4-amen-think-breaks
       - u4-breakcore-cell-chops
-upcomingUnits:
   - id: unit-5-latin-live-remix
     title: "applied lenses: latin grooves & live transfer"
-    summary: dembow, psychedelic electronic cumbia, cross-genre ear transcription, and live layer-shifting.
-    lessonCount: 3
+    summary: apply 3+3+2 tresillo cross-rhythms, velocity contours, 2-bar turnarounds, and staged ear transcription to dembow, psychedelic electronic cumbia, and cross-genre live layer-shifting.
+    lessonIds:
+      - u5-dembow-skeleton
+      - u5-electronic-cumbia
+      - u5-live-groove-transfer
+upcomingUnits: []

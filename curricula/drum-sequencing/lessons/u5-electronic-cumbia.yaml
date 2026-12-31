@@ -1,0 +1,226 @@
+id: u5-electronic-cumbia
+title: electronic cumbia skeleton
+summary: build X.xx chucu-chucu hats, swaying kicks, offbeat rim clicks, and 2-bar beat-4 tom turnarounds.
+estimatedMinutes: 6
+teaches:
+  - electronic-cumbia-skeleton
+uses:
+  - tresillo-clave-pulse
+  - velocity-hierarchy
+  - turnaround-fills
+steps:
+  - id: u5-electronic-cumbia-s1-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    hints:
+      - focus on the high hi-hat layer while the swaying kick and offbeat rim stay locked underneath.
+      - listen for a silent e gap right after each beat accent, giving a bouncing long-short-short feel instead of nonstop 16ths.
+    props:
+      focusTag: hits
+      prompt: which clip plays the long-short-short cumbia chucu-chucu hi-hat rhythm?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 100
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|X...|..x."
+            hat: "xxxx|xxxx|xxxx|xxxx"
+            rim: "..X.|..X.|..X.|..X."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 100
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|X...|..x."
+            hat: "X.xx|X.xx|X.xx|X.xx"
+            rim: "..X.|..X.|..X.|..X."
+      correctChoice: B
+      explanation: clip b leaves every e step silent to form the accented long-short-short X.xx chucu-chucu hat, whereas clip a plays continuous flat 16ths.
+
+  - id: u5-electronic-cumbia-s2-callout
+    blockType: markdown_callout
+    props:
+      title: psychedelic electronic cumbia
+      emphasis: neutral
+      ctaLabel: continue
+      body: |-
+        **electronic cumbia** interlocks `X.xx` **chucu-chucu** hats (`1 . & a`), swaying `1, 2&, 3, 4&` kicks, dry woody offbeat `&` `rim` (*cáscara*), and `2 & 4` snares (swapped for `tom` on bar-2 turnarounds to stay within 4 tracks).
+
+        this `X.xx` contour, swaying kick, offbeat rim, and tom turnaround transfer directly to any sequencer or daw; acoustic güiro scrape friction, conga hand articulations, and dub tape-delay or spring-reverb throws are daw/hardware layers.
+      audioPreview:
+        bpm: 100
+        swing: 0
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|..x.|X...|..x."
+          snare: "....|X...|....|X..."
+          rim: "..X.|..X.|..X.|..X."
+          hat: "X.xx|X.xx|X.xx|X.xx"
+
+  - id: u5-electronic-cumbia-s3-mc
+    blockType: multiple_choice
+    hints:
+      - compare bar 1's straight 8th hats against bar 2 while checking the 16-step preview for bar 2.
+      - notice which subdivision stays silent after each louder beat downbeat and which final 16th enters before the next beat.
+    props:
+      prompt: in this 2-bar clip, what changes on the hi-hat in bar 2 for the cumbia chucu-chucu?
+      shuffleOptions: true
+      audio:
+        bpm: 102
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: "808"
+        tracks:
+          kick: "X...|..x.|X...|..x."
+          rim: "..X.|..X.|..X.|..X."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X...|..x.|X...|..x."
+          rim: "..X.|..X.|..X.|..X."
+          hat: "X.xx|X.xx|X.xx|X.xx"
+      patternPreview:
+        kick: "X...|..x.|X...|..x."
+        hat: "X.xx|X.xx|X.xx|X.xx"
+      options:
+        - id: accent-silent-e-pair
+          label: accent on each beat, silent e, quick & and a
+        - id: fills-every-16th
+          label: fills every 16th slot including e
+          diagnosticTag: fills_e_into_flat_16ths
+        - id: straight-8ths-louder
+          label: stays on straight 8ths with louder offbeats
+          diagnosticTag: cumbia_hat_flattened_to_8ths
+        - id: beat-and-e-only
+          label: hits each beat and e, leaving & and a silent
+          diagnosticTag: shift_off_by_one_16th
+      correctOptionId: accent-silent-e-pair
+      explanation: accenting beats 1-4, leaving e silent, and adding a right after & turns bar 1's straight 8ths into the bouncing X.xx long-short-short cumbia sway.
+
+  - id: u5-electronic-cumbia-s4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    hints:
+      - kick and rim are locked—focus on hat and keep every e slot silent across all four beats.
+      - tap normal x hits onto every a slot so each beat ends with a quick & a pair.
+      - long-press beats 1, 2, 3, and 4 on hat to accent them to X.
+    props:
+      prompt: turn straight 8th hats into accented X.xx cumbia chucu-chucu over locked kick and rim.
+      bpm: 100
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks:
+        - kick
+        - rim
+      initialFocusTrack: hat
+      starterTracks:
+        kick: "X...|..x.|X...|..x."
+        rim: "..X.|..X.|..X.|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      targetTracks:
+        kick: "X...|..x.|X...|..x."
+        rim: "..X.|..X.|..X.|..X."
+        hat: "X.xx|X.xx|X.xx|X.xx"
+      explanation: accenting beats 1-4 (X) while adding normal x hits on every a creates the bouncing X.xx chucu-chucu contour out of straight 8ths.
+
+  - id: u5-electronic-cumbia-s5-ab
+    blockType: audio_ab_compare
+    judge:
+      - velocity
+    hints:
+      - hit positions are identical across both clips—focus on the hi-hat dynamics over the locked groove.
+      - listen for whether each beat downbeat on the hi-hat snaps brighter and louder than the trailing & a pair.
+    props:
+      focusTag: velocity
+      prompt: which clip gives the cumbia hi-hat downbeat accents (X.xx) instead of flat dynamics?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 104
+          swing: 0.1
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|X...|..x."
+            snare: "....|X...|....|X..."
+            rim: "..X.|..X.|..X.|..X."
+            hat: "X.xx|X.xx|X.xx|X.xx"
+      clipB:
+        label: clip b
+        audio:
+          bpm: 104
+          swing: 0.1
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|..x.|X...|..x."
+            snare: "....|X...|....|X..."
+            rim: "..X.|..X.|..X.|..X."
+            hat: "x.xx|x.xx|x.xx|x.xx"
+      correctChoice: A
+      explanation: clip a accents every beat downbeat (X.xx) for clear dynamic contour, while clip b flattens all hi-hat hits to uniform x.xx.
+
+  - id: u5-electronic-cumbia-s6-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - "pass 1: place the swaying kick on beats 1, 2&, 3, and 4&."
+      - "pass 2: place snare backbeats on beats 2 and 4 and woody rim clicks on every & offbeat."
+      - "pass 3: build the 1 . & a chucu-chucu hi-hat rhythm on every beat, keeping every e silent."
+    props:
+      prompt: transcribe all four electronic cumbia tracks by ear from play target.
+      bpm: 102
+      swing: 0.1
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      initialFocusTrack: kick
+      targetTracks:
+        kick: "X...|..x.|X...|..x."
+        snare: "....|X...|....|X..."
+        rim: "..X.|..X.|..X.|..X."
+        hat: "X.xx|X.xx|X.xx|X.xx"
+      explanation: swaying 1, 2&, 3, 4& kicks, 2 & 4 snares, woody offbeat & rim clicks, and X.xx hats stay cleanly separated across the four-track electronic cumbia skeleton.
+
+  - id: u5-electronic-cumbia-s7-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    hints:
+      - bar 2 starts copied from bar 1 so beats 1-3 already keep their velocities—focus only on beat 4.
+      - clear beat 4 across kick, hat, and rim to carve open space for the turnaround.
+      - on tom, tap normal x hits on 4 and 4&, then long-press 4a to accent X.
+    props:
+      prompt: in bar 2, drop beat 4 on kick, hat, and rim and build the rising tom turnaround.
+      bpm: 100
+      swing: 0.1
+      kit: "808"
+      allowPlayTarget: true
+      bar2Label: your fill
+      bar2Starter: copy_bar1
+      lockedTracks: []
+      initialFocusTrack: tom
+      bar1Context:
+        kick: "X...|..x.|X...|..x."
+        hat: "X.xx|X.xx|X.xx|X.xx"
+        rim: "..X.|..X.|..X.|..X."
+        tom: "....|....|....|...."
+      targetTracks:
+        kick: "X...|..x.|X...|...."
+        hat: "X.xx|X.xx|X.xx|...."
+        rim: "..X.|..X.|..X.|...."
+        tom: "....|....|....|x.xX"
+      explanation: clearing beat 4 on kick, hat, and rim exposes the rising x.xX tom turnaround, launching straight back into bar 1 beat 1.
