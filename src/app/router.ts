@@ -5,6 +5,7 @@ export type AppRoute =
   | { name: 'practice'; conceptIds?: string[] }
   | { name: 'sandbox' }
   | { name: 'settings' }
+  | { name: 'settings-feedback' }
   | { name: 'whats-new' }
   | { name: 'dev' }
   | { name: 'dev-map' }
@@ -50,6 +51,9 @@ export function parseHashRoute(hash: string): AppRoute {
   if (cleanPath === '/settings') {
     return { name: 'settings' };
   }
+  if (cleanPath === '/settings/feedback') {
+    return { name: 'settings-feedback' };
+  }
   if (cleanPath === '/whats-new') {
     return { name: 'whats-new' };
   }
@@ -92,6 +96,8 @@ export function routeToHash(route: AppRoute): string {
       return '#/sandbox';
     case 'settings':
       return '#/settings';
+    case 'settings-feedback':
+      return '#/settings/feedback';
     case 'whats-new':
       return '#/whats-new';
     case 'dev':

@@ -7,7 +7,7 @@ A personal, offline-first, Duolingo-style learning app for one user on an Androi
 - **Two goals, equal weight:** learn drum sequencing by practicing on the phone most days, and exercise an agentic workflow where the app improves through real use.
 - **Ship first, then give feedback.** Agents merge and deploy without the owner reviewing beforehand. The owner's job is to use the app and send feedback. The app's job is to make that feedback effortless and to show what changed because of it. Guardrails (section 9) replace up-front review.
 - **The owner never reviews lesson content.** Reading lessons in advance spoils learning, so correctness comes from compiler checks and from the owner flagging problems while playing.
-- **Continuous process improvement (kaizen).** True safety invariants (`CODEOWNERS`/allowlist, `ids.ledger.json` progress safety, Zod contract + green compilers/tests/Playwright, colorblind-safe portrait UX, spoiler-free lesson content) stay non-negotiable. Mutable workflow machinery (skills, `scripts/workflows/*`, `PEDAGOGY_PLAYBOOK.md`, compiler sanity checks, `roadmap/plan.yaml`, and this architecture doc) evolves **inline in the same PR** whenever an agent hits friction or finds a cleaner pattern—no two-PR `plan-update` gate.
+- **Continuous process improvement (kaizen).** True safety invariants (`CODEOWNERS`/allowlist, `ids.ledger.json` progress safety, Zod contract + green compilers/tests/Playwright, colorblind-safe portrait UX, spoiler-free lesson content) stay non-negotiable. Mutable workflow machinery (skills, `scripts/workflows/*`, `PEDAGOGY_PLAYBOOK.md`, compiler sanity checks, `docs/dev-playbook.md`, and this architecture doc) evolves **inline in the same PR** whenever an agent hits friction or finds a cleaner pattern—no two-PR `plan-update` gate.
 - **Courses:** drum sequencing first, followed by music theory to prove the blocks work across subjects. Later courses can be on any subject.
 - **Drum sequencing learning goals (fundamentals-first scope for curriculum & block design):**
   - **Primary aim — rock-solid fundamentals before solo DAW/hardware practice:** prioritize transferable rhythmic and step-sequencing fundamentals that a portrait phone synth teaches honestly, rather than overreaching into cheesy synth imitations of full artist productions.
@@ -47,7 +47,9 @@ learn-hub/
 │   │   └── schema-governance.md   # contract-first, ID ledger, migrations
 │   └── skills/
 │       ├── curriculum-architect/  # SKILL.md, PEDAGOGY_PLAYBOOK.md
-│       └── feedback-triage/       # SKILL.md: inbox -> GitHub Issues
+│       ├── design-prototypes/     # SKILL.md: side-by-side HTML UX review prototypes
+│       ├── feedback-triage/       # SKILL.md: inbox -> GitHub Issues
+│       └── workflow-advisor/      # SKILL.md: status audits & intake/model routing
 ├── curricula/
 │   ├── ids.ledger.json            # every conceptId/lessonId ever shipped
 │   └── drum-sequencing/
@@ -55,17 +57,16 @@ learn-hub/
 │       ├── course.yaml            # units, concepts
 │       ├── lessons/<lessonId>.yaml
 │       └── pools/<conceptId>.yaml # review items per concept
-├── roadmap/
-│   └── plan.yaml                  # agent-maintained live roadmap & session runbooks
+├── docs/
+│   └── dev-playbook.md            # steady-state operating procedure, recipes, Q&A, backlog
 ├── changes/<slug>.yaml            # one per PR: summary + feedbackIds (feeds "what's new")
 ├── rfcs/                          # TEMPLATE.md, RFC-NNN-<block>.md
 ├── scripts/
 │   ├── compile-curriculum.ts      # YAML -> course.json, all content checks
 │   ├── compile-changes.ts         # changes/*.yaml -> whats-new.json
-│   ├── compile-roadmap.ts         # roadmap/plan.yaml -> public/roadmap.json + src/generated/roadmap.json
 │   └── workflows/                 # reusable agent workflow scripts (e.g. author-unit.py)
 ├── src/
-│   ├── contract/                  # Zod schemas: envelope, blocks, progress, feedback, roadmap
+│   ├── contract/                  # Zod schemas: envelope, blocks, progress, feedback
 │   ├── app/                       # routes, home, settings, what's new, #/dev hub
 │   ├── engine/                    # lesson runner, grading, Leitner, unlocks, hearts/XP
 │   ├── blocks/                    # one folder per blockType + playground fixtures
@@ -73,12 +74,11 @@ learn-hub/
 │   ├── audio/                     # lookahead clock, synth voices
 │   ├── db/                        # IndexedDB: progress, outbox, settings
 │   ├── feedback/                  # form, share target handler, outbox uploader
-│   └── generated/                 # compiled course.json, whats-new.json, roadmap.json
+│   └── generated/                 # compiled course.json, whats-new.json
 ├── tests/smoke/                   # protected (CODEOWNERS), see section 9
 ├── public/
 │   ├── manifest.webmanifest       # includes share_target
-│   ├── roadmap.html               # zero-dependency live roadmap viewer
-│   └── roadmap.json               # compiled roadmap fetched by roadmap.html
+│   └── playbook.html              # zero-dependency dev playbook & Q&A reader
 └── .github/
     ├── CODEOWNERS
     └── workflows/  ci.yml, deploy-pages.yml, rollback.yml

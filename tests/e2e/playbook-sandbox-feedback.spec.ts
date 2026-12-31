@@ -76,8 +76,12 @@ test('settings send feedback defaults to feature/idea, toggles kind, and posts t
   await assertNoHorizontalOverflow(page);
   await assertButtonsMeetTouchTarget(page, 'button[data-testid]:visible, a[data-testid]:visible');
 
+  await page.getByTestId('settings-open-feedback').click();
+  await expect(page.getByTestId('feedback-settings-screen')).toBeVisible();
   await page.getByTestId('settings-pat-input').fill('github_pat_e2e_feature_test');
   await page.getByTestId('settings-save-button').click();
+  await page.getByTestId('feedback-settings-back').click();
+  await expect(page.getByTestId('settings-screen')).toBeVisible();
 
   await page.getByTestId('settings-send-feedback-button').click();
   await expect(page.getByTestId('feedback-sheet')).toBeVisible();

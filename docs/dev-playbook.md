@@ -16,7 +16,7 @@ Route new bugs, ideas, features, and lessons to the lightest lane that matches h
 
 | lane | best for | how you trigger it | model & command |
 | :--- | :--- | :--- | :--- |
-| **1. phone flag / screenshot share / github issue** | Bugs, confusing steps, timbre/copy tweaks, `S`/`M` polish, or **async UI option exploration** (ask for interactive prototype options before touching `src/app/`). | Tap **Flag** on any step, Android **Screenshot -> Share -> learn-hub**, or **Settings -> send feedback**. Picked up by scheduled 3:00 am triage or on-demand via **Settings -> launch antigravity job**. | Triage only: `Orchestrator (Neon High + Helium High)`<br>Triage + Dev / Dev only: `Gemini Neon (High)` + `/swarm` |
+| **1. phone flag / screenshot share / github issue** | Bugs, confusing steps, timbre/copy tweaks, `S`/`M` polish, or **async UI option exploration** (ask for interactive prototype options before touching `src/app/`). | Tap **Flag** on any step, Android **Screenshot -> Share -> learn-hub**, or **Settings -> send feedback**. Picked up by scheduled 3:00 am triage or on-demand via **Settings -> feedback outbox & settings -> run antigravity job**. | Triage only: `Orchestrator (Neon High + Helium High)`<br>Triage + Dev / Dev only: `Gemini Neon (High)` + `/swarm` |
 | **2. remote chat (`antigravity.google.com` / mobile)** | **Interactive UX co-design**, **unattended research-backed features**, on-demand issue sweeps, or phone-triggered single curriculum units. | Start a fresh Remote chat in project `learn-hub`. | Spec (`/grill-me`) or `/swarm`: `Gemini Neon (High)`<br>Build (`/plan`, Stage 2, standard `/goal`): `Orchestrator (Neon High + Helium High)` |
 | **3. laptop chat (`d:\Dev\Git\learn-hub`)** | **Multi-unit curriculum generation** (`/run-workflow`), **live LAN phone audio/touch testing** (`npx vite --host`), or **deep Web Audio/timing knots** (`/boost`). | Pull `main` on laptop and start a fresh Antigravity chat. | Curriculum `/run-workflow` or `/boost`: `Gemini Neon (High)`<br>Local feature/fix: `Orchestrator (Neon High + Helium High)` |
 
@@ -100,7 +100,7 @@ Surface: Remote · Model: `Orchestrator` (or `Gemini Neon (High)` for deep engin
 
 ### 5. on-demand inbox triage + batch issue sweep (`/swarm`)
 
-Surface: Remote (or **Settings -> launch antigravity job -> triage + dev**) · Model: `Gemini Neon (High)`
+Surface: Remote (or **Settings -> feedback outbox & settings -> run antigravity job -> triage + dev**) · Model: `Gemini Neon (High)`
 
 ```text
 /swarm First triage all pending items in origin/feedback inbox/ on FiniteZombie/learn-hub per .agents/skills/feedback-triage/SKILL.md (archive handled items to processed/, deduplicate/split into S/M actionable issues or backlog/needs-you, and unblock issues whose dep-request PRs merged/closed). Then assign workers to open unblocked actionable issues (skipping needs-you, blocked, and backlog), isolating parallel authors in sibling git worktrees when needed, shipping one PR per issue (or shared-component cluster) with changes/<slug>.yaml, verifying CI + Playwright with distinct PLAYWRIGHT_PORT values, and enabling auto-merge.
@@ -165,7 +165,7 @@ Everything outside the true safety invariants (`CODEOWNERS`/allowlist, `ids.ledg
 
 ### q: what if a merged pr doesn't show up on my phone or breaks something?
 
-Check **Actions -> Deploy Pages** in GitHub first (`CI` can be green on `main` while `Deploy Pages` flakes on a transient Playwright run — re-running `Deploy Pages` publishes the build). If a bad build reaches your phone, open the GitHub mobile app -> **Actions -> `rollback.yml` -> Run workflow** to redeploy the previous green tag, then flag the breakage in-app.
+Check **Actions -> Deploy Pages** in GitHub first (`CI` can be green on `main` while `Deploy Pages` hits a transient GitHub Pages error — run **Deploy Pages -> Run workflow** (`workflow_dispatch`) to trigger a fresh run). If a bad build reaches your phone, open the GitHub mobile app -> **Actions -> `rollback.yml` -> Run workflow** to redeploy the previous green tag, then flag the breakage in-app.
 
 ---
 

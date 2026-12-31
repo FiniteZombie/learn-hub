@@ -243,6 +243,8 @@ describe('router #/review, #/practice, and #/dev/map support', () => {
     assert.deepEqual(parseHashRoute('#/dev/map'), { name: 'dev-map' });
     assert.equal(routeToHash({ name: 'dev-map' }), '#/dev/map');
     assert.deepEqual(parseHashRoute('#/settings'), { name: 'settings' });
+    assert.deepEqual(parseHashRoute('#/settings/feedback'), { name: 'settings-feedback' });
+    assert.equal(routeToHash({ name: 'settings-feedback' }), '#/settings/feedback');
     assert.deepEqual(parseHashRoute('#/'), { name: 'home' });
   });
 });

@@ -507,13 +507,13 @@ test.describe('learning engine reviews, hearts, wrong-answer refund, and json ba
     );
     await page.getByTestId('feedback-close-button').click();
 
-    await page.goto('/#/settings', { waitUntil: 'domcontentloaded' });
+    await page.goto('/#/settings/feedback', { waitUntil: 'domcontentloaded' });
     const settingsToggle = page.getByTestId('settings-crop-toggle');
     await expect(settingsToggle).toHaveAttribute('aria-checked', 'false');
     await settingsToggle.click();
     await expect(settingsToggle).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('settings-save-button').click();
-    await expect(page.getByTestId('settings-screen')).toContainText('✓ saved');
+    await expect(page.getByTestId('feedback-settings-screen')).toContainText('✓ saved');
 
     // Reload verifies saved true preference persists and is not overwritten on boot.
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -527,11 +527,11 @@ test.describe('learning engine reviews, hearts, wrong-answer refund, and json ba
     );
     await page.getByTestId('feedback-close-button').click();
 
-    await page.goto('/#/settings', { waitUntil: 'domcontentloaded' });
+    await page.goto('/#/settings/feedback', { waitUntil: 'domcontentloaded' });
     await page.getByTestId('settings-crop-toggle').click();
     await expect(page.getByTestId('settings-crop-toggle')).toHaveAttribute('aria-checked', 'false');
     await page.getByTestId('settings-save-button').click();
-    await expect(page.getByTestId('settings-screen')).toContainText('✓ saved');
+    await expect(page.getByTestId('feedback-settings-screen')).toContainText('✓ saved');
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('settings-crop-toggle')).toHaveAttribute('aria-checked', 'false');
