@@ -1,0 +1,207 @@
+conceptId: turnaround-fills
+items:
+  - id: turnaround-fills-p1-ab
+    blockType: audio_ab_compare
+    tags:
+      - ghost_note
+    hints:
+      - focus on the beat-4 tom run at the end of bar 2 right before bar 1 returns.
+      - both clips play the exact same rhythm, so listen for a soft-to-loud swell instead of equal volume.
+    variation:
+      bpm: [94, 116]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which clip builds a rising turnaround into bar 1 instead of flat hits?
+      focusTag: velocity
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|..x.|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            tom: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|..x.|X...|...."
+            snare: "....|X...|....|x..."
+            hat: "x.x.|x.x.|x.x.|...."
+            tom: "....|....|....|.xxx"
+          resolveDownbeat: true
+          bpm: 108
+          swing: 0
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|..x.|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            tom: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|..x.|X...|...."
+            snare: "....|X...|....|x..."
+            hat: "x.x.|x.x.|x.x.|...."
+            tom: "....|....|....|.gxX"
+          resolveDownbeat: true
+          bpm: 108
+          swing: 0
+          bars: 2
+          kit: "808"
+      correctChoice: B
+      explanation: clip b shapes beat 4 from a quiet g tom on 4e up to an accented X on 4a, launching into bar 1, while clip a stays flat across every tom hit.
+
+  - id: turnaround-fills-p2-mc
+    blockType: multiple_choice
+    hints:
+      - listen for when the steady hi-hat and kick stop in bar 2 to open space for the fill.
+      - notice whether the crisp high snap or the deeper pitched drum enters first as the fill builds.
+    variation:
+      bpm: [90, 112]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: where does bar 2's turnaround fill begin, and which voice order does it follow?
+      audio:
+        tracks:
+          kick: "X...|X...|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+          tom: "....|....|....|...."
+        bar2Tracks:
+          kick: "X...|X...|....|...."
+          snare: "....|X...|Xx..|...."
+          hat: "x.x.|x.x.|....|...."
+          tom: "....|....|..x.|x.xX"
+        resolveDownbeat: true
+        bpm: 98
+        swing: 0
+        bars: 2
+        kit: "808"
+      shuffleOptions: true
+      options:
+        - id: beat-3-snare-to-tom
+          label: beat 3, snare descending into tom
+        - id: beat-4-snare-to-tom
+          label: beat 4, snare descending into tom
+          diagnosticTag: confuses_fill_start_beat
+        - id: beat-3-tom-to-snare
+          label: beat 3, tom rising into snare
+          diagnosticTag: inverts_snare_tom_order
+        - id: full-bar-16th-roll
+          label: beat 1, continuous 16th-note roll
+          diagnosticTag: overfilled_turnaround
+      correctOptionId: beat-3-snare-to-tom
+      explanation: bar 2 drops kick and hi-hat on beat 3, launching a half-bar turnaround from bright snare hits down into rising tom hits that resolve onto bar 1.
+
+  - id: turnaround-fills-p3-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    tags:
+      - ghost_note
+    hints:
+      - "compare bar 2 beat 4 against bar 1: the hat clears out while snare opens a quick tom pickup."
+      - drop the beat-4 snare from X down to x, then listen for three rising tom steps starting on 4e.
+      - long-press tom 4e to a quiet g, place x on 4&, and accent 4a with X.
+    variation:
+      bpm: [96, 116]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: build the beat-4 snare-to-tom crescendo fill in bar 2
+      bpm: 106
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|X...|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        tom: "....|....|....|...."
+      targetTracks:
+        kick: "X...|X...|X...|...."
+        snare: "....|X...|....|x..."
+        hat: "x.x.|x.x.|x.x.|...."
+        tom: "....|....|....|.gxX"
+      lockedTracks:
+        - kick
+        - hat
+      bar2Starter: copy_bar1
+      bar2Label: your fill
+      initialFocusTrack: tom
+      allowPlayTarget: true
+      explanation: softening beat-4 snare to x and swelling tom from a quiet g on 4e through x on 4& to an X accent on 4a launches smoothly back to bar 1.
+
+  - id: turnaround-fills-p4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    hints:
+      - first clear the beat-4 hi-hat in bar 2 so the turnaround has room to speak.
+      - "listen to beat 4 in play target: two rising snare hits hand off directly to two rising tom hits."
+      - sculpt beat 4 as x then X on snare (4 and 4e), followed by x then X on tom (4& and 4a).
+    variation:
+      bpm: [90, 110]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: clear beat-4 hat and build the rising snare-to-tom turnaround
+      bpm: 96
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|..x.|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "X.x.|X.x.|X.x.|X.x."
+        tom: "....|....|....|...."
+      targetTracks:
+        kick: "X...|..x.|X...|...."
+        snare: "....|X...|....|xX.."
+        hat: "X.x.|X.x.|X.x.|...."
+        tom: "....|....|....|..xX"
+      lockedTracks:
+        - kick
+      bar2Starter: copy_bar1
+      bar2Label: your fill
+      initialFocusTrack: hat
+      allowPlayTarget: true
+      explanation: clearing beat-4 hat opens space for the rising x-to-X snare pair on 4 and 4e to hand off into an x-to-X tom finish on 4& and 4a.
+
+  - id: turnaround-fills-p5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    hints:
+      - clear beats 3 and 4 on kick and hat in bar 2 to open a half-bar turnaround.
+      - move snare from beat 4 onto beat 3 as X then x, handing off to tom on 3&.
+      - finish beat 4 on tom with x on 4, x on 4&, and an X accent on 4a.
+    variation:
+      bpm: [96, 116]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: carve beats 3 and 4 into a half-bar snare-to-tom turnaround
+      bpm: 112
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|....|X.x.|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        tom: "....|....|....|...."
+      targetTracks:
+        kick: "X...|....|....|...."
+        snare: "....|X...|Xx..|...."
+        hat: "x.x.|x.x.|....|...."
+        tom: "....|....|..x.|x.xX"
+      lockedTracks: []
+      bar2Starter: copy_bar1
+      bar2Label: your fill
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: clearing beats 3 and 4 on kick and hat lets the X-to-x snare burst on beat 3 cascade into tom on 3&, 4, 4&, and an accented 4a landing into bar 1.

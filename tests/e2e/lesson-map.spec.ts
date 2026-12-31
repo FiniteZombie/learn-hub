@@ -1,6 +1,24 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 const MIN_TOUCH_TARGET_PX = 47.5;
+
+interface CompiledMapCourse {
+  id: string;
+  units: Array<{ id: string; lessonIds: string[] }>;
+  upcomingUnits: Array<{ id: string }>;
+}
+
+function loadPrimaryCourse(): CompiledMapCourse {
+  const bundlePath = path.resolve(process.cwd(), 'src', 'generated', 'course.json');
+  const parsed = JSON.parse(readFileSync(bundlePath, 'utf8')) as { courses: CompiledMapCourse[] };
+  const course = parsed.courses[0];
+  if (!course) {
+    throw new Error('No compiled course found in src/generated/course.json.');
+  }
+  return course;
+}
 
 function getLocalToday(): string {
   const now = new Date();
@@ -143,8 +161,12 @@ test.describe('2.5D synth-city lesson map on Home and #/dev/map gallery', () => 
     await expect(page.getByTestId('map-sector-toggle')).toContainText('sec 01');
     await expect(page.getByTestId('map-sector-strip')).toHaveCount(0);
     await expect(page.getByTestId('home-lesson-dock')).toBeVisible();
+    const course = loadPrimaryCourse();
     await expect(page.getByTestId('map-node-u2-kick-syncopation')).toBeAttached();
-    await expect(page.getByTestId('map-upcoming-unit-3-phrasing-fills')).toBeAttached();
+    const firstUpcoming = course.upcomingUnits[0];
+    if (firstUpcoming) {
+      await expect(page.getByTestId(`map-upcoming-${firstUpcoming.id}`)).toBeAttached();
+    }
 
     const canvasFillRatio = await page.evaluate(() => {
       const vp = document.querySelector('[data-testid="course-map-viewport"]');
@@ -169,11 +191,13 @@ test.describe('2.5D synth-city lesson map on Home and #/dev/map gallery', () => 
       .toBe(true);
     await assertMapErgonomics(page);
 
-    // Open collapsible sector pill drawer, jump to Unit 5 horizon block, and recenter.
+    // Open collapsible sector pill drawer, jump to the farthest sector, and recenter.
+    const farthestSectorId =
+      course.upcomingUnits.at(-1)?.id ?? course.units.at(-1)?.id ?? 'unit-1-grid-pulse';
     await page.getByTestId('map-sector-toggle').click();
     await expect(page.getByTestId('map-sector-strip')).toBeVisible();
     await assertMapErgonomics(page);
-    await page.getByTestId('map-sector-jump-unit-5-latin-live-remix').click();
+    await page.getByTestId(`map-sector-jump-${farthestSectorId}`).click();
     await expect(page.getByTestId('map-sector-strip')).toHaveCount(0);
     await expect(page.getByTestId('map-recenter-btn')).toBeVisible();
     await expect(page.getByTestId('map-recenter-btn')).toContainText('active');

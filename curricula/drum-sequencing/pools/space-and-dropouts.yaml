@@ -1,0 +1,212 @@
+conceptId: space-and-dropouts
+items:
+  - id: space-and-dropouts-p1-ab
+    blockType: audio_ab_compare
+    tags:
+      - open_hat_choke
+    hints:
+      - listen to the second half of bar 2 right before the loop resolves.
+      - one clip repeats bar 1 straight through while the other clears space.
+      - listen for a beat 3-4 kick dropout and a 4& o-hat lift before beat 1.
+    variation:
+      bpm: [98, 124]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which 2-bar groove drops bar 2 kick and hat before a 4& o-hat lift?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|....|X.x.|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|....|X.x.|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+          bpm: 116
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|....|X.x.|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            open_hat: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|....|....|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|...."
+            open_hat: "....|....|....|..X."
+          bpm: 116
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+      correctChoice: B
+      explanation: clip b strips out the beat 3 kicks and beat 4 hats in bar 2, letting the 4& open hi-hat ring into bar 1 beat 1 where the closed hat chokes it.
+
+  - id: space-and-dropouts-p2-mc
+    blockType: multiple_choice
+    tags:
+      - open_hat_choke
+    hints:
+      - listen right at the boundary where bar 2 wraps back to bar 1 beat 1.
+      - notice how the metallic shimmer on 4& cuts off instead of ringing over beat 1.
+      - think about which hi-hat sound lands on bar 1 beat 1 right after the lift.
+    variation:
+      bpm: [96, 122]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: in this 2-bar groove, why does the bar 2 4& o-hat stop crisply on restart?
+      audio:
+        tracks:
+          kick: "X...|X...|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+          open_hat: "....|....|....|...."
+        bar2Tracks:
+          kick: "X...|X...|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|...."
+          open_hat: "....|....|....|..X."
+        bpm: 114
+        swing: 0
+        bars: 2
+        resolveDownbeat: true
+        kit: "808"
+      shuffleOptions: true
+      options:
+        - id: closed-hat-chokes-beat-1
+          label: bar 1 closed hat chokes it
+        - id: open-hat-cuts-early
+          label: o-hat always cuts off early
+          diagnosticTag: open_hat_unchoked_bleed
+        - id: extra-hits-mute-tail
+          label: extra bar 2 hits mute it
+          diagnosticTag: thinks_more_hits_more_energy
+        - id: tempo-drops-on-restart
+          label: tempo slows before beat 1
+          diagnosticTag: confuses_dropout_with_tempo_drop
+      correctOptionId: closed-hat-chokes-beat-1
+      explanation: when the loop wraps to bar 1 beat 1, the closed hat immediately chokes the ringing 4& open hi-hat, turning the lift into a crisp turnaround.
+
+  - id: space-and-dropouts-p3-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - bar 2 starts copied from bar 1; focus on beat 4 in hat and o-hat.
+      - clear the beat 4 closed hats so the turnaround opens up.
+      - add a single o-hat hit on 4& so bar 1 beat 1 chokes it cleanly.
+    variation:
+      bpm: [96, 118]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: clear bar 2 beat 4 hats and add a 4& o-hat lift
+      bpm: 102
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|....|..x.|...."
+        snare: "....|X...|....|X..."
+        hat: "X.x.|X.x.|X.x.|X.x."
+        open_hat: "....|....|....|...."
+      targetTracks:
+        kick: "X...|....|..x.|...."
+        snare: "....|X...|....|X..."
+        hat: "X.x.|X.x.|X.x.|...."
+        open_hat: "....|....|....|..X."
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      lockedTracks:
+        - kick
+        - snare
+      initialFocusTrack: hat
+      allowPlayTarget: true
+      explanation: clearing beat 4 hats opens space for the 4& open hi-hat lift, which snaps shut when the bar 1 beat 1 closed hat hits.
+
+  - id: space-and-dropouts-p4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - compare bar 1 and bar 2 across kick, hat, and o-hat.
+      - drop the low-end kick pulse in the second half of bar 2 while clearing beat 4 hats.
+      - clear beats 3 and 4 kicks and beat 4 hats, then place o-hat on 4&.
+    variation:
+      bpm: [104, 124]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: drop bar 2 beats 3-4 kick, beat 4 hat, and add 4& o-hat
+      bpm: 118
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|X...|X.x.|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      targetTracks:
+        kick: "X...|X...|....|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|...."
+        open_hat: "....|....|....|..X."
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      lockedTracks:
+        - snare
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: pulling the kick out for beats 3 and 4 builds low-end tension, and the 4& open hi-hat launches right back into bar 1 beat 1.
+
+  - id: space-and-dropouts-p5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    tags:
+      - open_hat_choke
+    hints:
+      - "listen to beat 4 of bar 2: snare holds the stop while kick and hat drop out."
+      - keep beats 1 through 3 intact and leave the beat 4 snare hit in place.
+      - remove the beat 4 kick and beat 4 hats, then add o-hat on 4&.
+    variation:
+      bpm: [96, 120]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: carve the bar 2 beat 4 dropout around snare with a 4& o-hat
+      bpm: 108
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|..x.|....|X..."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        open_hat: "....|....|....|...."
+      targetTracks:
+        kick: "X...|..x.|....|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|...."
+        open_hat: "....|....|....|..X."
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      lockedTracks: []
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: holding the beat 4 snare stop while cutting the kick and closed hats leaves a dramatic pocket for the 4& open hi-hat turnaround.

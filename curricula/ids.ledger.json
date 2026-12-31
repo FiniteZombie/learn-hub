@@ -10,7 +10,11 @@
     "velocity-hierarchy",
     "ghost-snare-pickups",
     "sixteenth-swing-pocket",
-    "tresillo-clave-pulse"
+    "tresillo-clave-pulse",
+    "two-bar-variation",
+    "space-and-dropouts",
+    "turnaround-fills",
+    "staged-phrase-transcription"
   ],
   "lessons": [
     "u1-pulse-and-grid",
@@ -23,7 +27,11 @@
     "u2-velocity-hierarchy",
     "u2-ghost-snare-pickups",
     "u2-swing-and-pocket",
-    "u2-tresillo-and-clave"
+    "u2-tresillo-and-clave",
+    "u3-call-and-response-bars",
+    "u3-space-and-dropouts",
+    "u3-turnaround-fills",
+    "u3-staged-phrase-transcription"
   ],
   "renamed": {
     "concepts": {},

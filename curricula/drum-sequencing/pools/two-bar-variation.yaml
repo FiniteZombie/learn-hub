@@ -1,0 +1,189 @@
+conceptId: two-bar-variation
+items:
+  - id: two-bar-variation-p1-ab
+    blockType: audio_ab_compare
+    hints:
+      - bar 1 sounds identical in both clips—focus your ear on beats 3 and 4 of bar 2.
+      - listen for an extra low kick bounce on 3& followed by a bright clap stacked on beat 4.
+    variation:
+      bpm: [96, 116]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: which 2-bar clip answers bar 1 with a 3& kick pickup and beat-4 clap?
+      focusTag: hits
+      clipA:
+        label: clip a
+        audio:
+          bpm: 106
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            clap: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            clap: "....|....|....|...."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 106
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|....|X...|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            clap: "....|....|....|...."
+          bar2Tracks:
+            kick: "X...|....|X.x.|...."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+            clap: "....|....|....|X..."
+      correctChoice: B
+      explanation: clip b keeps bar 1 steady and answers in bar 2 with a 3& kick pickup and a bright beat-4 clap, while clip a repeats bar 1 unchanged.
+
+  - id: two-bar-variation-p2-mc
+    blockType: multiple_choice
+    hints:
+      - track the low kick and mid snare across both bars—neither voice changes pattern.
+      - focus on the high timekeeper right at beat 4 of bar 2 before bar 1 returns.
+    variation:
+      bpm: [92, 114]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: in this 2-bar phrase, which voice shifts in bar 2 to build turnaround energy?
+      audio:
+        bpm: 102
+        swing: 0
+        bars: 2
+        resolveDownbeat: true
+        kit: "808"
+        tracks:
+          kick: "X...|..x.|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X...|..x.|X...|...."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|xxxx"
+      options:
+        - id: hat-beat4-16ths
+          label: hat lifts to 16ths on beat 4
+        - id: kick-pickup-bar2
+          label: kick adds a 4& pickup
+          diagnosticTag: misses_bar2_change_voice
+        - id: bar1-changes-not-bar2
+          label: bar 1 rushes hats; bar 2 slows
+          diagnosticTag: confuses_bar1_and_bar2
+        - id: snare-overfills-bar2
+          label: snare rolls across beats 3 and 4
+          diagnosticTag: overfilled_turnaround
+      correctOptionId: hat-beat4-16ths
+      shuffleOptions: true
+      explanation: kick and snare stay locked across both bars, while the closed hi-hat doubles from steady 8ths into crisp 16ths on beat 4 of bar 2 to push into bar 1.
+
+  - id: two-bar-variation-p3-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - compare play target and play mine on bar 2—beats 1, 2, and 4 still land on the kick downbeat.
+      - bar 2 removes the square beat 3 kick and wraps two syncopated kicks right before and after it.
+      - clear beat 3 on kick, then add hits on 2a and 3&.
+    variation:
+      bpm: [88, 108]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: reshape the bar-2 kick around beat 3 to match the target variation
+      bpm: 94
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|X...|X...|X..."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      targetTracks:
+        kick: "X...|X..x|..x.|X..."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      lockedTracks: [snare, hat]
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: clearing beat 3 on bar 2 and framing it with 2a and 3& kicks flips a steady four-on-the-floor call into a syncopated response without moving the backbeat.
+
+  - id: two-bar-variation-p4-seq
+    blockType: step_sequencer_16
+    judge: [hits, velocity]
+    tags: [ghost_note]
+    hints:
+      - beats 2 and 4 keep their main X backbeats—listen inside beats 3 and 4 of bar 2.
+      - bar 2 slips a soft ghost tap right after beat 3 and a normal pickup on the last 16th.
+      - long-press 3e on snare for a g ghost hit, then tap 4a for a normal x pickup.
+    variation:
+      bpm: [88, 106]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: add bar 2's quiet ghost snare and late pickup to match target
+      bpm: 92
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|....|X..."
+        hat: "X.x.|X.x.|X.x.|X.x."
+      targetTracks:
+        kick: "X...|....|X...|...."
+        snare: "....|X...|.g..|X..x"
+        hat: "X.x.|X.x.|X.x.|X.x."
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      lockedTracks: [kick, hat]
+      initialFocusTrack: snare
+      allowPlayTarget: true
+      explanation: a quiet g snare on 3e and a normal x pickup on 4a give bar 2 rolling momentum into bar 1 while keeping beats 2 and 4 dominant.
+
+  - id: two-bar-variation-p5-seq
+    blockType: step_sequencer_16
+    judge: [hits]
+    hints:
+      - compare play target and play mine on beat 4 of bar 2—the hi-hat stays steady across both bars.
+      - two mid-high voices answer on beat 4—one layers directly on the backbeat, and the other bounces on 4&.
+      - add a clap on beat 4 and an extra snare hit on 4&.
+    variation:
+      bpm: [96, 118]
+      swing: [0, 0]
+      kits: ["808"]
+    props:
+      prompt: transcribe bar 2's beat-4 snare and clap response over the locked kick
+      bpm: 110
+      swing: 0
+      kit: "808"
+      bar1Context:
+        kick: "X...|....|..x.|...."
+        snare: "....|X...|....|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        clap: "....|....|....|...."
+      targetTracks:
+        kick: "X...|....|..x.|...."
+        snare: "....|X...|....|X.x."
+        hat: "x.x.|x.x.|x.x.|x.x."
+        clap: "....|....|....|X..."
+      bar2Starter: copy_bar1
+      bar2Label: your variation
+      lockedTracks: [kick]
+      initialFocusTrack: snare
+      allowPlayTarget: true
+      explanation: stacking a bright clap on bar 2's beat 4 and answering with a 4& snare adds crisp turnaround punctuation while kick and hats hold the pocket.
