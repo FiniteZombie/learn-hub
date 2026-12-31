@@ -1,8 +1,8 @@
 # lesson map / course trajectory design spec
 
-Status: **owner-approved design spec (ready for implementation)**
+Status: **shipped (Stage 2 full-bleed overlay: Option C + Option A collapsible sector pill)**
 Target app: `learn-hub` portrait OLED WebAPK (`411×816` Pixel 11 Pro standalone, `360×800` narrow, `411×740` short resize)
-Visual reference: interactive session mockup `lesson-map-final-design.html` (symmetric 3-facet 2.5D skyscrapers + `26 px` multi-lane `45°` PCB circuit-bus expressway roads)
+Visual reference: `public/prototypes/home-map-overlay/` (`option-c.html` + `option-a.html` sector pill selector; symmetric 3-facet 2.5D skyscrapers + `26 px` multi-lane `45°` PCB circuit-bus expressway roads)
 
 > Spoiler policy: this spec references only public unit/lesson/concept titles and one-line summaries from `curricula/drum-sequencing/course.yaml` and Section 5 of `curricula/drum-sequencing/blueprint.md`. Do not add lesson answers, target drum step patterns, or solution strings.
 
@@ -12,7 +12,7 @@ Visual reference: interactive session mockup `lesson-map-final-design.html` (sym
 
 ### purpose
 
-Replace the single-lesson card on Home (`#/`) with a map-first **2.5D Cyberpunk Synth-City** Lesson Map / Course Trajectory view (`Tron: Legacy × ReBoot` aesthetic). The view gives immediate portrait-screen awareness of:
+Replace the single-lesson card on Home (`#/`) with a full-bleed, map-first **2.5D Cyberpunk Synth-City** Lesson Map / Course Trajectory view (`Tron: Legacy × ReBoot` aesthetic). The view gives immediate portrait-screen awareness of:
 
 - where the learner is right now in the course,
 - which branching prerequisite paths unlock upcoming lessons,
@@ -22,11 +22,11 @@ Replace the single-lesson card on Home (`#/`) with a map-first **2.5D Cyberpunk 
 ### signed-off ux decisions
 
 1. **Spatial metaphor — Neon Grid Circuit (2.5D Cyberpunk Synth-City):** Symmetric 3-facet chamfered extruded skyscrapers connected by `26 px` wide multi-lane `45°` PCB circuit-bus expressway roads over a 2:1 pixel-isometric diamond street grid.
-2. **Navigation integration — Map-first Home screen (`#/`):** The map lives directly on Home inside the existing shell, keeping the **4-tab bottom nav** (`home`, `sandbox`, `what's new`, `settings`) untouched.
+2. **Navigation integration — Full-bleed map-first Home screen (`#/`):** The map fills the entire viewport above the untouched **4-tab bottom nav** (`home`, `sandbox`, `what's new`, `settings`), with telemetry, reviews, sector navigation, and lesson CTA floating cleanly as frosted glass overlays.
 3. **Future units (Units 2–5) — Horizon district blocks:** Unauthored units appear as dimmed unit-level horizon blocks driven by `upcomingUnits` in `course.yaml`, flipping automatically to live districts once authored in `units`.
-4. **Node tap interaction — Slide-up Node Inspector Sheet (`map-node-sheet`):** Tapping any live tower dims unrelated towers/roads, lights up connected upstream/downstream local buses plus outer violet perimeter side-rail beams, and opens a slide-up sheet with mastery, tappable prerequisite jump chips, and contextual actions. The pinned resting bottom dock always remains anchored to `selectHomeLesson`.
-5. **Per-node review & practice actions:** `● due now` towers launch single-concept due review via `#/review?concepts=<conceptId>`; consolidating/solid/mastered towers offer `#/practice?concepts=<conceptId>` plus `↺ replay lesson`; the top HUD runs the full batch review queue (`#/review`).
-6. **Scaling across 5 units / 22 lessons:** Continuous vertical scrolling metropolis + sticky `01–05` **Sector Jump Strip** + auto-center on the active frontier tower on load + floating `◎ active` recenter pill when scrolled away + glow-on-tap perimeter side-rails with `+N ↗` uplink badges on towers that have hidden skip-row or cross-unit edges.
+4. **Node tap interaction — Non-occluding Two-Stage Peek Bar (`map-node-sheet`):** Tapping any live tower opens NO dark backdrop scrim. Instead, it dims unrelated towers/roads, lights up connected upstream/downstream local buses plus outer violet perimeter side-rail beams, auto-pans the tapped tower into the clear upper window (`~35%` from top), and swaps the resting bottom dock into a slim `aria-modal="false"` Peek Bar (`details ▴` expands summary, multi-concept rows, helper notes, tappable prerequisite jump chips, and `↺ replay lesson`). Empty city-floor tap, `Escape`, or `×` dismisses and restores focus; tapping another tower chains focus directly.
+5. **Per-node review & practice actions:** `● due now` towers launch single-concept due review via `#/review?concepts=<conceptId>`; consolidating/solid/mastered towers offer `#/practice?concepts=<conceptId>` plus `↺ replay lesson`; the top-right corner pill runs the full batch review queue (`#/review`) or targeted weak-spot practice (`#/practice`).
+6. **Scaling across 5 units / 22 lessons:** Continuous vertical scrolling metropolis extended behind top/bottom vignettes + floating Option A collapsible **`sec 01 ▾`** pill in the bottom-left thumb zone (expands `01–0N` drawer only on tap, tracks active sector on scroll) + auto-center on the active frontier tower on load + floating `◎ active` recenter pill when scrolled away + glow-on-tap perimeter side-rails with `+N ↗` uplink badges for hidden skip-row or cross-unit edges.
 7. **Ambient motion — High-energy rave pulse:** ~124 BPM CSS keyframes (`968 ms` window-tier pulse, `1.4 s` / `1.65 s` staggered light-cycle road traffic), pure CSS/SVG with zero Web Audio on Home, and completely disabled under `@media (prefers-reduced-motion: reduce)`.
 
 ### non-goals & constraints
@@ -144,7 +144,14 @@ Extend existing `[data-theme='dark']` and `[data-theme='light']` blocks with map
 | `--map-road-shadow` | `rgba(0, 0, 0, 0.78)` | `rgba(15, 23, 42, 0.15)` |
 | `--map-iso-line` | `rgba(59, 130, 246, 0.16)` | `rgba(37, 99, 235, 0.10)` |
 | `--map-iso-major` | `rgba(0, 229, 255, 0.13)` | `rgba(3, 105, 161, 0.12)` |
-| `--map-backdrop` | `rgba(0, 0, 0, 0.64)` | `rgba(15, 23, 42, 0.38)` |
+| `--glass-bg` | `rgba(7, 11, 20, 0.74)` | `rgba(255, 255, 255, 0.82)` |
+| `--glass-bg-strong` | `rgba(8, 13, 24, 0.92)` | `rgba(255, 255, 255, 0.95)` |
+| `--glass-border` | `rgba(0, 229, 255, 0.28)` | `rgba(3, 105, 161, 0.34)` |
+| `--glass-border-muted` | `rgba(148, 163, 184, 0.24)` | `rgba(100, 116, 139, 0.3)` |
+| `--glass-shadow` | `0 10px 28px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(0, 229, 255, 0.08) inset` | `0 10px 24px rgba(15, 23, 42, 0.14), 0 1px 0 rgba(255, 255, 255, 0.9) inset` |
+| `--vignette-top` | `linear-gradient(to bottom, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.34) 55%, rgba(0, 0, 0, 0) 100%)` | `linear-gradient(to bottom, rgba(248, 250, 252, 0.82) 0%, rgba(248, 250, 252, 0.35) 58%, rgba(248, 250, 252, 0) 100%)` |
+| `--vignette-bottom` | `linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.34) 58%, rgba(0, 0, 0, 0) 100%)` | `linear-gradient(to top, rgba(248, 250, 252, 0.88) 0%, rgba(248, 250, 252, 0.32) 60%, rgba(248, 250, 252, 0) 100%)` |
+| `--map-ring-glow` | `drop-shadow(0 0 3px rgba(0, 229, 255, 0.7))` | `none` |
 
 ### motion budget & reduced motion
 
@@ -200,41 +207,32 @@ Every state pairs color with at least two non-color cues (extrusion height, stro
 
 ---
 
-## 4. map-first home screen layout & protected test compatibility
+## 4. full-bleed overlay home screen layout & protected test compatibility
 
-Inside `<main className="screen screen-with-nav home-map-screen" data-testid="home-screen">`, Home becomes a fixed-height flex column (`height: 100%; overflow: hidden`) so the document itself never scrolls (`document.documentElement.scrollHeight <= window.innerHeight`) and `bottom-nav` remains pinned flush to `--app-height`:
+Inside `<main className="screen screen-with-nav home-map-screen" data-testid="home-screen">`, Home is a fixed-height flex column (`height: 100%; overflow: hidden`) with a screen-reader `h1` (`ready to drum`) and a full-bleed `.course-map-stage` occupying 100% of the height above `bottom-nav`, so the document itself never scrolls (`document.documentElement.scrollHeight <= window.innerHeight`) and `bottom-nav` remains pinned flush to `--app-height`:
 
-1. **Compact Top HUD (`flex-shrink: 0`):**
-   - Header row: `ready to drum` (`h1`) + `v<WHATS_NEW.appVersion>` badge.
-   - Compact stats bar (`aria-label="practice stats"`):
-     - hearts (`♥ ${progress.hearts}` / `× 0`),
-     - total XP (`${progress.xp}`),
-     - daily goal (`data-testid="home-daily-goal"` preserving exact copy `✓ ${dailyGoal.earnedXp}/${dailyGoal.goalXp} xp` when reached or `xp (${dailyGoal.earnedXp}/${dailyGoal.goalXp})` when not reached),
-     - streak days (`${progress.streakDays}d`).
-   - Optional compact banners when active (each interactive button `min-height: 48 px`):
-     - unread What's New link (`hasUnreadWhatsNew`),
-     - weekly backup nudge (`data-testid="home-backup-nudge"` with `home-backup-export-btn` and `home-backup-dismiss-btn`).
-   - Slim Reviews Strip (`data-testid="home-reviews-card"`, `aria-label="reviews"`):
-     - left block: `reviews due (${dueReviewCount})` + status line/badge (`● ready` when due, `◷ ${formatReviewDueLabel(...)}` preserving `tomorrow 4:00 am` when consolidating or next upcoming review).
-     - right CTA (`min-height: 48 px`):
-       - render `data-testid="start-review-cta"` (`start reviews (${dueReviewCount})`) when `dueReviewCount > 0` (omitted when `0`);
-       - render `data-testid="start-practice-cta"` when `dueReviewCount === 0 && canPractice`, keeping exact copy containing `earn ♥` when `progress.hearts === 0`, `◇ practice weak spots` when `blockingWaitingPrereqs.length > 0`, else `◇ extra practice`.
-2. **Sticky Sector Jump Strip (`flex-shrink: 0`, `data-testid="map-sector-strip"`):**
-   - Equal-width grid of buttons (`data-testid="map-sector-jump-<unitId>"`, `min-height: 48 px`), labeled `01`, `02`, …, `0N` (plus `●` when a live sector has `dueCount > 0`).
-   - Live sectors styled with `--good` accent; upcoming sectors styled muted dashed. Tapping scrolls `course-map-viewport` to that sector header `y`.
-3. **Scrollable 2.5D Synth-City Viewport (`flex: 1; min-height: 180px; overflow-y: auto; overflow-x: hidden; position: relative`, `data-testid="course-map-viewport"`):**
-   - Renders the SVG city (`aria-hidden="true"`) underneath a synchronized overlay container of real accessible `<button type="button" data-testid="map-node-<lessonId>">` hit targets positioned with percentage coordinates derived from `viewBox` (`min-height: 48 px`, native keyboard focus outline, descriptive `aria-label` containing title, status, box, and due timing).
-   - **Auto-center:** On initial hydrated mount (and whenever `focusLessonId` changes after completing a lesson or review), scroll the viewport so the `focusLessonId` tower sits near vertical center.
-   - **Floating recenter pill:** When the `focusLessonId` tower leaves the viewport bounds, show sticky `data-testid="map-recenter-btn"` (`◎ active`, `min-height: 48 px`); tapping scrolls back to `focusLessonId` (smooth or instant under reduced motion).
-4. **Pinned Thumb-Zone Bottom Dock (`flex-shrink: 0`, `data-testid="home-lesson-dock"`):**
-   - Always reflects `selectHomeLesson(primaryCourse, progress, nowIso)` regardless of which map tower is currently inspected.
-   - Header line: recommended lesson title + compact status pill (`▶ ready` / `! locked` / `× 0♥` / `✓ completed`).
-   - When `!homeSelection.unlocked && missingPrereqs.length > 0`: render compact `data-testid="home-prereq-list"` chips preserving `prereq.title.toLowerCase()`, `box ${prereq.box}/${prereq.requiredBox}`, `● due now` / `◷ ${formatReviewDueLabel(...)}` / `○ lesson not started`, and `✓ drilled today` when `practicedToday`.
-   - When `!homeSelection.unlocked`: render `data-testid="home-lock-reason"` preserving the blocking `conceptTitle`.
-   - When `homeSelection.unlocked && homeSelection.blockedByZeroHearts`: render status message containing `0 hearts left`.
-   - Primary button: `data-testid="start-lesson-cta"` (`min-height: 48 px`, `y >= viewportHeight * 0.5`, flush above `bottom-nav`).
-5. **Untouched 4-Tab Bottom Navigation (`data-testid="bottom-nav"`):**
-   - Keep `nav-home`, `nav-sandbox`, `nav-whats-new`, and `nav-settings` completely unchanged.
+1. **Full-Bleed 2.5D Synth-City Viewport (`data-testid="course-map-viewport"`):**
+   - Extends the SVG city (`viewBox="0 -68 360 <totalHeight>"`, `aria-hidden="true"`) seamlessly behind top (`68 px`) and bottom (`126 px`) edge vignettes and frosted glass overlays.
+   - Synchronized overlay container of real accessible `<button type="button" data-testid="map-node-<lessonId>">` hit targets positioned with percentage coordinates derived from the extended `viewBox` (`min-height: 48 px`, native keyboard focus outline, descriptive `aria-label`).
+   - **Auto-center & auto-pan:** On initial hydrated mount (and whenever `focusLessonId` changes), scroll the `focusLessonId` tower to `~42%` viewport height. When tapping a tower to inspect, auto-pan it to `~35%` viewport height inside the unobstructed upper window clear of both top corner pills and the Peek Bar.
+   - **Empty city-floor tap:** Dismisses any open stats popover, sector drawer, or Peek Bar.
+2. **Top Floating Corner Pills (`Option C`, `pointer-events: none` wrapper with `pointer-events: auto` children):**
+   - **Top-left telemetry pill (`data-testid="map-stats-pill"`, `min-height: 48 px`):** `28×28` circular daily-XP progress ring + `♥ N` (or `× 0`), `${progress.xp} xp`, `${progress.streakDays}d`, plus screen-reader `data-testid="home-daily-goal"` preserving `✓ ${earned}/${goal} xp` or `xp (${earned}/${goal})`. Tapping toggles `data-testid="map-stats-popover"` containing `ready to drum`, `v<WHATS_NEW.appVersion>`, daily goal/hearts/streak details, review status, and (when unread) a `>= 48 px` link button to What's New.
+   - **Top-right reviews pill (`data-testid="home-reviews-card"`, `aria-label="reviews"`):** includes screen-reader `reviews due (${dueReviewCount})` and `formatReviewDueLabel(...)` status (preserving `tomorrow 4:00 am` when consolidating):
+     - `data-testid="start-review-cta"` (`● N due`) when `dueReviewCount > 0`;
+     - `data-testid="start-practice-cta"` (`◇ earn ♥` at 0 hearts, `◇ weak` when blocking box-1 prereqs wait, else `◇ drill`) when `dueReviewCount === 0 && canPractice`;
+     - non-interactive `✓ 0 due` status badge otherwise.
+   - **Optional weekly backup nudge (`data-testid="home-backup-nudge"`):** floats below the corner pills with `home-backup-export-btn` and `home-backup-dismiss-btn` (`>= 48×48 px`) when due.
+3. **Bottom Thumb-Zone Overlay Stack (`.map-thumb-dock`, anchored `10 px` above `bottom-nav`):**
+   - **Option A collapsible sector pill (`data-testid="map-sector-toggle"`, `min-height: 48 px`):** compact frosted pill (`sec 01 ▾`) tracking the active sector on scroll. Tapping expands the `01–0N` drawer (`data-testid="map-sector-strip"` with `data-testid="map-sector-jump-<unitId>"` buttons, `min-height: 48 px`, `●` when live sector has `dueCount > 0`, dashed muted for upcoming sectors). Jumping, tapping a tower, tapping empty city floor, or pressing `Escape` closes the drawer.
+   - **Floating recenter pill (`data-testid="map-recenter-btn"`, `◎ active`, `min-height: 48 px`):** appears on the right of the thumb control row whenever the `focusLessonId` tower leaves the unobstructed viewport band; tapping scrolls back (smooth or instant under reduced motion).
+   - **Compact Floating Lesson Dock (`data-testid="home-lesson-dock"`):** visible when no tower is inspected and always reflects `selectHomeLesson(primaryCourse, progress, nowIso)`:
+     - Recommended lesson title + concise single-line status (`▶ ready · N min`, `✓ completed · replay anytime`, `data-testid="home-lock-reason"` preserving blocking `conceptTitle`, or `0 hearts left`).
+     - When `!homeSelection.unlocked && missingPrereqs.length > 0`: compact scrollable `data-testid="home-prereq-list"` rows preserving `prereq.title.toLowerCase()`, `box ${prereq.box}/${prereq.requiredBox}`, `● due now` / `◷ ${formatReviewDueLabel(...)}` / `○ not started`, and `✓ drilled today` when `practicedToday`.
+     - Right primary button: `data-testid="start-lesson-cta"` (`▶ start` / `↺ replay` / `! locked` / `× 0♥`, `min-height: 48 px`, `disabled={lessonBlocked}`, `y >= viewportHeight * 0.5`).
+   - When a tower is inspected, the dock swaps cleanly into the non-occluding **Two-Stage Peek Bar** (Section 6).
+4. **Untouched 4-Tab Bottom Navigation (`data-testid="bottom-nav"`):**
+   - Keeps `nav-home`, `nav-sandbox`, `nav-whats-new`, and `nav-settings` completely unchanged (tapping already-active `nav-home` closes inspector/stats popover and recenters the map on `focusLessonId`).
 
 ### protected smoke & e2e regression checklist
 
@@ -245,7 +243,7 @@ Inside `<main className="screen screen-with-nav home-map-screen" data-testid="ho
 | `tests/e2e/learning-engine-and-backup.spec.ts` | `home-reviews-card` shows `reviews due (0)`/`(1)`; `start-review-cta` enabled when due; `start-lesson-cta` disabled at 0 hearts; `home-screen` contains `0 hearts left`, `xp (0/30)`, total XP value; `home-daily-goal` contains `15/30`; `home-backup-nudge`, `home-backup-export-btn`, `home-backup-dismiss-btn` work |
 | `tests/e2e/review-rollover-and-practice.spec.ts` | `home-reviews-card` contains `reviews due (0)` and `tomorrow 4:00 am` when consolidating; `start-review-cta` count `0` when none due; `start-practice-cta` enabled and contains `earn ♥` at 0 hearts; `home-prereq-list` contains `conceptTitle`, `box 1/2`, `due now`, and `drilled today`; `home-lock-reason` contains `conceptTitle` |
 
-Note on `min-height`: overlay map node buttons (`map-node-<lessonId>`) and Sector Jump buttons (`map-sector-jump-<unitId>`) carry `data-testid` attributes and must therefore render with `>= 48 px` height. Even the smallest `locked` tower (`h = 56, ext = 10` -> `66 px` tall) comfortably exceeds `48 px` at `360 px` width (`viewBox` scale `1.0`).
+Note on `min-height`: overlay map node buttons (`map-node-<lessonId>`), the collapsible sector toggle (`map-sector-toggle`), expanded drawer jump buttons (`map-sector-jump-<unitId>`), corner pills (`map-stats-pill`, `start-review-cta`, `start-practice-cta`), Peek Bar controls, and `map-recenter-btn` all enforce `>= 48 px` touch target size. Even the smallest `locked` tower (`h = 56, ext = 10` -> `66 px` tall) comfortably exceeds `48 px` at `360 px` width.
 
 ---
 
@@ -404,20 +402,18 @@ export interface CourseMapModel {
 
 ---
 
-## 6. slide-up node inspector sheet (`src/app/NodeInspectorSheet.tsx`)
+## 6. non-occluding two-stage peek bar (`src/app/NodeInspectorSheet.tsx`)
 
-### modal & highlighting contract
+### peek bar & spotlight contract
 
-- Container: `data-testid="map-node-sheet"`, `role="dialog"`, `aria-modal="true"`, `aria-labelledby="map-node-sheet-title"`.
-- Dismiss controls: backdrop tap, `× close` button (`data-testid="map-node-sheet-close"`, `min-height: 48 px`), and `Escape` key. Closing restores keyboard focus to the triggering `map-node-<lessonId>` button.
-- Map spotlight while sheet is open: non-connected towers and non-connected `local` roads dim to `opacity: 0.28`; connected upstream/downstream towers and `local` buses stay `1.0`; any `side-rail` edges attached to the inspected tower ignite in `--neon-violet` with the `traffic-a` tracer.
+- Container: `data-testid="map-node-sheet"`, `role="dialog"`, `aria-modal="false"`, `aria-labelledby="map-node-sheet-title"`, docked inside `.map-thumb-dock` in place of `home-lesson-dock` with **zero dark backdrop scrim**.
+- Auto-pan & spotlight while open: unrelated towers and non-connected `local` roads dim to `opacity: 0.24`, sector headers to `0.52`, upcoming divider to `0.4`, upcoming district blocks to `0.32`. Connected upstream/downstream towers and `local` buses stay `1.0`; attached `side-rail` edges ignite in `--neon-violet` with the `traffic-a` tracer; the inspected tower gains an outer `--neon-violet` rooftop halo and auto-pans to `~35%` viewport height clear of both top corner pills and the Peek Bar.
+- Direct chaining & dismiss controls: tapping another tower switches the inspector directly; empty city-floor tap, `×` button (`data-testid="map-node-sheet-close"`, `min-height: 48 px`), and `Escape` key dismiss and restore keyboard focus (`preventScroll: true`) to the active `map-node-<lessonId>` button.
 
-### spoiler-free content
+### two-stage spoiler-free content
 
-- Lesson title + state pill (`◆ box 5/5 · in 35 days`, `✓ box N/5 · ...`, `● due now · box N/5`, `◷ box 1/5 · tomorrow 4:00 am`, `▶ unlocked · N min`, `× 0 hearts · N min`, `! locked · N min`, `! prereq needed · box N/5`), plus optional `✓ drilled today` pill.
-- Spoiler-free `lesson.summary.toLowerCase()`.
-- Per-concept mastery breakdown list when `lesson.teaches.length > 1`.
-- Tappable prerequisite jump chips (`data-testid="map-prereq-jump-<prereqLessonId>"`, `min-height: 48 px`) showing `✓` or `!`, concept title, and `box X/2`; tapping inspects the prerequisite's teaching tower and scrolls the map viewport to it.
+- **Stage 1 (always shown on first tap):** lesson title, 5 compact Leitner micro-pips + state label (`◆ 5/5`, `✓ N/5`, `● due`, `◷ box 1/5`, `▶ unlocked`, `× 0♥`, `! locked`, `! prereq`), optional `✓ drilled` indicator, `details ▴` toggle (`data-testid="map-peek-details-toggle"`, `min-height: 48 px`), `×` close button, and full-width primary action button (`data-testid="map-sheet-primary-cta"`).
+- **Stage 2 (`details ▴` drawer, `data-testid="map-peek-details"`, collapsed by default and reset on tower switch):** full state pill (`◆ box 5/5 · in 35 days`, etc.) + optional `✓ drilled today` badge, spoiler-free `lesson.summary.toLowerCase()`, per-concept mastery breakdown when `lesson.teaches.length > 1`, helper note, tappable prerequisite jump chips (`data-testid="map-prereq-jump-<prereqLessonId>"`, `min-height: 48 px`), and optional secondary CTA (`↺ replay lesson`).
 
 ### contextual action matrix (7 states, all buttons `>= 48 px`)
 
@@ -433,23 +429,24 @@ export interface CourseMapModel {
 
 ---
 
-## 7. contract, compiler, router, engine & ui plan
+## 7. contract, compiler, router, engine & ui modules
 
-| file | change |
+| file | role |
 | :--- | :--- |
-| `src/contract/curriculum.ts` | Add `UpcomingUnitDefinitionSchema` (`id: UnitIdSchema`, `title: z.string().min(1)`, `summary: z.string().min(1)`, `lessonCount: z.number().int().min(1).max(20)`). Add `upcomingUnits: z.array(UpcomingUnitDefinitionSchema).default([])` to `CourseYamlSchema` and `CompiledCourseSchema`. Export `UpcomingUnitDefinition`. (`src/contract/index.ts` already re-exports `./curriculum.ts`.) |
-| `scripts/compile-curriculum.ts` | Reject duplicate IDs within `course.upcomingUnits` and any `upcomingUnits[*].id` colliding with a live `course.units[*].id`. Emit `upcomingUnits` on each compiled course in `src/generated/course.json`. |
-| `curricula/drum-sequencing/course.yaml` | Add Units 2–5 under `upcomingUnits` using exact IDs, titles, spoiler-free focus summaries from `blueprint.md` Section 5, and lesson counts (`5, 4, 4, 3`): `unit-2-syncopation-pocket` (`syncopation, dynamics & pocket`), `unit-3-phrasing-fills` (`2-bar phrasing, variations & fills`), `unit-4-boom-bap-breakbeat` (`applied lenses: boom-bap, punk & breakbeats`), `unit-5-latin-live-remix` (`applied lenses: latin grooves & live transfer`). |
-| `scripts/workflows/author-unit.py` | Inline kaizen: when promoting a newly authored unit into `course.yaml` `units`, automatically remove any matching entry from `upcomingUnits`. |
-| `src/app/router.ts` | Extend `AppRoute` `review` variant to `{ name: 'review'; conceptIds?: string[] }`. Extract shared `parseConceptIdsQuery(rawQuery)` using `CONCEPT_SLUG_RE`, and emit `#/review?concepts=...` in `routeToHash`. |
-| `src/engine/reviews.ts` | Add `conceptIds?: string[]` to `CreateReviewSessionOptions`. Inside `createReviewSession`, compute `dueIds = getDueConceptIds(progress, course, nowIso)` first, then intersect strictly with `options.conceptIds` when provided (hard invariant: non-due or unknown concepts are never included and cannot be promoted early via crafted URL). Set `targetConceptIds` on the session when filtered. |
-| `src/app/ReviewScreen.tsx` | Confirm empty-session copy when scoped `#/review?concepts=<id>` has 0 currently due items (already reviewed or not due yet) renders a clear lowercase message and `back home` button. |
-| `src/engine/courseMap.ts` (new) & `src/engine/index.ts` | Implement and re-export `buildCourseMapModel`, `buildParallelBusPath`, and all map model types. |
-| `src/app/CourseMapView.tsx` (new) | Render sticky `SectorJumpStrip`, scrollable 2.5D synth-city SVG (`aria-hidden="true"`), synchronized `<button data-testid="map-node-<lessonId>">` overlay, auto-center scroll effect, and `◎ active` recenter button. |
-| `src/app/NodeInspectorSheet.tsx` (new) | Slide-up dialog implementing the Section 6 contract and 7-state action matrix. |
-| `src/app/App.tsx` | Pass `route.conceptIds` into `routeKey` (`review:${ids.join(',')}`) and `createReviewSession`. Replace the single-card Home body with the fixed-viewport Map-first Home layout (`HUD` + `SectorJumpStrip` + `CourseMapView` + `homeDock` + `NodeInspectorSheet`). |
-| `src/app/styles.css` | Add dark/light `--map-*` tokens, `.home-map-screen` flex layout, 2.5D animation keyframes, reduced-motion overrides, accessible focus rings, overlay hit-target positioning, and Node Inspector Sheet styling. |
-| `changes/<slug>.yaml` | Add required spoiler-free changelog entry (`date`, UTC `timestamp`, lowercase `summary`, `feedbackIds`, `placeholders`). |
+| `src/contract/curriculum.ts` | Defines `UpcomingUnitDefinitionSchema` and `upcomingUnits` on `CourseYamlSchema` and `CompiledCourseSchema`. |
+| `scripts/compile-curriculum.ts` | Rejects duplicate IDs within `upcomingUnits` and collisions with live `units`; emits `upcomingUnits` in `src/generated/course.json`. |
+| `curricula/drum-sequencing/course.yaml` | Lists unauthored future units under `upcomingUnits` with spoiler-free focus summaries and planned lesson counts. |
+| `scripts/workflows/author-unit.py` | Removes matching `upcomingUnits` entry automatically when promoting a newly authored unit into `units`. |
+| `src/app/router.ts` | Parses and formats `#/review?concepts=...` and `#/practice?concepts=...` using shared `CONCEPT_SLUG_RE`. |
+| `src/engine/reviews.ts` | Scopes `createReviewSession({ conceptIds })` strictly to currently due concepts (non-due or unknown IDs never advance early). |
+| `src/app/ReviewScreen.tsx` | Renders clear empty-session copy and `back home` CTA when scoped `#/review?concepts=<id>` has 0 currently due items. |
+| `src/engine/courseMap.ts` & `src/engine/index.ts` | Exports `buildCourseMapModel`, `buildParallelBusPath`, and all map model types. |
+| `src/app/CourseMapView.tsx` | Renders full-bleed 2.5D synth-city SVG extended behind top/bottom vignettes, synchronized hit targets, empty-floor dismiss, auto-center (`42%`), auto-pan on inspect (`35%`), collapsible thumb-zone `sec 01 ▾` selector pill + drawer, `◎ active` recenter pill, and overlay slots. |
+| `src/app/NodeInspectorSheet.tsx` | Non-occluding `aria-modal="false"` Two-Stage Peek Bar implementing the Section 6 contract and 7-state action matrix. |
+| `src/app/App.tsx` | Wires Option C floating corner telemetry/reviews pills (`map-stats-pill`, `map-stats-popover`, `home-reviews-card`), optional floating backup nudge, compact floating `home-lesson-dock`, and `NodeInspectorSheet` inside `CourseMapView` overlay slots; active `nav-home` tap closes overlays and recenters. |
+| `src/app/LessonMapFixture.tsx` | Mounts `NodeInspectorSheet` via `CourseMapView` `bottomOverlay` slot for `#/dev/map`. |
+| `src/app/styles.css` | Dark/light `--map-*`, `--glass-*`, and `--vignette-*` tokens, full-bleed overlay styling, 2.5D animation keyframes, reduced-motion overrides, and Two-Stage Peek Bar styling. |
+| `changes/home-map-full-bleed-overlay.yaml` | Spoiler-free changelog entry linking `fb-myaj2k3s-b4bzqi`. |
 
 ---
 
@@ -458,23 +455,14 @@ export interface CourseMapModel {
 ### static & compile gates
 
 - `npm run check` (`check:allowlist`, `compile-curriculum`, `compile-changes`, `compile-roadmap`, `typecheck`, `test`) passes cleanly.
-- `npm run build` succeeds with zero TypeScript or bundler errors.
+- `npm run build` succeeds with zero TypeScript or bundler errors and excludes `prototypes/` from `dist/sw.js`.
 
 ### unit tests (`tests/unit/`)
 
-- `tests/unit/course-map.test.ts` (new):
-  - topological row assignment and max-2-column wrapping;
-  - multi-concept `min(box)`, `isDueNow`, and `drilledToday` aggregation;
-  - `relocked` state for a completed lesson whose prereq dropped below box 2;
-  - `local` vs `side-rail` edge classification and `hiddenSideRailCount` accuracy;
-  - `buildParallelBusPath` perpendicular miter math (`tan(22.5°)`) and `>= 12 px` vertical lead-in clamping;
-  - `upcomingUnits` horizon stacking and `focusLessonId` selection.
-- `tests/unit/schedule-and-practice.test.ts` & `tests/unit/learning-engine.test.ts` (extend):
-  - scoped `createReviewSession({ conceptIds })` includes only currently due requested concepts, ignores non-due/unknown IDs (cannot promote box 1 early), and preserves full batch behavior when omitted.
-- `tests/unit/router.test.ts` (new, or extend app test coverage in `tests/unit/backup-and-app.test.ts`):
-  - round-trip parsing/formatting of `#/review` and `#/review?concepts=foo,bar`, filtering invalid slugs.
-- `tests/unit/compile-curriculum.test.ts` (extend):
-  - accepts valid `upcomingUnits`, rejects duplicate IDs within `upcomingUnits`, rejects `upcomingUnits` ID colliding with live `units`.
+- `tests/unit/course-map.test.ts`: topological row assignment and max-2-column wrapping; multi-concept `min(box)`, `isDueNow`, and `drilledToday` aggregation; `relocked` height preservation; `local` vs `side-rail` edge classification; `buildParallelBusPath` miter math and vertical lead-in clamping; `upcomingUnits` stacking and `focusLessonId` selection.
+- `tests/unit/schedule-and-practice.test.ts` & `tests/unit/learning-engine.test.ts`: scoped `createReviewSession({ conceptIds })` includes only currently due requested concepts.
+- `tests/unit/backup-and-app.test.ts`: round-trip parsing/formatting of `#/review` and `#/review?concepts=foo,bar`.
+- `tests/unit/compile-curriculum.test.ts`: accepts valid `upcomingUnits`, rejects duplicates and live-unit collisions.
 
 ### playwright e2e & protected smoke tests
 
@@ -483,11 +471,9 @@ export interface CourseMapModel {
   - `tests/e2e/viewport-and-nav.spec.ts`
   - `tests/e2e/learning-engine-and-backup.spec.ts`
   - `tests/e2e/review-rollover-and-practice.spec.ts`
-- `tests/e2e/lesson-map.spec.ts` (new):
-  - verifies 2.5D city rendering across `active`, consolidating-`locked`, and `0 hearts` states;
-  - verifies zero horizontal/vertical document overflow and `>= 48 px` height on every visible `button[data-testid]`;
-  - taps towers to open `map-node-sheet`, confirms dim spotlight + violet perimeter side-rail activation on `u1-tempo-feel-framing`, tests `Escape`/backdrop close with focus restore;
-  - taps prerequisite jump chip and verifies inspector switches + viewport scrolls;
-  - verifies single-concept `#/review?concepts=<id>` launches only the due concept and `#/practice?concepts=<id>` launches targeted practice;
-  - verifies Sector Jump Strip navigation and floating `◎ active` recenter button;
-  - verifies both `dark` and `light` themes plus `prefers-reduced-motion: reduce`.
+  - `tests/e2e/prototypes.spec.ts`
+- `tests/e2e/lesson-map.spec.ts`:
+  - verifies full-bleed viewport (`>= 78%` height), corner telemetry pill & stats popover, compact floating dock, and zero overflow / `>= 48 px` targets across `411×816`, `360×800`, and `411×740` resize;
+  - verifies Option A collapsible `sec 01 ▾` sector pill opens `map-sector-strip`, jumps to Unit 5 horizon block, and reveals/uses `◎ active` recenter;
+  - verifies non-occluding Two-Stage Peek Bar (`aria-modal="false"`, no dark backdrop scrim), auto-pan non-overlap against Peek Bar and top corner pills, violet side-rail ignition, Stage 2 `details ▴` expansion + prereq jump chip, `Escape` focus restore, direct tower-to-tower chaining, and empty city-floor dismiss;
+  - verifies consolidating-locked blocking road, drilled chip, scoped `#/review?concepts=<id>`, scoped `#/practice?concepts=<id>`, zero hearts, reduced motion, light theme (`data-bloom-enabled="false"`), and `#/dev/map` gallery.
