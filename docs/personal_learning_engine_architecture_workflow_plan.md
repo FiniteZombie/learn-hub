@@ -281,10 +281,10 @@ The owner's global prefs don't reach Remote Agents, so `AGENTS.md` and `.agents/
 
 ## 10. Operating Playbook & Optional Backlog
 
-The bootstrap phases (PWA shell, feedback/triage loop, Web Audio lookahead synth, `step_sequencer_16`, `feel_matcher`, study-day Leitner engine + unscheduled practice drills, 2.5D synth-city lesson map, and Drum Sequencing Units 1–2) are live. Ongoing development follows a pull-when-wanted steady-state model documented in [`docs/dev-playbook.md`](dev-playbook.md) and rendered on mobile/desktop at `playbook.html`:
+The bootstrap phases (PWA shell, feedback/triage loop, Web Audio lookahead synth, `step_sequencer_16`, `feel_matcher`, study-day Leitner engine + unscheduled practice drills, 2.5D synth-city lesson map, and Drum Sequencing Units 1–5) are live. Ongoing development follows a pull-when-wanted steady-state model documented in [`docs/dev-playbook.md`](dev-playbook.md) and rendered on mobile/desktop at `playbook.html`:
 
 - **Intake, model/command selection, prompt recipes, and owner Q&A:** live in `docs/dev-playbook.md`.
-- **Optional curriculum expansion:** Drum Sequencing Units 3–5 are blueprinted in `curricula/drum-sequencing/blueprint.md` and ship on demand via `scripts/workflows/author-unit.py` (or Remote `/swarm`); future courses such as Music Theory (`piano_voicing_2oct` + staff notation `dep-request` decision) reuse the same research -> blueprint + RFCs -> blocks -> `author-unit.py` pipeline.
+- **Music curriculum expansion:** specified in [`docs/specs/music-curriculum-roadmap.md`](specs/music-curriculum-roadmap.md) — 5 parallelizable courses (`drum-sequencing` live; Wave 1: `keys-scales-and-ear`, `chords-and-progressions`, `melody-and-lead`; Wave 2: `loop-to-track-arrangement`) with strict Box >= 2 cross-course gating, 100% keyboard geometry + scale-degree numbers + pitched step-grids (zero traditional sheet music), batched Wave 1 research & blueprints/RFCs, and vertical course-by-course builds via `author-unit.py`.
 
 ## 11. Deferred
 

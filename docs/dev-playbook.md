@@ -106,30 +106,75 @@ Surface: Remote (or **Settings -> feedback outbox & settings -> run antigravity 
 /swarm First triage all pending items in origin/feedback inbox/ on FiniteZombie/learn-hub per .agents/skills/feedback-triage/SKILL.md (archive handled items to processed/, deduplicate/split into S/M actionable issues or backlog/needs-you, and unblock issues whose dep-request PRs merged/closed). Then assign workers to open unblocked actionable issues (skipping needs-you, blocked, and backlog), using native workspace: "share" when supported or coordinator-precreated sibling git worktrees with per-worktree npm ci --prefer-offline when restricted to inherit (Remote VMs), shipping one PR per issue (or shared-component cluster) with changes/<slug>.yaml, verifying CI + Playwright with distinct PLAYWRIGHT_PORT values, and enabling auto-merge.
 ```
 
-### 6. author drum units 3–5 (laptop `/run-workflow` or remote `/swarm`)
+### 6. author curriculum units (laptop `/run-workflow` or remote `/swarm`)
 
 **Laptop (best for multi-unit batch)** — Model: `Gemini Neon (High)`
 
 ```text
-/run-workflow Run `scripts/workflows/author-unit.py` with Args `{"course": "drum-sequencing", "units": [3, 4, 5]}`
+/run-workflow Run `scripts/workflows/author-unit.py` with Args `{"course": "<course-id>", "units": [1, 2]}`
 ```
 
-**Remote / Phone (single unit, e.g. Unit 3)** — Model: `Gemini Neon (High)`
+**Remote / Phone (single unit, e.g. Unit 1)** — Model: `Gemini Neon (High)`
 
 ```text
-/swarm Author and ship Drum Sequencing Unit 3 following the pipeline in scripts/workflows/author-unit.py and curricula/drum-sequencing/blueprint.md:
-1. Coordinator updates curricula/drum-sequencing/course.yaml (adding Unit 3 concepts + unit entry and removing unit-3-phrasing-fills from upcomingUnits) and curricula/ids.ledger.json, then posts self-contained per-file briefs.
+/swarm Author and ship `<course-id>` Unit 1 following the pipeline in scripts/workflows/author-unit.py and curricula/<course-id>/blueprint.md:
+1. Coordinator updates curricula/<course-id>/course.yaml (adding Unit 1 concepts + unit entry and updating upcomingUnits) and curricula/ids.ledger.json, then posts self-contained per-file briefs.
 2. Spawn sharded @author workers (one disjoint lesson YAML or pool YAML per worker), each validating ONLY its own file via `node scripts/compile-curriculum.ts --check-file <path>`.
 3. Run `npm run compile-curriculum`, then spawn blind @critic workers (reading PEDAGOGY_PLAYBOOK.md, research/*, and the YAML) to audit every new lesson and pool; fix any concrete defects and re-compile.
-4. @verifier runs `npm run check`, `npm run build`, and `npx playwright test`, writes a spoiler-free `changes/drum-sequencing-unit-3.yaml`, and opens an auto-merge PR.
+4. @verifier runs `npm run check`, `npm run build`, and `npx playwright test`, writes a spoiler-free `changes/<course-id>-unit-1.yaml`, and opens an auto-merge PR.
 ```
 
-### 7. start a brand-new course (e.g. music theory)
+### 7. music expansion — phase 1–2: multi-course ux + cross-course compiler
 
-Run in 3 fresh sessions (all spoiler-free):
-1. **Research (`/swarm`, `Gemini Neon High`):** populate `curricula/<course>/research/*` and fold general rules into `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`.
-2. **Blueprint + all block RFCs up front (`/swarm`, `Gemini Neon High`):** write `curricula/<course>/blueprint.md` and every required `rfcs/RFC-NNN-<block>.md` together; open any `dep-request` PRs immediately at RFC approval time.
-3. **Implement approved RFC blocks** (`Orchestrator` per block, `/boost` `Gemini Neon High` for intricate audio/canvas mechanics), then **author Unit 1** via `scripts/workflows/author-unit.py` with `{"course": "<course>", "unit": 1}`.
+Follows `docs/specs/music-curriculum-roadmap.md` (5 parallelizable courses, strict Box >= 2 cross-course gating from Lesson 1).
+
+**Session 1 (UX Spec only)** — Surface: Remote or Laptop · Model: `Gemini Neon (High)`
+
+```text
+/grill-me Help me design the multi-course UX for learn-hub. Read docs/specs/music-curriculum-roadmap.md, docs/specs/lesson-map.md, and relevant files under src/app/ and src/engine/ first (never spoil lesson answers or pattern strings). Pitch 2–3 creative directions with an interactive visual mockup (generative_ui) covering 5 courses (live + locked/upcoming), parallel study switching, cross-course blocking prerequisite callouts with jump links, and global vs. per-course due reviews. Grill me one decision at a time until every detail is locked. Do NOT write app code here—save the approved spec to docs/specs/multi-course-ux.md.
+```
+
+**Session 2 (Fresh build: UX + cross-course compiler)** — Surface: Remote or Laptop · Model: `Orchestrator (Neon High + Helium High)`
+
+```text
+/plan Read docs/specs/multi-course-ux.md, docs/specs/music-curriculum-roadmap.md, .agents/rules/app-engineering.md, and scripts/compile-curriculum.ts. Plan and implement the multi-course UX plus global cross-course `lesson.uses` validation and global cycle detection in scripts/compile-curriculum.ts (preserving duplicate-ID checks across courses). Verify with unit tests, mobile Playwright e2e coverage (411x816 and 360x800), screenshot inspection, changes/multi-course-ux.yaml, and an auto-merge PR.
+```
+
+### 8. music expansion — phase 3–4: wave 1 batched research, blueprints & block rfcs
+
+Batch Wave 1 (`keys-scales-and-ear`, `chords-and-progressions`, `melody-and-lead`) research and blueprint/RFC contracts so the pitched Web Audio synth, scale-degree naming (`1, b3, 5, b7`), shared `piano_keyboard` props, and cross-course `conceptId` handoffs are unified once up front.
+
+**Session 3 (Wave 1 Shared Research)** — Surface: Remote or Laptop · Model: `Gemini Neon (High)`
+
+```text
+/swarm Run Wave 1 shared research for learn-hub's music curriculum expansion per docs/specs/music-curriculum-roadmap.md (courses: keys-scales-and-ear, chords-and-progressions, melody-and-lead). Keep everything 100% keyboard-geometry + scale-degree numbers + pitched step-grid (zero traditional sheet music, zero fretboard blocks, zero raw audio sampling, zero real-time tap-timing). Shard parallel researchers on disjoint files to produce:
+1. docs/research/pitched-music-foundations.md (Web Audio pure-synth poly-keys/pad/bass/lead timbre ladder for phone speakers, equal-temperament tuning, perceptual JNDs for tonal ear training, and portrait touch-keyboard ergonomics at 360-411 px).
+2. curricula/keys-scales-and-ear/research/notes.md, curricula/chords-and-progressions/research/notes.md, and curricula/melody-and-lead/research/notes.md (pedagogical progressions, diagnostic misconceptions, and 1-2 line off-phone hardware/guitar practice bridges).
+3. Fold enduring course-agnostic pitched-audio and ear-training rules into .agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md.
+Have @verifier run `npm run check`, add a spoiler-free changes/wave1-music-research.yaml, and open an auto-merge PR.
+```
+
+**Session 4 (Wave 1 Coordinated Blueprints + All Block RFCs)** — Surface: Remote or Laptop · Model: `Gemini Neon (High)`
+
+```text
+/swarm Author the coordinated Wave 1 blueprints and block RFCs per docs/specs/music-curriculum-roadmap.md, docs/research/pitched-music-foundations.md, and .agents/skills/curriculum-architect/SKILL.md:
+1. Lock the shared cross-course conceptId handoff map (strict Box >= 2 gating from Lesson 1; cross-course `uses:` edges point only to Units 1-2) and write curricula/keys-scales-and-ear/blueprint.md, curricula/chords-and-progressions/blueprint.md, and curricula/melody-and-lead/blueprint.md.
+2. Draft all Wave 1 block RFCs together from rfcs/TEMPLATE.md: rfcs/RFC-003-piano-keyboard.md (unified for both single-note ear/scale input and multi-note chord voicings/inversions), rfcs/RFC-004-chord-loop-builder.md, and rfcs/RFC-005-melodic-sequencer.md (expecting `Dependencies: none`).
+3. Spawn blind @critic workers to verify cross-course DAG acyclicity, portrait 360-411 px touch budgets (>= 48 px targets), colorblind-safe states, deterministic 3-try grading, and zero sheet-music/tap-timing creep.
+4. @verifier runs `npm run check`, adds a spoiler-free changes/wave1-blueprints-and-rfcs.yaml, and opens an auto-merge PR.
+```
+
+### 9. music expansion — phase 5+: vertical course-by-course build & playtest
+
+Build and ship one course vertically at a time so real Pixel 11 Pro feedback sharpens the pitched synth, widgets, and `PEDAGOGY_PLAYBOOK.md` before the next course's units are authored.
+
+**Step A (Build block + synth slice — Fresh chat)** — Surface: Remote or Laptop · Model: `Orchestrator (Neon High + Helium High)` *(use `/boost` on `Gemini Neon (High)` if polyphonic Web Audio scheduling gets knotty)*
+
+```text
+/plan Read rfcs/RFC-003-piano-keyboard.md, docs/research/pitched-music-foundations.md, and .agents/rules/app-engineering.md. Plan and implement the shared pitched Web Audio synth voices and the `piano_keyboard` block (contract schema, deterministic grading, compiler sanity checks, `#/dev/playground` fixture, unit tests, and mobile Playwright screenshots at 411x816 and 360x800). Add changes/piano-keyboard-block.yaml and open an auto-merge PR.
+```
+
+**Step B (Author Units 1–2, then playtest on phone)** — Run Recipe #6 with `{"course": "keys-scales-and-ear", "units": [1, 2]}`. Playtest on the Pixel 11 Pro and submit in-app flags for any key-size, timbre, or copy tweaks before authoring Units 3–5, then repeat Steps A–B for `chords-and-progressions` (`RFC-004`), `melody-and-lead` (`RFC-005`), and Wave 2 `loop-to-track-arrangement` (research + blueprint/RFC + `arrangement_matrix` + units).
 
 ---
 
@@ -175,14 +220,19 @@ Check **Actions -> Deploy Pages** in GitHub first (`CI` can be green on `main` w
 
 ## backlog
 
-Unordered, pull-when-wanted menu (zero session numbers, zero mandatory bookkeeping).
+Unordered, pull-when-wanted menu (zero session numbers, zero mandatory bookkeeping). `drum-sequencing` Units 1–5 are shipped and live.
 
-- **Drum Sequencing Units 3–5** (blueprint ready in `curricula/drum-sequencing/blueprint.md`, shown as `upcomingUnits` on the Lesson Map):
-  - **Unit 3 (`unit-3-phrasing-fills`):** 2-bar call-and-response variations, space & dropouts, turnaround fills, staged 2-bar transcription (4 lessons).
-  - **Unit 4 (`unit-4-boom-bap-breakbeat`):** boom-bap/lofi pocket, skank & d-beat, Amen & Think skeletons, 4-beat cell rearrangement (4 lessons).
-  - **Unit 5 (`unit-5-latin-live-remix`):** dembow, psychedelic electronic cumbia, cross-genre ear transcription & live layer-shifting (3 lessons).
-- **Music Theory Course (future subject):** research -> blueprint + RFCs (`piano_voicing_2oct` 2-octave portrait keyboard, staff notation `dep-request` decision: VexFlow vs. zero-dep SVG) -> block implementation -> Unit 1 via `author-unit.py`.
+- **Multi-Course UX & Cross-Course Compiler** (`docs/specs/music-curriculum-roadmap.md` Phases 1–2): `/grill-me` multi-course UX spec -> `/plan` UI + global cross-course `lesson.uses` validation in `scripts/compile-curriculum.ts`.
+- **Music Curriculum Expansion — Wave 1** (`docs/specs/music-curriculum-roadmap.md` Phases 3–7; 100% keyboard geometry + scale-degree numbers + pitched step-grid, zero sheet music):
+  - **Shared Research + Coordinated Blueprints/RFCs:** pitched Web Audio synth voices + `RFC-003` (`piano_keyboard`), `RFC-004` (`chord_loop_builder`), `RFC-005` (`melodic_sequencer`).
+  - **`keys-scales-and-ear`:** tonic/key hunting, functional intervals & scale degrees, keyboard tentpoles across non-C keys, Major/Minor/Pentatonic/Dorian/Mixolydian (~5 units).
+  - **`chords-and-progressions`:** triads, `sus2/sus4`, inversions & lazy-hand voice leading, `maj7/m7/7/add9`, progression gravity & borrowed-chord color (~5 units).
+  - **`melody-and-lead`:** groove-first rhythmic motifs & rests, chord-tone targeting, pentatonic + spice-note improv frames, 2-bar phrasing, bass-vs-lead pocket (~4–5 units).
+- **Music Curriculum Expansion — Wave 2** (`docs/specs/music-curriculum-roadmap.md` Phase 8):
+  - **`loop-to-track-arrangement`:** subtractive 4-stem loop carving, transitions/re-rooting, compressed section miniatures across pop/indie, experimental hip-hop, electronic, and post-hardcore (`arrangement_matrix`, ~3–4 units).
+- **Off-Phone Scale Drill Sheet (in-app practice guide):** lightweight reference/drills sheet walking through real-life mechanical scale practice drills for guitar, bass, and synth keys (no interactive fretboard quiz block or real-time audio grading).
 - **Intentionally Deferred Ideas (revisit only if daily play demands them):**
+  - Optional runtime-synthesized sample-chop mini-course (synthesizing a 2-bar phrase into an in-memory Web Audio buffer sliced across choke-grouped pads; raw audio sample packs and crate-digging stay out of scope).
   - Recorded drum sample packs (needs licensed assets + offline cache budget; currently 7 pure-synth voices).
   - Automatic GitHub Gist progress sync (currently local IndexedDB + 1-tap JSON export/import).
   - Separate OTA curriculum sync outside Workbox app builds.
