@@ -116,18 +116,51 @@ async function assertMapErgonomics(page: Page): Promise<void> {
   }
 }
 
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function boxesOverlap(a: Box, b: Box): boolean {
+  const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return overlapX > 2 && overlapY > 2;
+}
+
 test.describe('2.5D synth-city lesson map on Home and #/dev/map gallery', () => {
-  test('renders map-first Home, handles inspector spotlight, violet side-rail, prereq jump, Escape close, and recenter', async ({
+  test('renders full-bleed Home map overlay, collapsible sector pill, non-occluding Peek Bar, focus chaining, and recenter', async ({
     page,
   }) => {
     await page.goto('/#/', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('home-screen')).toBeVisible();
-    await expect(page.getByTestId('course-map-viewport')).toBeVisible();
-    await expect(page.getByTestId('map-sector-strip')).toBeVisible();
+    const viewport = page.getByTestId('course-map-viewport');
+    await expect(viewport).toBeVisible();
+    await expect(page.getByTestId('map-stats-pill')).toBeVisible();
+    await expect(page.getByTestId('home-reviews-card')).toBeVisible();
+    await expect(page.getByTestId('map-sector-toggle')).toBeVisible();
+    await expect(page.getByTestId('map-sector-toggle')).toContainText('sec 01');
+    await expect(page.getByTestId('map-sector-strip')).toHaveCount(0);
     await expect(page.getByTestId('home-lesson-dock')).toBeVisible();
     await expect(page.getByTestId('map-node-u2-kick-syncopation')).toBeAttached();
     await expect(page.getByTestId('map-upcoming-unit-3-phrasing-fills')).toBeAttached();
+
+    const canvasFillRatio = await page.evaluate(() => {
+      const vp = document.querySelector('[data-testid="course-map-viewport"]');
+      return vp ? vp.getBoundingClientRect().height / window.innerHeight : 0;
+    });
+    expect(canvasFillRatio, 'full-bleed map viewport height ratio').toBeGreaterThanOrEqual(0.78);
     await assertMapErgonomics(page);
+
+    // Top-left telemetry pill opens/closes stats popover with title and daily goal.
+    await page.getByTestId('map-stats-pill').click();
+    const statsPopover = page.getByTestId('map-stats-popover');
+    await expect(statsPopover).toBeVisible();
+    await expect(statsPopover).toContainText('ready to drum');
+    await expect(statsPopover).toContainText('daily goal');
+    await page.getByTestId('map-stats-pill').click();
+    await expect(statsPopover).toHaveCount(0);
 
     // Resize to short 411x740 portrait viewport and verify zero overflow.
     await page.setViewportSize({ width: 411, height: 740 });
@@ -136,15 +169,19 @@ test.describe('2.5D synth-city lesson map on Home and #/dev/map gallery', () => 
       .toBe(true);
     await assertMapErgonomics(page);
 
-    // Tap Sector Jump Strip to scroll to Unit 5 horizon block and reveal floating recenter button.
+    // Open collapsible sector pill drawer, jump to Unit 5 horizon block, and recenter.
+    await page.getByTestId('map-sector-toggle').click();
+    await expect(page.getByTestId('map-sector-strip')).toBeVisible();
+    await assertMapErgonomics(page);
     await page.getByTestId('map-sector-jump-unit-5-latin-live-remix').click();
+    await expect(page.getByTestId('map-sector-strip')).toHaveCount(0);
     await expect(page.getByTestId('map-recenter-btn')).toBeVisible();
     await expect(page.getByTestId('map-recenter-btn')).toContainText('active');
 
     await page.getByTestId('map-recenter-btn').click();
     await expect(page.getByTestId('map-recenter-btn')).toBeHidden();
 
-    // Tap u1-tempo-feel-framing to inspect: unrelated towers dim and violet side-rail ignites.
+    // Tap u1-tempo-feel-framing: no dark scrim, auto-pans clear of Peek Bar & top pills, lights violet side-rail.
     const tempoNode = page.getByTestId('map-node-u1-tempo-feel-framing');
     await tempoNode.scrollIntoViewIfNeeded();
     await tempoNode.click();
@@ -152,6 +189,8 @@ test.describe('2.5D synth-city lesson map on Home and #/dev/map gallery', () => 
     const sheet = page.getByTestId('map-node-sheet');
     await expect(sheet).toBeVisible();
     await expect(sheet).toHaveAttribute('role', 'dialog');
+    await expect(sheet).toHaveAttribute('aria-modal', 'false');
+    await expect(page.locator('.map-sheet-backdrop')).toHaveCount(0);
     await expect(page.getByTestId('map-node-u1-pulse-and-grid')).toHaveAttribute(
       'data-dimmed',
       'true',
@@ -160,21 +199,42 @@ test.describe('2.5D synth-city lesson map on Home and #/dev/map gallery', () => 
       page.getByTestId('map-siderail-active-u1-backbeat-gravity->u1-tempo-feel-framing'),
     ).toBeAttached();
 
-    // Prerequisite jump chip switches inspector to u1-backbeat-gravity and scrolls viewport.
+    await expect
+      .poll(async () => {
+        const towerBox = await tempoNode.boundingBox();
+        const peekBox = await sheet.boundingBox();
+        const statsBox = await page.getByTestId('map-stats-pill').boundingBox();
+        const revBox = await page.getByTestId('home-reviews-card').boundingBox();
+        if (!towerBox || !peekBox || !statsBox || !revBox) return false;
+        return (
+          !boxesOverlap(towerBox, peekBox) &&
+          !boxesOverlap(towerBox, statsBox) &&
+          !boxesOverlap(towerBox, revBox)
+        );
+      })
+      .toBe(true);
+
+    // Stage 2 details drawer starts collapsed; expand and follow prerequisite jump chip.
+    await expect(page.getByTestId('map-peek-details')).toHaveCount(0);
+    await page.getByTestId('map-peek-details-toggle').click();
+    await expect(page.getByTestId('map-peek-details')).toBeVisible();
     await page.getByTestId('map-prereq-jump-u1-backbeat-gravity').click();
     await expect(sheet).toContainText('backbeat gravity');
+    await expect(page.getByTestId('map-peek-details')).toHaveCount(0);
 
-    // Escape closes dialog and restores keyboard focus to the newly active tower button.
+    // Escape closes Peek Bar and restores keyboard focus to the newly active tower button.
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     await expect(page.getByTestId('map-node-u1-backbeat-gravity')).toBeFocused();
 
-    // Reopen and close via backdrop tap, confirming focus restoration.
+    // Reopen on pulse tower, chain directly to backbeat tower, then dismiss via empty city floor tap.
     await page.getByTestId('map-node-u1-pulse-and-grid').click();
-    await expect(sheet).toBeVisible();
-    await page.locator('.map-sheet-backdrop').click({ position: { x: 16, y: 16 } });
+    await expect(sheet).toContainText('pulse & the 4x4 grid');
+    await page.getByTestId('map-node-u1-backbeat-gravity').click();
+    await expect(sheet).toContainText('backbeat gravity');
+    await viewport.click({ position: { x: 8, y: 220 } });
     await expect(sheet).toBeHidden();
-    await expect(page.getByTestId('map-node-u1-pulse-and-grid')).toBeFocused();
+    await expect(page.getByTestId('map-node-u1-backbeat-gravity')).toBeFocused();
   });
 
   test('renders consolidating-locked blocking road, drilled chip, scoped #/review?concepts=, and #/practice?concepts=', async ({

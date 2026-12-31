@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { CourseMapModel, MapEdge, MapTowerNode, MapTowerState } from '../engine/index.ts';
 import type { ResolvedTheme } from './theme.ts';
 
@@ -13,6 +14,12 @@ export interface CourseMapViewProps {
   inspectedLessonId: string | null;
   hydrated: boolean;
   onSelectTower: (lessonId: string) => void;
+  onDismissInspect?: () => void;
+  onMapBackgroundTap?: () => void;
+  topOverlay?: ReactNode;
+  bottomOverlay?: ReactNode;
+  topInsetSvg?: number;
+  bottomInsetSvg?: number;
   scrollRequest?: CourseMapScrollRequest | null;
 }
 
@@ -158,12 +165,28 @@ export function CourseMapView({
   inspectedLessonId,
   hydrated,
   onSelectTower,
+  onDismissInspect,
+  onMapBackgroundTap,
+  topOverlay,
+  bottomOverlay,
+  topInsetSvg,
+  bottomInsetSvg,
   scrollRequest,
 }: CourseMapViewProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const lastFocusedIdRef = useRef<string | null>(null);
+  const lastInspectedIdRef = useRef<string | null>(null);
   const lastScrollSeqRef = useRef<number>(-1);
   const [showRecenter, setShowRecenter] = useState(false);
+  const [sectorOpen, setSectorOpen] = useState(false);
+  const [activeSectorId, setActiveSectorId] = useState<string>(
+    () => model.sectors[0]?.unitId ?? model.upcomingSectors[0]?.unitId ?? '',
+  );
+
+  const hasTopOverlay = Boolean(topOverlay);
+  const effectiveTopInset = topInsetSvg ?? (hasTopOverlay ? 68 : 12);
+  const effectiveBottomInset = bottomInsetSvg ?? 156;
+  const totalViewBoxHeight = model.viewBoxHeight + effectiveTopInset + effectiveBottomInset;
 
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const isoMinorId = `${uid}-iso-minor`;
@@ -182,6 +205,30 @@ export function CourseMapView({
   const focusNode = useMemo(
     () => nodeById.get(model.focusLessonId) ?? model.nodes[0],
     [model.focusLessonId, model.nodes, nodeById],
+  );
+
+  const sectorButtons = useMemo(
+    () => [
+      ...model.sectors.map((sector) => ({
+        unitId: sector.unitId,
+        sectorNumber: sector.sectorNumber,
+        label: formatSectorCode(sector.sectorNumber),
+        title: sector.title,
+        y: sector.y,
+        upcoming: false,
+        dueCount: sector.dueCount,
+      })),
+      ...model.upcomingSectors.map((sector) => ({
+        unitId: sector.unitId,
+        sectorNumber: sector.sectorNumber,
+        label: formatSectorCode(sector.sectorNumber),
+        title: `${sector.title} (upcoming)`,
+        y: sector.y,
+        upcoming: true,
+        dueCount: 0,
+      })),
+    ],
+    [model.sectors, model.upcomingSectors],
   );
 
   const { connectedNodeIds, connectedLocalEdgeIds, activeSideRailEdges } = useMemo(() => {
@@ -213,70 +260,139 @@ export function CourseMapView({
     };
   }, [inspectedLessonId, model.edges]);
 
-  const updateRecenterVisibility = useCallback(() => {
+  const updateScrollIndicators = useCallback(() => {
     const el = viewportRef.current;
-    if (!el || !focusNode || el.clientWidth === 0 || el.clientHeight === 0) {
+    if (!el || el.clientWidth === 0 || el.clientHeight === 0) {
       setShowRecenter(false);
       return;
     }
     const scale = el.clientWidth / model.viewBoxWidth;
-    const nodeTop = focusNode.t * scale;
-    const nodeBottom = (focusNode.t + focusNode.h + focusNode.ext) * scale;
-    const viewTop = el.scrollTop;
-    const viewBottom = el.scrollTop + el.clientHeight;
+    if (sectorButtons.length > 0) {
+      const probeSvgY = (el.scrollTop + el.clientHeight * 0.36) / scale - effectiveTopInset;
+      let current = sectorButtons[0]!.unitId;
+      for (const sec of sectorButtons) {
+        if (sec.y <= probeSvgY) {
+          current = sec.unitId;
+        }
+      }
+      setActiveSectorId((prev) => (prev === current ? prev : current));
+    }
+    if (!focusNode) {
+      setShowRecenter(false);
+      return;
+    }
+    const nodeTop = (focusNode.t + effectiveTopInset) * scale;
+    const nodeBottom = (focusNode.t + focusNode.h + focusNode.ext + effectiveTopInset) * scale;
+    const viewTop = el.scrollTop + (hasTopOverlay ? 56 : 8);
+    const viewBottom = el.scrollTop + el.clientHeight - 110;
     const visiblePx = Math.min(nodeBottom, viewBottom) - Math.max(nodeTop, viewTop);
     setShowRecenter(visiblePx < Math.min(28, (nodeBottom - nodeTop) * 0.5));
-  }, [focusNode, model.viewBoxWidth]);
+  }, [effectiveTopInset, focusNode, hasTopOverlay, model.viewBoxWidth, sectorButtons]);
 
-  const scrollToSvgY = useCallback(
-    (svgY: number, behavior: ScrollBehavior, centerOffset = false) => {
+  const scrollNodeToFraction = useCallback(
+    (node: MapTowerNode, fraction: number, behavior: ScrollBehavior) => {
       const el = viewportRef.current;
       if (!el || el.clientWidth === 0) return;
       const scale = el.clientWidth / model.viewBoxWidth;
-      const rawTop = centerOffset ? svgY * scale - el.clientHeight / 2 : svgY * scale - 10;
+      const midPx = (node.t + (node.h + node.ext) / 2 + effectiveTopInset) * scale;
+      const rawTop = midPx - el.clientHeight * fraction;
       const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
       const clampedTop = Math.max(0, Math.min(maxTop, rawTop));
       const effectiveBehavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : behavior;
       el.scrollTo({ top: clampedTop, behavior: effectiveBehavior });
+      if (effectiveBehavior === 'auto') {
+        updateScrollIndicators();
+      }
     },
-    [model.viewBoxWidth],
+    [effectiveTopInset, model.viewBoxWidth, updateScrollIndicators],
+  );
+
+  const scrollSectorToTop = useCallback(
+    (secY: number, behavior: ScrollBehavior) => {
+      const el = viewportRef.current;
+      if (!el || el.clientWidth === 0) return;
+      const scale = el.clientWidth / model.viewBoxWidth;
+      const topClearancePx = hasTopOverlay ? 68 : 12;
+      const rawTop = (secY + effectiveTopInset) * scale - topClearancePx;
+      const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
+      const clampedTop = Math.max(0, Math.min(maxTop, rawTop));
+      const effectiveBehavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : behavior;
+      el.scrollTo({ top: clampedTop, behavior: effectiveBehavior });
+      if (effectiveBehavior === 'auto') {
+        updateScrollIndicators();
+      }
+    },
+    [effectiveTopInset, hasTopOverlay, model.viewBoxWidth, updateScrollIndicators],
   );
 
   // Auto-center active frontier tower on initial hydrated mount and when focusLessonId changes.
   useEffect(() => {
     if (!hydrated || !focusNode) return;
     if (lastFocusedIdRef.current === focusNode.lessonId) return;
-    lastFocusedIdRef.current = focusNode.lessonId;
     const frame = window.requestAnimationFrame(() => {
-      scrollToSvgY(focusNode.t + (focusNode.h + focusNode.ext) / 2, 'auto', true);
-      updateRecenterVisibility();
+      lastFocusedIdRef.current = focusNode.lessonId;
+      scrollNodeToFraction(focusNode, 0.42, 'auto');
+      updateScrollIndicators();
     });
     return () => {
       window.cancelAnimationFrame(frame);
     };
-  }, [focusNode, hydrated, scrollToSvgY, updateRecenterVisibility]);
+  }, [focusNode, hydrated, scrollNodeToFraction, updateScrollIndicators]);
+
+  // Auto-pan inspected tower into the clear upper window above the non-occluding Peek Bar.
+  useEffect(() => {
+    if (!inspectedLessonId) {
+      lastInspectedIdRef.current = null;
+      return;
+    }
+    if (inspectedLessonId === lastInspectedIdRef.current) return;
+    setSectorOpen(false);
+    const target = nodeById.get(inspectedLessonId);
+    if (!target) return;
+    const frame = window.requestAnimationFrame(() => {
+      lastInspectedIdRef.current = inspectedLessonId;
+      scrollNodeToFraction(target, 0.35, 'smooth');
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, [inspectedLessonId, nodeById, scrollNodeToFraction]);
 
   useEffect(() => {
     if (!scrollRequest || scrollRequest.seq === lastScrollSeqRef.current) return;
     lastScrollSeqRef.current = scrollRequest.seq;
     const target = nodeById.get(scrollRequest.lessonId);
     if (!target) return;
-    scrollToSvgY(target.t + (target.h + target.ext) / 2, 'smooth', true);
-  }, [nodeById, scrollRequest, scrollToSvgY]);
+    scrollNodeToFraction(target, inspectedLessonId ? 0.35 : 0.42, 'smooth');
+  }, [inspectedLessonId, nodeById, scrollNodeToFraction, scrollRequest]);
 
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
-    const onScroll = () => updateRecenterVisibility();
-    const onResize = () => updateRecenterVisibility();
+    const onScroll = () => updateScrollIndicators();
+    const onResize = () => updateScrollIndicators();
     el.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
-    updateRecenterVisibility();
+    updateScrollIndicators();
     return () => {
       el.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
     };
-  }, [updateRecenterVisibility]);
+  }, [updateScrollIndicators]);
+
+  useEffect(() => {
+    if (!sectorOpen || inspectedLessonId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSectorOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [inspectedLessonId, sectorOpen]);
 
   const liveRailStartY = model.sectors[0]?.y ?? 14;
   const liveRailEndY = useMemo(() => {
@@ -292,131 +408,100 @@ export function CourseMapView({
     [model.edges],
   );
 
-  const sectorButtons = useMemo(
-    () => [
-      ...model.sectors.map((sector) => ({
-        unitId: sector.unitId,
-        sectorNumber: sector.sectorNumber,
-        label: formatSectorCode(sector.sectorNumber),
-        title: sector.title,
-        y: sector.y,
-        upcoming: false,
-        dueCount: sector.dueCount,
-      })),
-      ...model.upcomingSectors.map((sector) => ({
-        unitId: sector.unitId,
-        sectorNumber: sector.sectorNumber,
-        label: formatSectorCode(sector.sectorNumber),
-        title: `${sector.title} (upcoming)`,
-        y: sector.y,
-        upcoming: true,
-        dueCount: 0,
-      })),
-    ],
-    [model.sectors, model.upcomingSectors],
-  );
+  const activeSector =
+    sectorButtons.find((sec) => sec.unitId === activeSectorId) ?? sectorButtons[0];
 
   return (
-    <>
+    <div className="course-map-stage">
       <div
-        className="map-sector-strip"
-        data-testid="map-sector-strip"
-        role="navigation"
-        aria-label="sector jump strip"
-        style={{
-          gridTemplateColumns:
-            sectorButtons.length <= 6
-              ? `repeat(${Math.max(1, sectorButtons.length)}, minmax(0, 1fr))`
-              : `repeat(${sectorButtons.length}, minmax(48px, 1fr))`,
-        }}
+        ref={viewportRef}
+        className="course-map-viewport"
+        data-testid="course-map-viewport"
+        onContextMenu={(event) => event.preventDefault()}
       >
-        {sectorButtons.map((sec) => (
-          <button
-            key={sec.unitId}
-            type="button"
-            className={`map-sector-btn${sec.upcoming ? ' map-sector-btn-upcoming' : ''}`}
-            data-testid={`map-sector-jump-${sec.unitId}`}
-            aria-label={`jump to sector ${sec.label}: ${sec.title}${sec.dueCount > 0 ? `, ${sec.dueCount} due` : ''}`}
-            onClick={() => scrollToSvgY(sec.y, 'smooth', false)}
-          >
-            <span>{sec.label}</span>
-            {sec.dueCount > 0 ? (
-              <span className="map-sector-due-dot" aria-hidden="true">
-                ●
-              </span>
-            ) : null}
-          </button>
-        ))}
-      </div>
-
-      <div className="course-map-stage">
         <div
-          ref={viewportRef}
-          className="course-map-viewport"
-          data-testid="course-map-viewport"
-          onContextMenu={(event) => event.preventDefault()}
+          className="course-map-canvas"
+          style={{ aspectRatio: `${model.viewBoxWidth} / ${totalViewBoxHeight}` }}
+          onClick={() => {
+            setSectorOpen(false);
+            onMapBackgroundTap?.();
+            if (inspectedLessonId) {
+              onDismissInspect?.();
+            }
+          }}
         >
-          <div
-            className="course-map-canvas"
-            style={{ aspectRatio: `${model.viewBoxWidth} / ${model.viewBoxHeight}` }}
+          <svg
+            aria-hidden="true"
+            className="course-map-svg"
+            viewBox={`0 ${-effectiveTopInset} ${model.viewBoxWidth} ${totalViewBoxHeight}`}
+            preserveAspectRatio="xMidYMin meet"
+            data-bloom-enabled={isDark ? 'true' : 'false'}
           >
-            <svg
-              aria-hidden="true"
-              className="course-map-svg"
-              viewBox={`0 0 ${model.viewBoxWidth} ${model.viewBoxHeight}`}
-              preserveAspectRatio="xMidYMin meet"
-              data-bloom-enabled={isDark ? 'true' : 'false'}
-            >
-              <defs>
-                <pattern id={isoMinorId} width="64" height="32" patternUnits="userSpaceOnUse">
-                  <path
-                    d="M 0 16 L 32 0 L 64 16 L 32 32 Z"
-                    fill="none"
-                    stroke="var(--map-iso-line)"
-                    strokeWidth="1"
-                  />
-                </pattern>
-                <pattern id={isoMajorId} width="128" height="64" patternUnits="userSpaceOnUse">
-                  <path
-                    d="M 0 32 L 64 0 L 128 32 L 64 64 Z"
-                    fill="none"
-                    stroke="var(--map-iso-major)"
-                    strokeWidth="1.2"
-                  />
-                </pattern>
-                {isDark && (
-                  <>
-                    <filter id={softGlowId} x="-40%" y="-40%" width="180%" height="180%">
-                      <feGaussianBlur stdDeviation="5" result="blur" />
-                      <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
-                    </filter>
-                    <filter id={neonBloomId} x="-35%" y="-35%" width="170%" height="170%">
-                      <feGaussianBlur stdDeviation="2.4" result="blur" />
-                      <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
-                    </filter>
-                    <linearGradient id={beamReadyId} x1="0" y1="1" x2="0" y2="0">
-                      <stop offset="0%" stopColor="var(--neon-magenta)" stopOpacity="0.34" />
-                      <stop offset="45%" stopColor="var(--good)" stopOpacity="0.16" />
-                      <stop offset="100%" stopColor="var(--good)" stopOpacity="0" />
-                    </linearGradient>
-                    <linearGradient id={beamDueId} x1="0" y1="1" x2="0" y2="0">
-                      <stop offset="0%" stopColor="var(--good)" stopOpacity="0.3" />
-                      <stop offset="100%" stopColor="var(--good)" stopOpacity="0" />
-                    </linearGradient>
-                  </>
-                )}
-              </defs>
+            <defs>
+              <pattern id={isoMinorId} width="64" height="32" patternUnits="userSpaceOnUse">
+                <path
+                  d="M 0 16 L 32 0 L 64 16 L 32 32 Z"
+                  fill="none"
+                  stroke="var(--map-iso-line)"
+                  strokeWidth="1"
+                />
+              </pattern>
+              <pattern id={isoMajorId} width="128" height="64" patternUnits="userSpaceOnUse">
+                <path
+                  d="M 0 32 L 64 0 L 128 32 L 64 64 Z"
+                  fill="none"
+                  stroke="var(--map-iso-major)"
+                  strokeWidth="1.2"
+                />
+              </pattern>
+              {isDark && (
+                <>
+                  <filter id={softGlowId} x="-40%" y="-40%" width="180%" height="180%">
+                    <feGaussianBlur stdDeviation="5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                  <filter id={neonBloomId} x="-35%" y="-35%" width="170%" height="170%">
+                    <feGaussianBlur stdDeviation="2.4" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                  <linearGradient id={beamReadyId} x1="0" y1="1" x2="0" y2="0">
+                    <stop offset="0%" stopColor="var(--neon-magenta)" stopOpacity="0.34" />
+                    <stop offset="45%" stopColor="var(--good)" stopOpacity="0.16" />
+                    <stop offset="100%" stopColor="var(--good)" stopOpacity="0" />
+                  </linearGradient>
+                  <linearGradient id={beamDueId} x1="0" y1="1" x2="0" y2="0">
+                    <stop offset="0%" stopColor="var(--good)" stopOpacity="0.3" />
+                    <stop offset="100%" stopColor="var(--good)" stopOpacity="0" />
+                  </linearGradient>
+                </>
+              )}
+            </defs>
 
-              {/* 1. Background 2:1 pixel-isometric diamond street grid */}
-              <rect width={model.viewBoxWidth} height={model.viewBoxHeight} fill="var(--bg)" />
-              <rect width={model.viewBoxWidth} height={model.viewBoxHeight} fill={`url(#${isoMinorId})`} />
-              <rect width={model.viewBoxWidth} height={model.viewBoxHeight} fill={`url(#${isoMajorId})`} />
+            {/* 1. Background 2:1 pixel-isometric diamond street grid */}
+            <rect
+              y={-effectiveTopInset}
+              width={model.viewBoxWidth}
+              height={totalViewBoxHeight}
+              fill="var(--bg)"
+            />
+            <rect
+              y={-effectiveTopInset}
+              width={model.viewBoxWidth}
+              height={totalViewBoxHeight}
+              fill={`url(#${isoMinorId})`}
+            />
+            <rect
+              y={-effectiveTopInset}
+              width={model.viewBoxWidth}
+              height={totalViewBoxHeight}
+              fill={`url(#${isoMajorId})`}
+            />
 
               {/* 2. Recessed sub-block plinths beneath highway plazas */}
               <g opacity="0.56">
@@ -491,7 +576,7 @@ export function CourseMapView({
                       data-testid={`map-road-${edge.id}`}
                       data-road-status={edge.status}
                       data-dimmed={dimmed ? 'true' : 'false'}
-                      opacity={dimmed ? 0.28 : 1}
+                      opacity={dimmed ? 0.24 : 1}
                       style={{ transition: 'opacity 180ms ease' }}
                     >
                       <path
@@ -698,7 +783,11 @@ export function CourseMapView({
                     sector.totalCount > 0 ? Math.min(1, sector.completedCount / sector.totalCount) : 0;
                   const progressW = Math.max(ratio > 0 ? 10 : 0, Math.round(288 * ratio));
                   return (
-                    <g key={sector.unitId}>
+                    <g
+                      key={sector.unitId}
+                      opacity={inspectedLessonId ? 0.52 : 1}
+                      style={{ transition: 'opacity 180ms ease' }}
+                    >
                       <polygon
                         points={`${l},${t + h - c} ${l + c},${t + h} ${l + c},${frontBaseY} ${l},${frontBaseY - c}`}
                         fill="var(--map-wall-side)"
@@ -763,7 +852,7 @@ export function CourseMapView({
                 })}
 
                 {model.upcomingDividerY !== undefined && (
-                  <g>
+                  <g opacity={inspectedLessonId ? 0.4 : 1}>
                     <line
                       x1="24"
                       y1={model.upcomingDividerY}
@@ -797,7 +886,11 @@ export function CourseMapView({
                   const t = sector.y;
                   const frontBaseY = t + h + ext;
                   return (
-                    <g key={sector.unitId} data-testid={`map-upcoming-${sector.unitId}`}>
+                    <g
+                      key={sector.unitId}
+                      data-testid={`map-upcoming-${sector.unitId}`}
+                      opacity={inspectedLessonId ? 0.32 : 1}
+                    >
                       <polygon
                         points={`${l},${t + h - c} ${l + c},${t + h} ${l + c},${frontBaseY} ${l},${frontBaseY - c}`}
                         fill="var(--map-wall-side-dim)"
@@ -906,7 +999,7 @@ export function CourseMapView({
                   return (
                     <g
                       key={node.lessonId}
-                      opacity={dimmed ? 0.28 : 1}
+                      opacity={dimmed ? 0.24 : 1}
                       style={{ transition: 'opacity 180ms ease' }}
                     >
                       {/* Street glow pool */}
@@ -1087,6 +1180,16 @@ export function CourseMapView({
                         }
                       />
 
+                      {inspected && (
+                        <polygon
+                          points={roofPoints(l - 3.5, t - 3.5, w + 7, h + 7, c + 2)}
+                          fill="none"
+                          stroke="var(--neon-violet)"
+                          strokeWidth="1.4"
+                          opacity="0.85"
+                        />
+                      )}
+
                       {/* Mastered recessed double rim */}
                       {node.state === 'mastered' && (
                         <polygon
@@ -1233,7 +1336,7 @@ export function CourseMapView({
               </g>
             </svg>
 
-            {/* Accessible hit-target overlay synchronized with SVG viewBox */}
+            {/* Accessible hit-target overlay synchronized with extended SVG viewBox */}
             <div className="course-map-hit-layer">
               {model.nodes.map((node) => {
                 const dimmed = connectedNodeIds !== null && !connectedNodeIds.has(node.lessonId);
@@ -1251,31 +1354,113 @@ export function CourseMapView({
                     aria-pressed={inspected}
                     style={{
                       left: `${(node.l / model.viewBoxWidth) * 100}%`,
-                      top: `${(node.t / model.viewBoxHeight) * 100}%`,
+                      top: `${((node.t + effectiveTopInset) / totalViewBoxHeight) * 100}%`,
                       width: `${(node.w / model.viewBoxWidth) * 100}%`,
-                      height: `${((node.h + node.ext) / model.viewBoxHeight) * 100}%`,
+                      height: `${((node.h + node.ext) / totalViewBoxHeight) * 100}%`,
                     }}
-                    onClick={() => onSelectTower(node.lessonId)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setSectorOpen(false);
+                      onMapBackgroundTap?.();
+                      onSelectTower(node.lessonId);
+                    }}
                   >
                     <span className="sr-only">{node.title}</span>
                   </button>
                 );
               })}
             </div>
-          </div>
         </div>
+      </div>
 
-        {showRecenter && focusNode && (
-          <button
-            type="button"
-            className="btn btn-secondary map-recenter-btn"
-            data-testid="map-recenter-btn"
-            onClick={() => scrollToSvgY(focusNode.t + (focusNode.h + focusNode.ext) / 2, 'smooth', true)}
-          >
-            ◎ active
-          </button>
+      {topOverlay && <div className="map-edge-vignette-top" aria-hidden="true" />}
+      <div className="map-edge-vignette-bottom" aria-hidden="true" />
+      {topOverlay}
+
+      <div className="map-thumb-dock">
+        {!inspectedLessonId ? (
+          <>
+            {sectorOpen && (
+              <div
+                className="map-sector-drawer map-glass-strong"
+                data-testid="map-sector-strip"
+                role="navigation"
+                aria-label="sector jump strip"
+                style={{
+                  gridTemplateColumns:
+                    sectorButtons.length <= 6
+                      ? `repeat(${Math.max(1, sectorButtons.length)}, minmax(0, 1fr))`
+                      : `repeat(${sectorButtons.length}, minmax(48px, 1fr))`,
+                }}
+              >
+                {sectorButtons.map((sec) => {
+                  const isActive = sec.unitId === activeSectorId;
+                  return (
+                    <button
+                      key={sec.unitId}
+                      type="button"
+                      className={`map-sector-btn${sec.upcoming ? ' map-sector-btn-upcoming' : ''}${isActive ? ' map-sector-btn-active' : ''}`}
+                      data-testid={`map-sector-jump-${sec.unitId}`}
+                      aria-current={isActive ? 'true' : undefined}
+                      aria-label={`jump to sector ${sec.label}: ${sec.title}${sec.dueCount > 0 ? `, ${sec.dueCount} due` : ''}`}
+                      onClick={() => {
+                        scrollSectorToTop(sec.y, 'smooth');
+                        setSectorOpen(false);
+                      }}
+                    >
+                      <span>{sec.label}</span>
+                      {sec.dueCount > 0 ? (
+                        <span className="map-sector-due-dot" aria-hidden="true">
+                          ●
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="map-thumb-controls">
+              {activeSector ? (
+                <button
+                  type="button"
+                  className="map-sector-toggle map-glass-strong"
+                  data-testid="map-sector-toggle"
+                  aria-expanded={sectorOpen}
+                  aria-label={`sector selector, current sector ${activeSector.label}: ${activeSector.title}`}
+                  onClick={() => {
+                    setSectorOpen((open) => {
+                      if (!open) {
+                        onMapBackgroundTap?.();
+                      }
+                      return !open;
+                    });
+                  }}
+                >
+                  {`sec ${activeSector.label} ${sectorOpen ? '▴' : '▾'}`}
+                </button>
+              ) : (
+                <span />
+              )}
+
+              {showRecenter && focusNode && (
+                <button
+                  type="button"
+                  className="map-recenter-btn map-glass-strong"
+                  data-testid="map-recenter-btn"
+                  onClick={() => scrollNodeToFraction(focusNode, 0.42, 'smooth')}
+                >
+                  ◎ active
+                </button>
+              )}
+            </div>
+
+            {bottomOverlay}
+          </>
+        ) : (
+          bottomOverlay
         )}
       </div>
-    </>
+    </div>
   );
 }

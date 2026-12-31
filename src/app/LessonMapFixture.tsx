@@ -349,23 +349,25 @@ export function LessonMapFixture({ resolvedTheme, onBack }: LessonMapFixtureProp
         inspectedLessonId={inspectedLessonId}
         hydrated
         onSelectTower={setInspectedLessonId}
+        onDismissInspect={() => setInspectedLessonId(null)}
+        bottomOverlay={
+          inspectedNode ? (
+            <NodeInspectorSheet
+              node={inspectedNode}
+              allNodes={model.nodes}
+              dueReviewCount={dueCount}
+              onClose={() => setInspectedLessonId(null)}
+              onJumpToTower={(lessonId) => {
+                setInspectedLessonId(lessonId);
+                scrollSeqRef.current += 1;
+                setScrollRequest({ lessonId, seq: scrollSeqRef.current });
+              }}
+              onNavigate={handleFixtureNavigate}
+            />
+          ) : null
+        }
         scrollRequest={scrollRequest}
       />
-
-      {inspectedNode && (
-        <NodeInspectorSheet
-          node={inspectedNode}
-          allNodes={model.nodes}
-          dueReviewCount={dueCount}
-          onClose={() => setInspectedLessonId(null)}
-          onJumpToTower={(lessonId) => {
-            setInspectedLessonId(lessonId);
-            scrollSeqRef.current += 1;
-            setScrollRequest({ lessonId, seq: scrollSeqRef.current });
-          }}
-          onNavigate={handleFixtureNavigate}
-        />
-      )}
     </main>
   );
 }

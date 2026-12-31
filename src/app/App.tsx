@@ -131,6 +131,7 @@ export function App() {
   const [reviewSession, setReviewSession] = useState<ReviewSession | null>(null);
   const [clockNow, setClockNow] = useState<Date>(() => new Date());
   const [inspectedLessonId, setInspectedLessonId] = useState<string | null>(null);
+  const [statsOpen, setStatsOpen] = useState<boolean>(false);
   const [mapScrollRequest, setMapScrollRequest] = useState<CourseMapScrollRequest | null>(null);
   const mapScrollSeqRef = useRef(0);
 
@@ -410,7 +411,24 @@ export function App() {
 
   useEffect(() => {
     setInspectedLessonId(null);
+    setStatsOpen(false);
   }, [route.name]);
+
+  useEffect(() => {
+    if (!statsOpen || inspectedLessonId) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setStatsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [inspectedLessonId, statsOpen]);
 
   useEffect(() => {
     if (route.name !== 'review' && route.name !== 'practice') {
@@ -783,240 +801,315 @@ export function App() {
 
       {route.name === 'home' || route.name === 'feedback-share' ? (
         <main className="screen screen-with-nav home-map-screen" data-testid="home-screen">
-          <div className="home-map-hud">
-            <header className="app-header">
-              <h1 className="app-title">ready to drum</h1>
-              <span className="badge">{`v${WHATS_NEW.appVersion}`}</span>
-            </header>
+          <h1 className="sr-only">ready to drum</h1>
+          {courseMapModel && (() => {
+            const dailyGoalRatio = Math.min(
+              1,
+              Math.max(0, dailyGoal.earnedXp / Math.max(1, dailyGoal.goalXp)),
+            );
+            const ringCircumference = 2 * Math.PI * 10.5;
+            const ringDash = ringCircumference * dailyGoalRatio;
+            const reviewStatusText =
+              dueReviewCount > 0
+                ? '● ready'
+                : blockingWaitingPrereqs[0]?.dueAt
+                  ? `◷ ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)}`
+                  : nextUpcoming
+                    ? `◷ ${formatReviewDueLabel(nextUpcoming.dueAt, clockNow)}`
+                    : 'all caught up';
 
-            <section className="map-stats-bar" aria-label="practice stats">
-              <div
-                className={`map-stat-chip ${progress.hearts > 0 ? 'map-stat-chip-good' : 'map-stat-chip-bad'}`}
-              >
-                {progress.hearts > 0 ? `♥ ${progress.hearts}/${MAX_HEARTS}` : `× 0/${MAX_HEARTS}`}
-              </div>
-              <div className="map-stat-chip map-stat-chip-good">{`${progress.xp} xp`}</div>
-              <div className="map-stat-chip" data-testid="home-daily-goal">
-                {dailyGoal.reached
-                  ? `✓ ${dailyGoal.earnedXp}/${dailyGoal.goalXp} xp`
-                  : `xp (${dailyGoal.earnedXp}/${dailyGoal.goalXp})`}
-              </div>
-              <div className="map-stat-chip">{`${progress.streakDays}d`}</div>
-            </section>
-
-            {hasUnreadWhatsNew && (
-              <button
-                type="button"
-                className="card-action-link card-action-link-warn map-compact-banner"
-                onClick={() => navigate({ name: 'whats-new' })}
-              >
-                <span>{`! what's new in v${WHATS_NEW.appVersion}`}</span>
-                <span aria-hidden="true">›</span>
-              </button>
-            )}
-
-            {exportNudge && (
-              <section
-                className="card backup-nudge map-backup-nudge"
-                data-testid="home-backup-nudge"
-                aria-label="progress backup reminder"
-              >
-                <p className="backup-nudge-text">! weekly backup due — save your progress json</p>
-                <div className="backup-nudge-actions">
+            const topOverlay = (
+              <div className="map-overlay-top">
+                <div className="map-top-corners">
                   <button
                     type="button"
-                    className="btn btn-warn"
-                    data-testid="home-backup-export-btn"
-                    onClick={() => void handleExportProgress()}
+                    className="map-corner-stats-pill map-glass-strong"
+                    data-testid="map-stats-pill"
+                    aria-expanded={statsOpen}
+                    aria-label="practice stats and daily xp"
+                    onClick={() => setStatsOpen((open) => !open)}
                   >
-                    export json
+                    <span className="map-ring-wrap" aria-hidden="true">
+                      <svg width="28" height="28" viewBox="0 0 28 28">
+                        <circle
+                          cx="14"
+                          cy="14"
+                          r="10.5"
+                          fill="none"
+                          stroke="var(--border-strong)"
+                          strokeWidth="3.2"
+                          opacity="0.55"
+                        />
+                        <circle
+                          className="map-ring-arc"
+                          cx="14"
+                          cy="14"
+                          r="10.5"
+                          fill="none"
+                          stroke="var(--good)"
+                          strokeWidth="3.4"
+                          strokeDasharray={`${ringDash.toFixed(1)} ${ringCircumference.toFixed(1)}`}
+                          strokeLinecap="round"
+                          transform="rotate(-90 14 14)"
+                        />
+                      </svg>
+                    </span>
+                    <span className={progress.hearts > 0 ? 'map-stat-good' : 'map-stat-bad'}>
+                      {progress.hearts > 0 ? `♥ ${progress.hearts}` : '× 0'}
+                    </span>
+                    <span className="map-stat-sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="map-stat-good">{`${progress.xp} xp`}</span>
+                    <span className="map-stat-sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>{`${progress.streakDays}d`}</span>
+                    <span className="sr-only" data-testid="home-daily-goal">
+                      {dailyGoal.reached
+                        ? `✓ ${dailyGoal.earnedXp}/${dailyGoal.goalXp} xp`
+                        : `xp (${dailyGoal.earnedXp}/${dailyGoal.goalXp})`}
+                    </span>
                   </button>
+
+                  <section
+                    className="map-corner-reviews"
+                    data-testid="home-reviews-card"
+                    aria-label="reviews"
+                  >
+                    <span className="sr-only">{`reviews due (${dueReviewCount}) ${reviewStatusText}`}</span>
+                    {dueReviewCount > 0 ? (
+                      <button
+                        type="button"
+                        className="map-right-pill map-right-pill-due"
+                        data-testid="start-review-cta"
+                        onClick={() => navigate({ name: 'review' })}
+                      >
+                        {`● ${dueReviewCount} due`}
+                      </button>
+                    ) : canPractice ? (
+                      <button
+                        type="button"
+                        className={`map-right-pill map-glass-strong ${
+                          progress.hearts === 0
+                            ? 'map-right-pill-bad'
+                            : blockingWaitingPrereqs.length > 0
+                              ? 'map-right-pill-warn'
+                              : 'map-right-pill-good'
+                        }`}
+                        data-testid="start-practice-cta"
+                        onClick={() =>
+                          navigate({
+                            name: 'practice',
+                            ...(practiceTargetIds ? { conceptIds: practiceTargetIds } : {}),
+                          })
+                        }
+                      >
+                        {progress.hearts === 0
+                          ? '◇ earn ♥'
+                          : blockingWaitingPrereqs.length > 0
+                            ? '◇ weak'
+                            : '◇ drill'}
+                      </button>
+                    ) : (
+                      <div className="map-right-status map-glass" aria-hidden="true">
+                        ✓ 0 due
+                      </div>
+                    )}
+                  </section>
+                </div>
+
+                {statsOpen && (
+                  <section
+                    className="map-stats-popover map-glass-strong"
+                    data-testid="map-stats-popover"
+                    aria-label="session telemetry"
+                  >
+                    <div className="map-stats-popover-head">
+                      <strong>ready to drum</strong>
+                      <span className="badge">{`v${WHATS_NEW.appVersion}`}</span>
+                    </div>
+                    <p className="map-stats-popover-meta">
+                      {`daily goal ${dailyGoal.earnedXp}/${dailyGoal.goalXp} xp · hearts ${progress.hearts}/${MAX_HEARTS} · streak ${progress.streakDays}d`}
+                    </p>
+                    <p className="map-stats-popover-meta">
+                      {`reviews due (${dueReviewCount}) · ${reviewStatusText}`}
+                    </p>
+                    {hasUnreadWhatsNew && (
+                      <button
+                        type="button"
+                        className="card-action-link card-action-link-warn map-stats-whats-new-btn"
+                        onClick={() => {
+                          setStatsOpen(false);
+                          navigate({ name: 'whats-new' });
+                        }}
+                      >
+                        <span>{`! what's new in v${WHATS_NEW.appVersion}`}</span>
+                        <span aria-hidden="true">›</span>
+                      </button>
+                    )}
+                  </section>
+                )}
+
+                {exportNudge && (
+                  <section
+                    className="card backup-nudge map-overlay-backup map-glass-strong"
+                    data-testid="home-backup-nudge"
+                    aria-label="progress backup reminder"
+                  >
+                    <p className="backup-nudge-text">! weekly backup due — save your progress json</p>
+                    <div className="backup-nudge-actions">
+                      <button
+                        type="button"
+                        className="btn btn-warn"
+                        data-testid="home-backup-export-btn"
+                        onClick={() => void handleExportProgress()}
+                      >
+                        export json
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        data-testid="home-backup-dismiss-btn"
+                        onClick={() => void handleDismissBackupNudge()}
+                      >
+                        later
+                      </button>
+                    </div>
+                    {backupError && (
+                      <p className="status-message status-message-bad">{`× ${backupError}`}</p>
+                    )}
+                  </section>
+                )}
+              </div>
+            );
+
+            const restingDock = (
+              <section
+                className="map-cta-bar map-glass-strong"
+                data-testid="home-lesson-dock"
+                aria-label="current lesson"
+              >
+                <div className="map-cta-main">
+                  <div className="map-cta-meta">
+                    {primaryLesson && (
+                      <h2 className="map-cta-title">{primaryLesson.title.toLowerCase()}</h2>
+                    )}
+                    {homeSelection?.completed ? (
+                      <p className="map-cta-sub map-cta-sub-good">✓ completed · replay anytime</p>
+                    ) : homeSelection && !homeSelection.unlocked ? (
+                      <p className="map-cta-sub map-cta-sub-warn" data-testid="home-lock-reason">
+                        {blockingDuePrereqs.length > 0
+                          ? `! locked · ${blockingDuePrereqs[0]!.title.toLowerCase()} due now`
+                          : blockingWaitingPrereqs[0]?.dueAt
+                            ? `! locked · ${blockingWaitingPrereqs[0].title.toLowerCase()} ◷ ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)}`
+                            : '! locked · reach box 2 in prereqs'}
+                      </p>
+                    ) : homeSelection?.blockedByZeroHearts ? (
+                      <p className="map-cta-sub map-cta-sub-bad">
+                        {dueReviewCount > 0
+                          ? '× 0 hearts left — pass a review'
+                          : canPractice
+                            ? '× 0 hearts left — finish a drill'
+                            : '× 0 hearts left — refills daily'}
+                      </p>
+                    ) : primaryLesson ? (
+                      <p className="map-cta-sub map-cta-sub-good">
+                        {`▶ ready · ${primaryLesson.estimatedMinutes} min`}
+                      </p>
+                    ) : null}
+                  </div>
                   <button
                     type="button"
-                    className="btn btn-ghost"
-                    data-testid="home-backup-dismiss-btn"
-                    onClick={() => void handleDismissBackupNudge()}
+                    className="btn btn-primary map-cta-btn"
+                    data-testid="start-lesson-cta"
+                    disabled={lessonBlocked}
+                    onClick={() =>
+                      navigate({
+                        name: 'lesson',
+                        lessonId: primaryLesson?.id ?? 'u1-pulse-and-grid',
+                      })
+                    }
                   >
-                    later
+                    {homeSelection?.completed
+                      ? '↺ replay'
+                      : homeSelection && !homeSelection.unlocked
+                        ? '! locked'
+                        : homeSelection?.blockedByZeroHearts
+                          ? '× 0♥'
+                          : '▶ start'}
                   </button>
                 </div>
-                {backupError && (
-                  <p className="status-message status-message-bad">{`× ${backupError}`}</p>
+
+                {homeSelection && !homeSelection.unlocked && missingPrereqs.length > 0 && (
+                  <ul className="map-dock-prereqs" data-testid="home-prereq-list">
+                    {missingPrereqs.map((prereq) => (
+                      <li className="map-dock-prereq-item" key={prereq.conceptId}>
+                        <span className="map-dock-prereq-name">{prereq.title.toLowerCase()}</span>
+                        <span className="map-dock-prereq-meta">
+                          <span
+                            className={
+                              prereq.isDueNow
+                                ? 'map-dock-prereq-good'
+                                : prereq.dueAt !== undefined
+                                  ? 'map-dock-prereq-warn'
+                                  : ''
+                            }
+                          >
+                            {`box ${prereq.box}/${prereq.requiredBox} · ${
+                              prereq.isDueNow
+                                ? '● due now'
+                                : prereq.dueAt !== undefined
+                                  ? `◷ ${formatReviewDueLabel(prereq.dueAt, clockNow)}`
+                                  : '○ not started'
+                            }`}
+                          </span>
+                          {prereq.practicedToday && (
+                            <span className="map-dock-prereq-good">✓ drilled today</span>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </section>
-            )}
+            );
 
-            <section className="map-reviews-strip" data-testid="home-reviews-card" aria-label="reviews">
-              <div className="map-reviews-meta">
-                <h2 className="map-reviews-title">{`reviews due (${dueReviewCount})`}</h2>
-                {dueReviewCount > 0 ? (
-                  <p className="map-reviews-status map-reviews-status-good">● ready</p>
-                ) : blockingWaitingPrereqs[0]?.dueAt ? (
-                  <p className="map-reviews-status map-reviews-status-warn">
-                    {`◷ ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)}`}
-                  </p>
-                ) : nextUpcoming ? (
-                  <p className="map-reviews-status">
-                    {`◷ ${formatReviewDueLabel(nextUpcoming.dueAt, clockNow)}`}
-                  </p>
-                ) : (
-                  <p className="map-reviews-status">all caught up</p>
-                )}
-              </div>
-              {dueReviewCount > 0 ? (
-                <button
-                  type="button"
-                  className={lessonBlocked ? 'btn btn-primary map-reviews-cta' : 'btn btn-secondary map-reviews-cta'}
-                  data-testid="start-review-cta"
-                  onClick={() => navigate({ name: 'review' })}
-                >
-                  {`start reviews (${dueReviewCount})`}
-                </button>
-              ) : canPractice ? (
-                <button
-                  type="button"
-                  className={lessonBlocked ? 'btn btn-primary map-reviews-cta' : 'btn btn-secondary map-reviews-cta'}
-                  data-testid="start-practice-cta"
-                  onClick={() =>
-                    navigate({
-                      name: 'practice',
-                      ...(practiceTargetIds ? { conceptIds: practiceTargetIds } : {}),
-                    })
-                  }
-                >
-                  {progress.hearts === 0
-                    ? '◇ practice to earn ♥'
-                    : blockingWaitingPrereqs.length > 0
-                      ? '◇ practice weak spots'
-                      : '◇ extra practice'}
-                </button>
-              ) : null}
-            </section>
-          </div>
+            const bottomOverlay = inspectedNode ? (
+              <NodeInspectorSheet
+                node={inspectedNode}
+                allNodes={courseMapModel.nodes}
+                dueReviewCount={dueReviewCount}
+                onClose={() => setInspectedLessonId(null)}
+                onJumpToTower={(lessonId) => {
+                  setInspectedLessonId(lessonId);
+                  mapScrollSeqRef.current += 1;
+                  setMapScrollRequest({ lessonId, seq: mapScrollSeqRef.current });
+                }}
+                onNavigate={navigate}
+              />
+            ) : (
+              restingDock
+            );
 
-          {courseMapModel && (
-            <CourseMapView
-              model={courseMapModel}
-              resolvedTheme={resolvedTheme}
-              inspectedLessonId={inspectedLessonId}
-              hydrated={hydrated}
-              onSelectTower={setInspectedLessonId}
-              scrollRequest={mapScrollRequest}
-            />
-          )}
-
-          <section className="home-lesson-dock" data-testid="home-lesson-dock" aria-label="current lesson">
-            {primaryLesson && homeSelection && (
-              <div className="home-dock-header">
-                <h2 className="home-dock-title">{primaryLesson.title.toLowerCase()}</h2>
-                {homeSelection.completed ? (
-                  <span className="badge badge-good">✓ completed</span>
-                ) : !homeSelection.unlocked ? (
-                  <span className="badge badge-warn">! locked</span>
-                ) : homeSelection.blockedByZeroHearts ? (
-                  <span className="badge badge-bad">× 0♥</span>
-                ) : (
-                  <span className="badge badge-good">▶ ready</span>
-                )}
-              </div>
-            )}
-
-            {homeSelection && !homeSelection.unlocked && missingPrereqs.length > 0 && (
-              <ul className="prereq-list home-dock-prereqs" data-testid="home-prereq-list">
-                {missingPrereqs.map((prereq) => (
-                  <li className="prereq-row" key={prereq.conceptId}>
-                    <div className="prereq-row-top">
-                      <span className="prereq-name">{prereq.title.toLowerCase()}</span>
-                      <span
-                        className={`badge ${
-                          prereq.isDueNow
-                            ? 'badge-good'
-                            : prereq.dueAt !== undefined
-                              ? 'badge-warn'
-                              : ''
-                        }`}
-                      >
-                        {`box ${prereq.box}/${prereq.requiredBox}`}
-                      </span>
-                    </div>
-                    <div className="prereq-row-bottom">
-                      <span
-                        className={`prereq-meta ${
-                          prereq.isDueNow
-                            ? 'prereq-meta-good'
-                            : prereq.dueAt !== undefined
-                              ? 'prereq-meta-warn'
-                              : ''
-                        }`}
-                      >
-                        {prereq.isDueNow
-                          ? '● due now'
-                          : prereq.dueAt !== undefined
-                            ? `◷ ${formatReviewDueLabel(prereq.dueAt, clockNow)}`
-                            : '○ lesson not started'}
-                      </span>
-                      {prereq.practicedToday && (
-                        <span className="prereq-meta prereq-meta-good">✓ drilled today</span>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {homeSelection && !homeSelection.unlocked && (
-              <p
-                className="status-message status-message-warn home-dock-status"
-                data-testid="home-lock-reason"
-              >
-                {blockingDuePrereqs.length > 0
-                  ? `! locked — review ${blockingDuePrereqs[0]!.title.toLowerCase()} now to reach box 2`
-                  : blockingWaitingPrereqs[0]?.dueAt
-                    ? `! locked — ${blockingWaitingPrereqs[0].title.toLowerCase()} needs box 2 · review ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)}`
-                    : '! locked — reach box 2 in prerequisites first'}
-              </p>
-            )}
-
-            {homeSelection && homeSelection.unlocked && homeSelection.blockedByZeroHearts && (
-              <p className="status-message status-message-bad home-dock-status">
-                {dueReviewCount > 0
-                  ? '× 0 hearts left — pass a review to earn ♥ back'
-                  : canPractice
-                    ? '× 0 hearts left — finish a practice drill to earn ♥ back'
-                    : '× 0 hearts left — hearts refill daily'}
-              </p>
-            )}
-
-            <button
-              type="button"
-              className="btn btn-primary btn-block home-dock-cta"
-              data-testid="start-lesson-cta"
-              disabled={lessonBlocked}
-              onClick={() =>
-                navigate({
-                  name: 'lesson',
-                  lessonId: primaryLesson?.id ?? 'u1-pulse-and-grid',
-                })
-              }
-            >
-              start lesson
-            </button>
-          </section>
-
-          {inspectedNode && courseMapModel && (
-            <NodeInspectorSheet
-              node={inspectedNode}
-              allNodes={courseMapModel.nodes}
-              dueReviewCount={dueReviewCount}
-              onClose={() => setInspectedLessonId(null)}
-              onJumpToTower={(lessonId) => {
-                setInspectedLessonId(lessonId);
-                mapScrollSeqRef.current += 1;
-                setMapScrollRequest({ lessonId, seq: mapScrollSeqRef.current });
-              }}
-              onNavigate={navigate}
-            />
-          )}
+            return (
+              <CourseMapView
+                model={courseMapModel}
+                resolvedTheme={resolvedTheme}
+                inspectedLessonId={inspectedLessonId}
+                hydrated={hydrated}
+                onSelectTower={(lessonId) => {
+                  setInspectedLessonId(lessonId);
+                  setStatsOpen(false);
+                }}
+                onDismissInspect={() => setInspectedLessonId(null)}
+                onMapBackgroundTap={() => setStatsOpen(false)}
+                topOverlay={topOverlay}
+                bottomOverlay={bottomOverlay}
+                scrollRequest={mapScrollRequest}
+              />
+            );
+          })()}
         </main>
       ) : null}
 
@@ -1635,7 +1728,21 @@ export function App() {
             className={`nav-btn ${activeNavTab === 'home' ? 'nav-btn-active' : ''}`}
             data-testid="nav-home"
             aria-current={activeNavTab === 'home' ? 'page' : undefined}
-            onClick={() => navigate({ name: 'home' })}
+            onClick={() => {
+              if (activeNavTab === 'home' && route.name === 'home') {
+                setInspectedLessonId(null);
+                setStatsOpen(false);
+                if (courseMapModel) {
+                  mapScrollSeqRef.current += 1;
+                  setMapScrollRequest({
+                    lessonId: courseMapModel.focusLessonId,
+                    seq: mapScrollSeqRef.current,
+                  });
+                }
+                return;
+              }
+              navigate({ name: 'home' });
+            }}
           >
             <span aria-hidden="true">{activeNavTab === 'home' ? '●' : '○'}</span>
             <span>home</span>
