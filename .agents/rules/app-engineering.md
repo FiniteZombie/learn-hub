@@ -18,6 +18,8 @@ Applies to `src/app/`, `src/blocks/`, `src/audio/`, `src/engine/`, `src/db/`, `s
 - **Visual hierarchy & space budget:** screen space must be earned by utility—primary interactive elements and high-frequency surfaces take the most room. Never shrink primary content to fit decorative sidebars or gimmicky chrome (e.g. side equalizer bars).
 - **Purposeful animation & depth:** thematic glow, 2.5D depth, and motion are encouraged when they live on or beneath primary elements and emphasize real state/hierarchy (e.g. height and lit tiers for mastery, glow pools and beams for active/due targets, flowing multi-lane circuit buses for unlocked paths)—never strip personality into sterile flat boxes, and always disable animations under `prefers-reduced-motion: reduce`.
 - **Legible portrait geometry:** keep 2.5D perspective immediately readable for vertical phone scrolling (symmetric head-on facades rather than ambiguous skewed side flaps), with horizontal, un-skewed text (`>= 12 px`).
+- **Token-only colors in `src/app/styles.css`:** define every `#hex`, `rgb()`, and `rgba()` literal (including shadows, glass fills, and `drop-shadow()` filters) as CSS custom properties inside `:root, [data-theme='dark']` and `[data-theme='light']` at the top of `src/app/styles.css`—never inline color literals in component rules below `.celebration-overlay {` (enforced by `tests/unit/fanfare.test.ts` and required for dark/light theme parity).
+- **Vite 8 LightningCSS vendor-prefix order:** always declare vendor-prefixed properties *before* standard properties (e.g. `-webkit-backdrop-filter` before `backdrop-filter`), because Vite 8's LightningCSS minifier drops an earlier standard declaration when a prefixed duplicate follows it.
 
 ## interactive blocks
 
