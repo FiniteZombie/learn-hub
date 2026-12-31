@@ -1,0 +1,5 @@
+date: "2026-12-31"
+timestamp: "2026-12-31T01:40:00Z"
+summary: move feedback upload settings and outbox to a dedicated #/settings/feedback screen linked from settings, scope appearance and daily goal confirmation messages to their own cards, prevent toggle status labels from wrapping at 360px, and split deploy pages into separate build and deploy jobs with retry fallback and workflow_dispatch so github pages deploys reliably.
+feedbackIds: []
+placeholders: []

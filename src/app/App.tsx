@@ -11,7 +11,6 @@ import type { FanfareKind } from '../audio/index.ts';
 import { BlockRenderer, PlaygroundView } from '../blocks/index.ts';
 import {
   FeedbackFlagButton,
-  FeedbackOutboxPanel,
   FeedbackSheet,
   consumeSharedImages,
   flushFeedbackOutbox,
@@ -77,6 +76,7 @@ import { CELEBRATION_DURATION_MS, CelebrationOverlay } from './CelebrationOverla
 import { CourseMapView } from './CourseMapView.tsx';
 import type { CourseMapScrollRequest } from './CourseMapView.tsx';
 import { DevHubScreen } from './DevHubScreen.tsx';
+import { FeedbackSettingsScreen } from './FeedbackSettingsScreen.tsx';
 import { LessonMapFixture } from './LessonMapFixture.tsx';
 import { NodeInspectorSheet } from './NodeInspectorSheet.tsx';
 import { formatWhatsNewTimestamp } from './whatsNew.ts';
@@ -152,8 +152,12 @@ export function App() {
   const [draftOwner, setDraftOwner] = useState<string>('FiniteZombie');
   const [draftRepo, setDraftRepo] = useState<string>('learn-hub');
   const [draftCropDefault, setDraftCropDefault] = useState<boolean>(false);
-  const [settingsStatus, setSettingsStatus] = useState<string>('');
-  const [settingsError, setSettingsError] = useState<string>('');
+  const [feedbackUploadStatus, setFeedbackUploadStatus] = useState<string>('');
+  const [feedbackUploadError, setFeedbackUploadError] = useState<string>('');
+  const [appearanceStatus, setAppearanceStatus] = useState<string>('');
+  const [appearanceError, setAppearanceError] = useState<string>('');
+  const [dailyGoalStatus, setDailyGoalStatus] = useState<string>('');
+  const [dailyGoalError, setDailyGoalError] = useState<string>('');
   const [backupStatus, setBackupStatus] = useState<string>('');
   const [backupError, setBackupError] = useState<string>('');
   const importFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -533,12 +537,12 @@ export function App() {
   );
 
   const handleSaveSettings = useCallback(async () => {
-    setSettingsError('');
-    setSettingsStatus('');
+    setFeedbackUploadError('');
+    setFeedbackUploadStatus('');
     const owner = draftOwner.trim();
     const repo = draftRepo.trim();
     if (!owner || !repo) {
-      setSettingsError('owner and repo are required');
+      setFeedbackUploadError('owner and repo are required');
       return;
     }
     const trimmedPat = draftPat.trim();
@@ -553,10 +557,12 @@ export function App() {
     try {
       await saveSettings(nextSettings);
       setSettings(nextSettings);
-      setSettingsStatus('saved');
+      setFeedbackUploadStatus('saved');
       void triggerOutboxFlush();
     } catch (err) {
-      setSettingsError(err instanceof Error ? err.message.toLowerCase() : 'failed to save settings');
+      setFeedbackUploadError(
+        err instanceof Error ? err.message.toLowerCase() : 'failed to save settings',
+      );
     }
   }, [draftCropDefault, draftOwner, draftPat, draftRepo, settings, triggerOutboxFlush]);
 
@@ -593,7 +599,8 @@ export function App() {
 
   const handleChangeDailyGoalXp = useCallback(
     async (dailyGoalXp: number) => {
-      setSettingsError('');
+      setDailyGoalError('');
+      setDailyGoalStatus('');
       const nextSettings: Settings = {
         ...settings,
         dailyGoalXp,
@@ -601,9 +608,9 @@ export function App() {
       setSettings(nextSettings);
       try {
         await saveSettings(nextSettings);
-        setSettingsStatus(`daily goal set to ${dailyGoalXp} xp`);
+        setDailyGoalStatus(`daily goal set to ${dailyGoalXp} xp`);
       } catch {
-        setSettingsError('failed to save daily goal');
+        setDailyGoalError('failed to save daily goal');
       }
     },
     [settings],
@@ -611,7 +618,8 @@ export function App() {
 
   const handleChangeThemeMode = useCallback(
     async (themeMode: ThemeMode) => {
-      setSettingsError('');
+      setAppearanceError('');
+      setAppearanceStatus('');
       setResolvedTheme(applyThemeToDocument(themeMode));
       const nextSettings: Settings = {
         ...settings,
@@ -620,9 +628,9 @@ export function App() {
       setSettings(nextSettings);
       try {
         await saveSettings(nextSettings);
-        setSettingsStatus(`theme set to ${themeMode}`);
+        setAppearanceStatus(`theme set to ${themeMode}`);
       } catch {
-        setSettingsError('failed to save theme');
+        setAppearanceError('failed to save theme');
       }
     },
     [settings],
@@ -1393,8 +1401,8 @@ export function App() {
             </span>
           </header>
 
-          <section className="card card-highlight" aria-label="send feedback">
-            <h2 className="card-title">send feedback</h2>
+          <section className="card card-highlight" aria-label="feedback">
+            <h2 className="card-title">feedback</h2>
             <p className="card-subtitle">
               report a bug or suggest a new feature, course idea, or sandbox improvement.
             </p>
@@ -1405,6 +1413,21 @@ export function App() {
               onClick={openSettingsFeedback}
             >
               send feedback / request feature
+            </button>
+            <button
+              type="button"
+              className={`card-action-link${pendingFeedbackCount > 0 ? ' card-action-link-warn' : ''}`}
+              data-testid="settings-open-feedback"
+              onClick={() => navigate({ name: 'settings-feedback' })}
+            >
+              <span>
+                {pendingFeedbackCount > 0
+                  ? `! feedback outbox & settings (${pendingFeedbackCount} queued)`
+                  : outbox.length > 0
+                    ? `feedback outbox & settings (${outbox.length})`
+                    : 'feedback outbox & settings'}
+              </span>
+              <span aria-hidden="true">›</span>
             </button>
           </section>
 
@@ -1436,81 +1459,12 @@ export function App() {
                 );
               })}
             </div>
-          </section>
-
-          <section className="card" aria-label="feedback github settings">
-            <h2 className="card-title">feedback upload</h2>
-            <p className="card-subtitle">
-              stored locally in indexeddb. use a fine-grained pat with contents: write on this repo
-              only.
-            </p>
-
-            <label className="field">
-              <span className="field-label">github pat</span>
-              <input
-                type="password"
-                className="text-input"
-                data-testid="settings-pat-input"
-                value={draftPat}
-                placeholder="github_pat_..."
-                autoComplete="off"
-                onChange={(e) => setDraftPat(e.target.value)}
-              />
-            </label>
-
-            <label className="field">
-              <span className="field-label">github owner</span>
-              <input
-                type="text"
-                className="text-input"
-                value={draftOwner}
-                autoComplete="off"
-                onChange={(e) => setDraftOwner(e.target.value)}
-              />
-            </label>
-
-            <label className="field">
-              <span className="field-label">github repo</span>
-              <input
-                type="text"
-                className="text-input"
-                value={draftRepo}
-                autoComplete="off"
-                onChange={(e) => setDraftRepo(e.target.value)}
-              />
-            </label>
-
-            <button
-              type="button"
-              role="switch"
-              aria-checked={draftCropDefault}
-              data-testid="settings-crop-toggle"
-              className={`toggle-btn ${draftCropDefault ? 'toggle-btn-on' : ''}`}
-              onClick={() => setDraftCropDefault((prev) => !prev)}
-            >
-              <span>crop status bar by default</span>
-              <span>{draftCropDefault ? '✓ on' : '○ off'}</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-primary btn-block"
-              data-testid="settings-save-button"
-              onClick={() => void handleSaveSettings()}
-            >
-              save settings
-            </button>
-
-            {settingsStatus && (
-              <p className="status-message">{`✓ ${settingsStatus}`}</p>
+            {appearanceStatus && (
+              <p className="status-message">{`✓ ${appearanceStatus}`}</p>
             )}
-            {settingsError && (
-              <p className="status-message status-message-bad">{`× ${settingsError}`}</p>
+            {appearanceError && (
+              <p className="status-message status-message-bad">{`× ${appearanceError}`}</p>
             )}
-          </section>
-
-          <section className="card" aria-label="feedback outbox">
-            <FeedbackOutboxPanel store={store} whatsNew={WHATS_NEW} />
           </section>
 
           <section className="card" aria-label="daily practice goal">
@@ -1533,6 +1487,12 @@ export function App() {
                 );
               })}
             </div>
+            {dailyGoalStatus && (
+              <p className="status-message">{`✓ ${dailyGoalStatus}`}</p>
+            )}
+            {dailyGoalError && (
+              <p className="status-message status-message-bad">{`× ${dailyGoalError}`}</p>
+            )}
           </section>
 
           <section className="card" aria-label="progress backup">
@@ -1610,6 +1570,27 @@ export function App() {
             </button>
           </section>
         </main>
+      ) : null}
+
+      {route.name === 'settings-feedback' ? (
+        <FeedbackSettingsScreen
+          store={store}
+          whatsNew={WHATS_NEW}
+          draftPat={draftPat}
+          draftOwner={draftOwner}
+          draftRepo={draftRepo}
+          draftCropDefault={draftCropDefault}
+          hasSavedPat={Boolean(settings.githubPat?.trim())}
+          pendingFeedbackCount={pendingFeedbackCount}
+          statusMessage={feedbackUploadStatus}
+          errorMessage={feedbackUploadError}
+          onDraftPatChange={setDraftPat}
+          onDraftOwnerChange={setDraftOwner}
+          onDraftRepoChange={setDraftRepo}
+          onToggleCropDefault={() => setDraftCropDefault((prev) => !prev)}
+          onSave={() => void handleSaveSettings()}
+          onBack={() => navigate({ name: 'settings' })}
+        />
       ) : null}
 
       {route.name === 'whats-new' ? (

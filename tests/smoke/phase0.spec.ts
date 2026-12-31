@@ -297,6 +297,10 @@ test('submits feedback flag payload to mocked github api and marks sent', async 
   await expect(page.getByTestId('settings-screen')).toBeVisible();
   await assertMobileErgonomics(page);
 
+  await page.getByTestId('settings-open-feedback').click();
+  await expect(page.getByTestId('feedback-settings-screen')).toBeVisible();
+  await assertMobileErgonomics(page);
+
   await page.getByTestId('settings-pat-input').fill('github_pat_smoke_test_token');
   await page.getByTestId('settings-save-button').click();
 
@@ -349,7 +353,7 @@ test('submits feedback flag payload to mocked github api and marks sent', async 
   expect(decoded.diagnostics.safeAreaInsets?.bottom).toBeGreaterThanOrEqual(0);
   expect(decoded.diagnostics.safeAreaInsets?.left).toBeGreaterThanOrEqual(0);
 
-  await page.goto('/#/settings', { waitUntil: 'domcontentloaded' });
+  await page.goto('/#/settings/feedback', { waitUntil: 'domcontentloaded' });
   const outboxPanel = page.getByTestId('feedback-outbox-panel');
   await expect(outboxPanel).toBeVisible();
   await expect(outboxPanel).toContainText(/\bsent\b/i);

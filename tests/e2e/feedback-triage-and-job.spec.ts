@@ -76,8 +76,14 @@ test('feedback triage status updates from awaiting triage to triaged and job she
   await page.goto('/#/settings', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('settings-screen')).toBeVisible();
 
+  await page.getByTestId('settings-open-feedback').click();
+  await expect(page).toHaveURL(/#\/settings\/feedback$/);
+  await expect(page.getByTestId('feedback-settings-screen')).toBeVisible();
+
   await page.getByTestId('settings-pat-input').fill('github_pat_e2e_triage_test');
   await page.getByTestId('settings-save-button').click();
+  await page.getByTestId('feedback-settings-back').click();
+  await expect(page.getByTestId('settings-screen')).toBeVisible();
 
   await page.getByTestId('settings-send-feedback-button').click();
   await expect(page.getByTestId('feedback-sheet')).toBeVisible();
@@ -98,6 +104,10 @@ test('feedback triage status updates from awaiting triage to triaged and job she
 
   // Place item in inbox/ so triage sync marks it awaiting triage.
   treePaths = [`inbox/${folderName}/feedback.json`];
+
+  await expect(page.getByTestId('settings-open-feedback')).toContainText(/\(1\)/);
+  await page.getByTestId('settings-open-feedback').click();
+  await expect(page.getByTestId('feedback-settings-screen')).toBeVisible();
 
   const outboxPanel = page.getByTestId('feedback-outbox-panel');
   await expect(outboxPanel).toBeVisible();
