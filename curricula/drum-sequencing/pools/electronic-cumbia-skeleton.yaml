@@ -1,0 +1,186 @@
+conceptId: electronic-cumbia-skeleton
+items:
+  - id: electronic-cumbia-skeleton-p1-ab
+    blockType: audio_ab_compare
+    judge:
+      - velocity
+    hints:
+      - focus on the high closed hi-hat riding over the four-on-the-floor kick and offbeat rim.
+      - both clips share the same long-short-short rhythm, so listen for a bright downbeat accent on every beat.
+    variation:
+      bpm: [94, 110]
+      swing: [0, 0.15]
+      kits: ["808"]
+    props:
+      prompt: which clip shapes the cumbia hi-hat with strong downbeat accents instead of flat hits?
+      focusTag: velocity
+      clipA:
+        label: clip a
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..."
+            clap: "....|X...|....|X..."
+            rim: "..X.|..X.|..X.|..X."
+            hat: "x.xx|x.xx|x.xx|x.xx"
+          bpm: 98
+          swing: 0.08
+          bars: 2
+          kit: "808"
+      clipB:
+        label: clip b
+        audio:
+          tracks:
+            kick: "X...|X...|X...|X..."
+            clap: "....|X...|....|X..."
+            rim: "..X.|..X.|..X.|..X."
+            hat: "X.xx|X.xx|X.xx|X.xx"
+          bpm: 98
+          swing: 0.08
+          bars: 2
+          kit: "808"
+      correctChoice: B
+      explanation: clip b accents every beat downbeat with X before two lighter x hits on & and a, giving the cumbia hi-hat its chucu-chucu bounce while clip a stays flat.
+
+  - id: electronic-cumbia-skeleton-p2-mc
+    blockType: multiple_choice
+    hints:
+      - compare the hi-hat in bar 1 against bar 2 while the kick, clap, and offbeat rim stay steady.
+      - bar 1 plays even 8th notes, while bar 2 punches each beat and adds a quick pickup just before the next beat.
+    variation:
+      bpm: [94, 110]
+      swing: [0, 0.15]
+      kits: ["808"]
+    props:
+      prompt: in this 2-bar clip, what makes bar 2's hi-hat bounce like a cumbia guiro?
+      audio:
+        tracks:
+          kick: "X...|X...|X...|..x."
+          clap: "....|X...|....|X..."
+          rim: "..X.|..X.|..X.|..X."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X...|X...|X...|..x."
+          clap: "....|X...|....|X..."
+          rim: "..X.|..X.|..X.|..X."
+          hat: "X.xx|X.xx|X.xx|X.xx"
+        resolveDownbeat: false
+        bpm: 106
+        swing: 0.05
+        bars: 2
+        kit: "808"
+      shuffleOptions: true
+      options:
+        - id: accent-downbeat-add-a
+          label: accented downbeats with & and a hits
+        - id: flat-sixteenths-e-filled
+          label: flat 16ths filling every e slot
+          diagnosticTag: fills_e_into_flat_16ths
+        - id: steady-flat-eighths
+          label: even 8ths on beats and &s
+          diagnosticTag: cumbia_hat_flattened_to_8ths
+        - id: shifted-early-e-accent
+          label: hits shifted early onto every e
+          diagnosticTag: shift_off_by_one_16th
+      correctOptionId: accent-downbeat-add-a
+      explanation: bar 2 replaces bar 1's even 8ths with accented X downbeats followed by two quick x hits on & and a, leaving the e slot open for that classic long-short-short cumbia lilt.
+
+  - id: electronic-cumbia-skeleton-p3-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    hints:
+      - beats 1 and 2 already show the chucu-chucu hi-hat shape; mirror that exact contour on beats 3 and 4.
+      - leave the e subdivision open on beats 3 and 4, placing hits on the downbeat, &, and a.
+      - long-press beats 3 and 4 to accented X, with normal x hits on 3&, 3a, 4&, and 4a.
+    variation:
+      bpm: [94, 110]
+      swing: [0, 0.15]
+      kits: ["808"]
+    props:
+      prompt: finish beats 3 and 4 of the accented cumbia hi-hat over locked kick and rim
+      bpm: 96
+      swing: 0.08
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        rim: "..X.|..X.|..X.|..X."
+        hat: "X.xx|X.xx|X.xx|X.xx"
+      starterTracks:
+        kick: "X...|X...|X...|X..."
+        rim: "..X.|..X.|..X.|..X."
+        hat: "X.xx|X.xx|....|...."
+      lockedTracks:
+        - kick
+        - rim
+      initialFocusTrack: hat
+      allowPlayTarget: true
+      explanation: continuing X on downbeats 3 and 4 with lighter x hits on & and a keeps the long-short-short hi-hat rolling smoothly against the four-on-the-floor kick and offbeat rim.
+
+  - id: electronic-cumbia-skeleton-p4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - "work low to high: lock in the kick pulse first, then add the clap backbeat and woody offbeat rim."
+      - kick drives beats 1, 2, and 3, then shifts onto 4& instead of landing square on beat 4.
+      - place clap on beats 2 and 4, and line up rim on every & (1&, 2&, 3&, 4&) between the beats.
+    variation:
+      bpm: [94, 110]
+      swing: [0, 0.15]
+      kits: ["808"]
+    props:
+      prompt: transcribe the kick, clap, and offbeat rim interlock under the locked cumbia hi-hat
+      bpm: 108
+      swing: 0.1
+      kit: "808"
+      targetTracks:
+        kick: "X...|X...|X...|..x."
+        clap: "....|X...|....|X..."
+        rim: "..X.|..X.|..X.|..X."
+        hat: "X.xx|X.xx|X.xx|X.xx"
+      starterTracks:
+        kick: "....|....|....|...."
+        clap: "....|....|....|...."
+        rim: "....|....|....|...."
+        hat: "X.xx|X.xx|X.xx|X.xx"
+      lockedTracks:
+        - hat
+      initialFocusTrack: kick
+      allowPlayTarget: true
+      explanation: pairing a 1, 2, 3, 4& kick with clap on 2 and 4 and woody rim on every & creates a tight electronic cumbia interlock underneath the X.xx hi-hat.
+
+  - id: electronic-cumbia-skeleton-p5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+      - velocity
+    hints:
+      - bar 2 starts copied from bar 1—mute beat 4 on kick, hat, and rim first so the turnaround breathes.
+      - switch to tom and listen for two quick normal hits at the start of beat 4, a brief gap on 4&, then a punchy pickup.
+      - place normal x tom hits on 4 and 4e, leave 4& open, and long-press 4a to an accented X.
+    variation:
+      bpm: [94, 110]
+      swing: [0, 0.15]
+      kits: ["808"]
+    props:
+      prompt: clear beat 4 across kick, hat, and rim, then build the rising tom turnaround
+      bpm: 104
+      swing: 0.1
+      kit: "808"
+      bar1Context:
+        kick: "X...|X...|X...|X..."
+        hat: "X.xx|X.xx|X.xx|X.xx"
+        rim: "..X.|..X.|..X.|..X."
+        tom: "....|....|....|...."
+      targetTracks:
+        kick: "X...|X...|X...|...."
+        hat: "X.xx|X.xx|X.xx|...."
+        rim: "..X.|..X.|..X.|...."
+        tom: "....|....|....|xx.X"
+      lockedTracks: []
+      bar2Starter: copy_bar1
+      bar2Label: your fill
+      initialFocusTrack: tom
+      allowPlayTarget: true
+      explanation: dropping kick, hat, and rim on beat 4 clears space for the quick x-x tom pair on 4 and 4e and an accented X pickup on 4a that snaps back into bar 1.

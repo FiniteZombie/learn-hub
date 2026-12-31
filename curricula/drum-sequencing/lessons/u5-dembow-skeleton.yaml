@@ -1,0 +1,238 @@
+id: u5-dembow-skeleton
+title: dembow skeleton
+summary: interlock four-on-the-floor kick with 3+3+2 tresillo rim/snare hits and beat-4 dropout turnarounds.
+estimatedMinutes: 5
+teaches:
+  - dembow-skeleton
+uses:
+  - tresillo-clave-pulse
+  - two-bar-variation
+steps:
+  - id: u5-dembow-skeleton-s1-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    hints:
+      - focus on where the snare lands relative to the steady four-on-the-floor kick.
+      - one clip puts snare squarely on beats 2 and 4, while the other threads snare between kicks on 1a, 2&, 3a, and 4&.
+    props:
+      focusTag: hits
+      prompt: which clip interlocks the snare with the steady kick in a dembow pulse?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 96
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "....|X...|....|X..."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 96
+          swing: 0
+          bars: 2
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+            snare: "...X|..x.|...X|..x."
+            hat: "x.x.|x.x.|x.x.|x.x."
+      correctChoice: B
+      explanation: clip b interlocks snare hits on 1a, 2&, 3a, and 4& around the four-on-the-floor kick in a 3+3+2 dembow pulse, whereas clip a keeps a square 2 & 4 backbeat.
+
+  - id: u5-dembow-skeleton-s2-callout
+    blockType: markdown_callout
+    props:
+      title: the dembow interlock
+      emphasis: neutral
+      ctaLabel: continue
+      body: |-
+        the **dembow skeleton** interlocks four-on-the-floor `kick` (beats 1–4) with two half-bar `3+3+2` tresillo answers (`1a, 2&` and `3a, 4&`).
+
+        role-splitting dry woody `rim` (`1a, 3a`) and wide `snare` (`2&, 4&`) keeps both voices crisp and spectrally separate on phone speakers.
+
+        this 16-step `kick` + `3+3+2` `rim`/`snare` skeleton and beat-4 dropout turnaround transfer 1-to-1 to any sequencer or daw; acoustic timbale rimshots, layered dancehall snare samples, and tuned sub-bass glides live in a daw or sampler.
+      audioPreview:
+        bpm: 96
+        swing: 0
+        bars: 2
+        kit: "808"
+        tracks:
+          kick: "X...|X...|X...|X..."
+          rim: "...X|....|...X|...."
+          snare: "....|..X.|....|..X."
+          hat: "x.x.|x.x.|x.x.|x.x."
+
+  - id: u5-dembow-skeleton-s3-mc
+    blockType: multiple_choice
+    hints:
+      - "listen to bar 1 then bar 2: the four-on-the-floor kick and 8th hats stay identical while only the snare moves."
+      - trace the snare lane on the 16-step preview—each hit lands just before beats 2 and 4 or right on the offbeat.
+    props:
+      prompt: "in this 2-bar clip, what shifts in bar 2 to create the dembow bounce?"
+      shuffleOptions: true
+      audio:
+        bpm: 96
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: "808"
+        tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "....|X...|....|X..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        bar2Tracks:
+          kick: "X...|X...|X...|X..."
+          snare: "...X|..x.|...X|..x."
+          hat: "x.x.|x.x.|x.x.|x.x."
+      patternPreview:
+        kick: "X...|X...|X...|X..."
+        snare: "...X|..x.|...X|..x."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      options:
+        - id: snare-tresillo-interlock
+          label: "snare moves onto 1a, 2&, 3a, 4&"
+        - id: snare-on-beats
+          label: snare doubles onto every beat with kick
+          diagnosticTag: tresillo_squared_to_onbeats
+        - id: snare-shifted-16th
+          label: "snare shifts onto 1e, 2a, 3e, 4a"
+          diagnosticTag: shift_off_by_one_16th
+        - id: kick-drops-2-4
+          label: "kick drops beats 2 & 4; snare stays"
+          diagnosticTag: confuses_kick_and_snare_roles
+      correctOptionId: snare-tresillo-interlock
+      explanation: bar 1 keeps a square 2 & 4 backbeat, while bar 2 moves the snare onto 1a, 2&, 3a, and 4& to complete two 3+3+2 tresillo cells around the steady kick.
+
+  - id: u5-dembow-skeleton-s4-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - use play target to hear how dry woody rim answers beats 1 and 3 before wider snare hits on the offbeats.
+      - on the rim track, place hits on 1a and 3a (the last 16th of beats 1 and 3).
+      - switch to snare and place hits on 2& and 4& to finish both 3+3+2 dembow cells.
+    props:
+      prompt: "place rim on 1a, 3a and snare on 2&, 4& over the locked kick and hat."
+      bpm: 94
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks:
+        - kick
+        - hat
+      initialFocusTrack: rim
+      starterTracks:
+        kick: "X...|X...|X...|X..."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        rim: "...X|....|...X|...."
+        snare: "....|..X.|....|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: dry rim on 1a and 3a paired with wide snare on 2& and 4& splits the dembow response cleanly across mid-band frequencies.
+
+  - id: u5-dembow-skeleton-s5-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - "pass 1 (low): anchor four-on-the-floor kick hits on beats 1, 2, 3, and 4."
+      - "pass 2 (mid): interlock snare hits between the kicks on 1a, 2&, 3a, and 4&."
+      - "pass 3 (high): fill steady 8th-note hats on every beat and every & offbeat."
+    props:
+      prompt: transcribe the 3-track dembow skeleton from scratch using play target.
+      bpm: 98
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      lockedTracks: []
+      initialFocusTrack: kick
+      targetTracks:
+        kick: "X...|X...|X...|X..."
+        snare: "...X|..x.|...X|..x."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      explanation: four-on-the-floor kick, interlocking 1a/2&/3a/4& snare, and steady 8th hats form the portable 3-track dembow skeleton ready for any sequencer.
+
+  - id: u5-dembow-skeleton-s6-ab
+    blockType: audio_ab_compare
+    judge:
+      - hits
+    hints:
+      - bar 1 is identical in both clips—focus on beat 4 of bar 2 right before bar 1 beat 1 returns.
+      - listen for kick and hats dropping out on beat 4 to expose a tight two-hit snare pickup instead of flat 16th snare spam.
+    props:
+      focusTag: hits
+      prompt: which 2-bar clip uses a clean beat-4 dropout and double-snare pickup into bar 1?
+      clipA:
+        label: clip a
+        audio:
+          bpm: 96
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+            rim: "...X|....|...X|...."
+            snare: "....|..X.|....|..X."
+            hat: "x.x.|x.x.|x.x.|x.x."
+          bar2Tracks:
+            kick: "X...|X...|X...|X..."
+            rim: "...X|....|...X|...."
+            snare: "....|..X.|....|xxxx"
+            hat: "x.x.|x.x.|x.x.|x.x."
+      clipB:
+        label: clip b
+        audio:
+          bpm: 96
+          swing: 0
+          bars: 2
+          resolveDownbeat: true
+          kit: "808"
+          tracks:
+            kick: "X...|X...|X...|X..."
+            rim: "...X|....|...X|...."
+            snare: "....|..X.|....|..X."
+            hat: "x.x.|x.x.|x.x.|x.x."
+          bar2Tracks:
+            kick: "X...|X...|X...|...."
+            rim: "...X|....|...X|...."
+            snare: "....|..X.|....|.xX."
+            hat: "x.x.|x.x.|x.x.|...."
+      correctChoice: B
+      explanation: clip b drops beat-4 kick and hats and pairs a 4e/4& snare pickup so bar 1 beat 1 lands cleanly, while clip a clutters beat 4 with flat 16th snares over the full groove.
+
+  - id: u5-dembow-skeleton-s7-seq
+    blockType: step_sequencer_16
+    judge:
+      - hits
+    hints:
+      - rim is locked and bar 2 starts copied from bar 1—audition play target to hear beat 4 open up.
+      - clear the beat-4 kick hit, then switch to hat and clear both beat-4 hits (4 and 4&).
+      - switch to snare and add a pickup hit on 4e right before the existing 4& snare.
+    props:
+      prompt: "in bar 2, clear beat-4 kick and hat and add the 4e + 4& snare pickup."
+      bpm: 96
+      swing: 0
+      kit: "808"
+      allowPlayTarget: true
+      bar2Label: your variation
+      bar2Starter: copy_bar1
+      lockedTracks:
+        - rim
+      initialFocusTrack: kick
+      bar1Context:
+        kick: "X...|X...|X...|X..."
+        rim: "...X|....|...X|...."
+        snare: "....|..X.|....|..X."
+        hat: "x.x.|x.x.|x.x.|x.x."
+      targetTracks:
+        kick: "X...|X...|X...|...."
+        rim: "...X|....|...X|...."
+        snare: "....|..X.|....|.xX."
+        hat: "x.x.|x.x.|x.x.|...."
+      explanation: dropping beat-4 kick and hats clears space for the 4e + 4& double-snare pickup, launching the dembow loop cleanly back into bar 1 beat 1.
