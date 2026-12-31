@@ -5,15 +5,15 @@ Personal, offline-first, Duolingo-style learning PWA for daily drum-sequencing p
 ## links
 
 - **live app:** [https://finitezombie.github.io/learn-hub/](https://finitezombie.github.io/learn-hub/)
-- **live roadmap & sessions dashboard:** [https://finitezombie.github.io/learn-hub/roadmap.html](https://finitezombie.github.io/learn-hub/roadmap.html)
-- **roadmap & sessions source:** [`roadmap/plan.yaml`](roadmap/plan.yaml) (agent-maintained backend compiled to `public/roadmap.json`)
+- **live dev playbook & q&a:** [https://finitezombie.github.io/learn-hub/playbook.html](https://finitezombie.github.io/learn-hub/playbook.html)
+- **dev playbook source:** [`docs/dev-playbook.md`](docs/dev-playbook.md) (intake routing, model/command reference, prompt recipes, Q&A, and optional backlog)
 - **architecture & workflow spec:** [`docs/personal_learning_engine_architecture_workflow_plan.md`](docs/personal_learning_engine_architecture_workflow_plan.md)
 - **agent guide & invariants:** [`AGENTS.md`](AGENTS.md)
 
 ## dev commands
 
 ```sh
-npm run check          # allowlist + compile (curriculum, changes, roadmap) + typecheck + unit tests
+npm run check          # allowlist + compile (curriculum, changes) + typecheck + unit tests
 npm run build          # compile + vite production build
 npx playwright test    # smoke & e2e tests across pixel-11-pro and narrow-360 viewports
 ```

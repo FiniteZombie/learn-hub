@@ -710,6 +710,12 @@ describe('antigravityJob prompt and deep link builders', () => {
       assert.equal(meta.shortDesc, meta.shortDesc.toLowerCase());
       assert.equal(meta.recommendedSetup, meta.recommendedSetup.toLowerCase());
     }
+    assert.equal(ANTIGRAVITY_JOB_MODE_META.both.recommendedSetup, 'gemini neon (high) · /swarm');
+    assert.equal(ANTIGRAVITY_JOB_MODE_META.dev.recommendedSetup, 'gemini neon (high) · /swarm');
+    assert.equal(
+      ANTIGRAVITY_JOB_MODE_META.triage.recommendedSetup,
+      'orchestrator (neon + helium) · single session',
+    );
   });
 
   it('builds triage, dev, and both prompts with expected instructions and awaiting ids', () => {
@@ -718,8 +724,9 @@ describe('antigravityJob prompt and deep link builders', () => {
     });
     assert.equal(triage.startsWith('/swarm '), false);
     assert.match(triage, /\.agents\/skills\/feedback-triage\/SKILL\.md/);
-    assert.match(triage, /roadmap\/plan\.yaml/);
+    assert.equal(triage.includes('roadmap/plan.yaml'), false);
     assert.match(triage, /origin\/feedback/);
+    assert.match(triage, /backlog/);
     assert.match(triage, /processed\//);
     assert.match(triage, /do not write app code/i);
     assert.match(triage, /fb-1, fb-2/);
@@ -729,9 +736,9 @@ describe('antigravityJob prompt and deep link builders', () => {
     assert.match(dev, /alice\/beats/);
     assert.match(dev, /needs-you/);
     assert.match(dev, /blocked/);
-    assert.match(dev, /plan-update/);
+    assert.match(dev, /backlog/);
     assert.match(dev, /kaizen/);
-    assert.equal(dev.includes('without mixing them with app code'), false);
+    assert.equal(dev.includes('plan-update'), false);
     assert.match(dev, /changes\/<slug>\.yaml/);
     assert.match(dev, /gh pr merge --auto --squash --delete-branch/);
 
@@ -740,8 +747,9 @@ describe('antigravityJob prompt and deep link builders', () => {
     assert.match(both, /\.agents\/skills\/feedback-triage\/SKILL\.md/);
     assert.match(both, /processed\//);
     assert.match(both, /FiniteZombie\/learn-hub/);
+    assert.match(both, /backlog/);
     assert.match(both, /kaizen/);
-    assert.equal(both.includes('without mixing them with app code'), false);
+    assert.equal(both.includes('roadmap/plan.yaml'), false);
     assert.match(both, /@verifier/);
     assert.match(both, /fb-9/);
   });

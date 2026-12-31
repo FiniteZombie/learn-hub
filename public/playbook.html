@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <title>learn-hub dev playbook</title>
+    <style>
+      :root,
+      [data-theme='dark'] {
+        color-scheme: dark;
+        --bg: #000000;
+        --surface: #0b0d14;
+        --surface-2: #121724;
+        --surface-glass: rgba(11, 13, 20, 0.86);
+        --border: #252f42;
+        --border-bright: #334361;
+        --text: #f3f7ff;
+        --muted: #9aa7bd;
+        --good: #00e5ff;
+        --good-soft: rgba(0, 229, 255, 0.14);
+        --warn: #fbbf24;
+        --warn-soft: rgba(251, 191, 36, 0.16);
+        --bad: #ff4d6d;
+        --bad-soft: rgba(255, 77, 109, 0.16);
+        --accent: #b78bfa;
+        --code-bg: #070910;
+        --shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      }
+
+      [data-theme='light'] {
+        color-scheme: light;
+        --bg: #f4f7fb;
+        --surface: #ffffff;
+        --surface-2: #edf2f9;
+        --surface-glass: rgba(244, 247, 251, 0.9);
+        --border: #cbd5e1;
+        --border-bright: #94a3b8;
+        --text: #0f172a;
+        --muted: #475569;
+        --good: #0284c7;
+        --good-soft: rgba(2, 132, 199, 0.12);
+        --warn: #b45309;
+        --warn-soft: rgba(217, 119, 6, 0.14);
+        --bad: #dc2626;
+        --bad-soft: rgba(220, 38, 38, 0.12);
+        --accent: #6d28d9;
+        --code-bg: #e8eef7;
+        --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        font-size: 15px;
+        line-height: 1.5;
+        overflow-x: clip;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+          calc(28px + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px);
+      }
+
+      #github-banners {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      #github-banners:empty {
+        display: none;
+      }
+
+      #content {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      a {
+        color: var(--good);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .wrap {
+        width: 100%;
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .topbar-title-group {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .page-title {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .page-meta {
+        margin: 0;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 48px;
+        min-width: 48px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border-bright);
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.875rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+
+      .btn:hover {
+        border-color: var(--good);
+      }
+
+      .btn-good {
+        border-color: var(--good);
+        background: var(--good-soft);
+        color: var(--good);
+      }
+
+      .jump-nav {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 8px 0;
+        background: var(--surface-glass);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border);
+        scrollbar-width: none;
+      }
+
+      .jump-nav::-webkit-scrollbar {
+        display: none;
+      }
+
+      .jump-pill {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 48px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.875rem;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+        touch-action: manipulation;
+      }
+
+      .jump-pill:hover,
+      .jump-pill[aria-current='true'] {
+        border-color: var(--good);
+        background: var(--good-soft);
+        color: var(--good);
+      }
+
+      .banner {
+        border-radius: 14px;
+        padding: 14px;
+        border: 1px solid var(--warn);
+        background: var(--warn-soft);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .banner-title {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: var(--warn);
+      }
+
+      .banner-list {
+        margin: 0;
+        padding-left: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .banner-list a {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .status-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+
+      .badge-good {
+        border-color: var(--good);
+        background: var(--good-soft);
+        color: var(--good);
+      }
+
+      .badge-warn {
+        border-color: var(--warn);
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+        scroll-margin-top: 72px;
+        min-width: 0;
+      }
+
+      .card h2 {
+        margin: 0 0 10px;
+        font-size: 1.12rem;
+        font-weight: 800;
+        color: var(--good);
+        letter-spacing: -0.01em;
+      }
+
+      .card h3 {
+        margin: 18px 0 8px;
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: var(--text);
+      }
+
+      .card p {
+        margin: 0 0 10px;
+        color: var(--text);
+        overflow-wrap: anywhere;
+      }
+
+      .card p:last-child {
+        margin-bottom: 0;
+      }
+
+      .card ul,
+      .card ol {
+        margin: 0 0 12px;
+        padding-left: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .card li {
+        overflow-wrap: anywhere;
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.85em;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 1px 5px;
+        overflow-wrap: anywhere;
+      }
+
+      .table-wrap {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        margin: 10px 0 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+        min-width: 520px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      th {
+        background: var(--surface-2);
+        color: var(--good);
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      .prompt-block {
+        margin: 8px 0 16px;
+        border: 1px solid var(--border-bright);
+        border-radius: 12px;
+        background: var(--code-bg);
+        overflow: hidden;
+      }
+
+      .prompt-block-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 8px 6px 12px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface-2);
+      }
+
+      .prompt-block-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--muted);
+      }
+
+      .copy-btn {
+        min-height: 48px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid var(--good);
+        background: var(--good-soft);
+        color: var(--good);
+        font: inherit;
+        font-size: 0.84rem;
+        font-weight: 800;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+
+      .prompt-block pre {
+        margin: 0;
+        padding: 12px;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.82rem;
+        line-height: 1.48;
+        color: var(--text);
+      }
+
+      .qa-item {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface-2);
+        margin-bottom: 10px;
+        overflow: hidden;
+      }
+
+      .qa-item:last-child {
+        margin-bottom: 0;
+      }
+
+      .qa-item[open] {
+        border-color: var(--good);
+      }
+
+      .qa-summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 48px;
+        padding: 10px 14px;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+
+      .qa-summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .qa-chevron {
+        flex: 0 0 auto;
+        color: var(--good);
+        font-weight: 800;
+      }
+
+      .qa-item[open] .qa-chevron {
+        transform: rotate(90deg);
+      }
+
+      .qa-body {
+        padding: 0 14px 12px;
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
+      }
+
+      .error-box {
+        border: 1px solid var(--bad);
+        background: var(--bad-soft);
+        border-radius: 14px;
+        padding: 16px;
+      }
+
+      .error-box h2 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+        color: var(--bad);
+      }
+
+      .footer {
+        font-size: 0.78rem;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap" data-testid="playbook-page">
+      <header class="topbar">
+        <div class="topbar-title-group">
+          <h1 class="page-title">learn-hub dev playbook</h1>
+          <p class="page-meta" id="meta-line">loading ./dev-playbook.md…</p>
+        </div>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="btn"
+            id="theme-toggle"
+            data-testid="playbook-theme-toggle"
+            aria-label="toggle dark or light theme"
+          >
+            ◐ light
+          </button>
+          <a href="./" class="btn btn-good" data-testid="playbook-back-app">← app</a>
+        </div>
+      </header>
+
+      <div id="github-banners"></div>
+      <nav class="jump-nav" id="jump-nav" aria-label="playbook sections"></nav>
+      <div id="content"></div>
+
+      <footer class="footer">
+        <span>source: <code>docs/dev-playbook.md</code> → <code>./dev-playbook.md</code></span>
+        <a
+          href="https://github.com/FiniteZombie/learn-hub/issues"
+          target="_blank"
+          rel="noreferrer"
+        >
+          github issues ↗
+        </a>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        const REPO = 'FiniteZombie/learn-hub';
+        const THEME_KEY = 'learn-hub-playbook-theme';
+        const root = document.documentElement;
+        const themeBtn = document.getElementById('theme-toggle');
+        const metaLine = document.getElementById('meta-line');
+        const bannersEl = document.getElementById('github-banners');
+        const jumpNavEl = document.getElementById('jump-nav');
+        const contentEl = document.getElementById('content');
+
+        function applyTheme(theme) {
+          const resolved = theme === 'light' ? 'light' : 'dark';
+          root.dataset.theme = resolved;
+          const metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) {
+            metaTheme.setAttribute('content', resolved === 'light' ? '#f4f7fb' : '#000000');
+          }
+          if (themeBtn) {
+            themeBtn.textContent = resolved === 'light' ? '◐ dark' : '◐ light';
+          }
+        }
+
+        const savedTheme = (function () {
+          try {
+            return localStorage.getItem(THEME_KEY) || localStorage.getItem('learn-hub-theme-mode');
+          } catch {
+            return null;
+          }
+        })();
+        applyTheme(savedTheme === 'light' ? 'light' : 'dark');
+
+        if (themeBtn) {
+          themeBtn.addEventListener('click', function () {
+            const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+            applyTheme(next);
+            try {
+              localStorage.setItem(THEME_KEY, next);
+            } catch {
+              // Ignore storage quota or private-mode errors.
+            }
+          });
+        }
+
+        function esc(str) {
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function slugify(str) {
+          return String(str)
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+        }
+
+        function renderInline(raw) {
+          const tokens = [];
+          let text = String(raw).replace(/`([^`]+)`/g, function (_m, code) {
+            const idx = tokens.length;
+            tokens.push('<code>' + esc(code) + '</code>');
+            return '\u0000' + idx + '\u0000';
+          });
+          text = esc(text);
+          text = text.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
+          text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (_m, label, url) {
+            const trimmed = url.trim();
+            const safe =
+              /^https?:\/\//i.test(trimmed) ||
+              trimmed.startsWith('./') ||
+              trimmed.startsWith('/') ||
+              trimmed.startsWith('#');
+            if (!safe) {
+              return label;
+            }
+            const ext = /^https?:\/\//i.test(trimmed)
+              ? ' target="_blank" rel="noreferrer"'
+              : '';
+            return '<a href="' + trimmed + '"' + ext + '>' + label + '</a>';
+          });
+          text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+          text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+          text = text.replace(/\u0000(\d+)\u0000/g, function (_m, idx) {
+            return tokens[Number(idx)] || '';
+          });
+          return text;
+        }
+
+        function parseTableRow(line) {
+          return line
+            .trim()
+            .replace(/^\|/, '')
+            .replace(/\|$/, '')
+            .split('|')
+            .map(function (cell) {
+              return cell.trim();
+            });
+        }
+
+        function isTableDivider(line) {
+          return /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
+        }
+
+        function renderBlocks(lines, promptCounter) {
+          const out = [];
+          let i = 0;
+
+          while (i < lines.length) {
+            const line = lines[i];
+            if (!line.trim() || /^\s*---\s*$/.test(line)) {
+              i += 1;
+              continue;
+            }
+
+            const fenceMatch = /^```(\w*)\s*$/.exec(line.trim());
+            if (fenceMatch) {
+              const lang = fenceMatch[1] || 'text';
+              const buf = [];
+              i += 1;
+              while (i < lines.length && !/^```\s*$/.test(lines[i].trim())) {
+                buf.push(lines[i]);
+                i += 1;
+              }
+              if (i < lines.length) i += 1;
+              const codeText = buf.join('\n');
+              const promptId = promptCounter.value;
+              promptCounter.value += 1;
+              out.push(
+                '<div class="prompt-block" data-prompt-id="' +
+                  promptId +
+                  '">' +
+                  '<div class="prompt-block-bar">' +
+                  '<span class="prompt-block-label">◇ ' +
+                  esc(lang === 'text' ? 'copyable prompt' : lang) +
+                  '</span>' +
+                  '<button type="button" class="copy-btn" data-testid="copy-prompt-' +
+                  promptId +
+                  '" data-copy-text="' +
+                  esc(codeText) +
+                  '">copy prompt</button>' +
+                  '</div>' +
+                  '<pre>' +
+                  esc(codeText) +
+                  '</pre>' +
+                  '</div>',
+              );
+              continue;
+            }
+
+            const h3Match = /^###\s+(.+)$/.exec(line);
+            if (h3Match) {
+              out.push('<h3>' + renderInline(h3Match[1].trim()) + '</h3>');
+              i += 1;
+              continue;
+            }
+
+            if (line.includes('|') && i + 1 < lines.length && isTableDivider(lines[i + 1])) {
+              const headers = parseTableRow(line);
+              i += 2;
+              const rows = [];
+              while (i < lines.length && lines[i].trim() && lines[i].includes('|')) {
+                rows.push(parseTableRow(lines[i]));
+                i += 1;
+              }
+              let html = '<div class="table-wrap"><table><thead><tr>';
+              headers.forEach(function (h) {
+                html += '<th>' + renderInline(h) + '</th>';
+              });
+              html += '</tr></thead><tbody>';
+              rows.forEach(function (row) {
+                html += '<tr>';
+                headers.forEach(function (_h, colIdx) {
+                  html += '<td>' + renderInline(row[colIdx] || '') + '</td>';
+                });
+                html += '</tr>';
+              });
+              html += '</tbody></table></div>';
+              out.push(html);
+              continue;
+            }
+
+            if (/^\s*[-*]\s+/.test(line)) {
+              const items = [];
+              while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+                items.push(lines[i].replace(/^\s*[-*]\s+/, '').trim());
+                i += 1;
+              }
+              out.push(
+                '<ul>' +
+                  items
+                    .map(function (it) {
+                      return '<li>' + renderInline(it) + '</li>';
+                    })
+                    .join('') +
+                  '</ul>',
+              );
+              continue;
+            }
+
+            if (/^\s*\d+\.\s+/.test(line)) {
+              const items = [];
+              while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+                items.push(lines[i].replace(/^\s*\d+\.\s+/, '').trim());
+                i += 1;
+              }
+              out.push(
+                '<ol>' +
+                  items
+                    .map(function (it) {
+                      return '<li>' + renderInline(it) + '</li>';
+                    })
+                    .join('') +
+                  '</ol>',
+              );
+              continue;
+            }
+
+            const para = [];
+            while (
+              i < lines.length &&
+              lines[i].trim() &&
+              !/^```/.test(lines[i].trim()) &&
+              !/^#{1,3}\s+/.test(lines[i]) &&
+              !/^\s*[-*]\s+/.test(lines[i]) &&
+              !/^\s*\d+\.\s+/.test(lines[i]) &&
+              !/^\s*---\s*$/.test(lines[i]) &&
+              !(lines[i].includes('|') && i + 1 < lines.length && isTableDivider(lines[i + 1]))
+            ) {
+              para.push(lines[i].trim());
+              i += 1;
+            }
+            out.push('<p>' + renderInline(para.join(' ')) + '</p>');
+          }
+
+          return out.join('');
+        }
+
+        function renderQaSection(lines, promptCounter) {
+          const items = [];
+          let current = null;
+          const preamble = [];
+          lines.forEach(function (line) {
+            const qMatch = /^###\s+q:\s*(.+)$/i.exec(line);
+            if (qMatch) {
+              if (current) items.push(current);
+              current = { question: qMatch[1].trim(), lines: [] };
+            } else if (current) {
+              current.lines.push(line);
+            } else {
+              preamble.push(line);
+            }
+          });
+          if (current) items.push(current);
+
+          let html = renderBlocks(preamble, promptCounter);
+          items.forEach(function (item, idx) {
+            html +=
+              '<details class="qa-item" data-testid="qa-item-' +
+              idx +
+              '"' +
+              (idx === 0 ? ' open' : '') +
+              '>' +
+              '<summary class="qa-summary">' +
+              '<span>' +
+              renderInline(item.question) +
+              '</span>' +
+              '<span class="qa-chevron" aria-hidden="true">›</span>' +
+              '</summary>' +
+              '<div class="qa-body">' +
+              renderBlocks(item.lines, promptCounter) +
+              '</div>' +
+              '</details>';
+          });
+          return html;
+        }
+
+        function renderMarkdownPlaybook(md) {
+          const lines = md.replace(/\r\n/g, '\n').split('\n');
+          const introLines = [];
+          const sections = [];
+          let activeSection = null;
+
+          lines.forEach(function (line) {
+            if (/^#\s+/.test(line) && !activeSection) {
+              return;
+            }
+            const h2Match = /^##\s+(.+)$/.exec(line);
+            if (h2Match) {
+              activeSection = {
+                title: h2Match[1].trim(),
+                id: 'sec-' + slugify(h2Match[1].trim()),
+                lines: [],
+              };
+              sections.push(activeSection);
+            } else if (activeSection) {
+              activeSection.lines.push(line);
+            } else {
+              introLines.push(line);
+            }
+          });
+
+          const promptCounter = { value: 1 };
+          jumpNavEl.innerHTML = sections
+            .map(function (sec, idx) {
+              return (
+                '<a class="jump-pill" href="#' +
+                esc(sec.id) +
+                '" data-testid="jump-' +
+                esc(slugify(sec.title)) +
+                '"' +
+                (idx === 0 ? ' aria-current="true"' : '') +
+                '>' +
+                esc(sec.title) +
+                '</a>'
+              );
+            })
+            .join('');
+
+          const cards = [];
+          if (introLines.some(function (l) { return l.trim().length > 0; })) {
+            cards.push(
+              '<section class="card" aria-label="overview">' +
+                renderBlocks(introLines, promptCounter) +
+                '</section>',
+            );
+          }
+
+          sections.forEach(function (sec) {
+            const isQa = sec.title.toLowerCase() === 'q&a';
+            const body = isQa
+              ? renderQaSection(sec.lines, promptCounter)
+              : renderBlocks(sec.lines, promptCounter);
+            cards.push(
+              '<section class="card" id="' +
+                esc(sec.id) +
+                '" data-section="' +
+                esc(slugify(sec.title)) +
+                '">' +
+                '<h2>' +
+                esc(sec.title) +
+                '</h2>' +
+                body +
+                '</section>',
+            );
+          });
+
+          contentEl.innerHTML = cards.join('');
+
+          jumpNavEl.querySelectorAll('.jump-pill').forEach(function (pill) {
+            pill.addEventListener('click', function () {
+              jumpNavEl.querySelectorAll('.jump-pill').forEach(function (other) {
+                other.removeAttribute('aria-current');
+              });
+              pill.setAttribute('aria-current', 'true');
+            });
+          });
+
+          contentEl.querySelectorAll('.copy-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const text = btn.getAttribute('data-copy-text') || '';
+              const markCopied = function () {
+                btn.textContent = '✓ copied';
+                window.setTimeout(function () {
+                  btn.textContent = 'copy prompt';
+                }, 1800);
+              };
+              if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+                  markCopied();
+                });
+              } else {
+                markCopied();
+              }
+            });
+          });
+
+          metaLine.textContent =
+            sections.length + ' sections · ' + (promptCounter.value - 1) + ' copyable prompts · offline ready';
+        }
+
+        function renderGithubGlance(issues) {
+          const onlyIssues = issues.filter(function (item) {
+            return !item.pull_request;
+          });
+          const labelNames = function (item) {
+            return (item.labels || []).map(function (l) {
+              return typeof l === 'string' ? l : l.name || '';
+            });
+          };
+          const needsYou = onlyIssues.filter(function (item) {
+            return labelNames(item).includes('needs-you');
+          });
+          const backlog = onlyIssues.filter(function (item) {
+            return labelNames(item).includes('backlog');
+          });
+          const actionable = onlyIssues.filter(function (item) {
+            const labels = labelNames(item);
+            return (
+              !labels.includes('needs-you') &&
+              !labels.includes('blocked') &&
+              !labels.includes('backlog')
+            );
+          });
+
+          const parts = [];
+          parts.push(
+            '<div class="status-strip" data-testid="playbook-issue-strip">' +
+              '<span class="badge ' +
+              (actionable.length > 0 ? 'badge-good' : '') +
+              '">● ' +
+              actionable.length +
+              ' actionable</span>' +
+              '<span class="badge">◇ ' +
+              backlog.length +
+              ' backlog</span>' +
+              '<span class="badge ' +
+              (needsYou.length > 0 ? 'badge-warn' : '') +
+              '">! ' +
+              needsYou.length +
+              ' needs-you</span>' +
+              '</div>',
+          );
+
+          if (needsYou.length > 0) {
+            parts.push(
+              '<section class="banner" data-testid="playbook-needs-you-banner" aria-label="issues waiting for owner">' +
+                '<h2 class="banner-title">! ' +
+                needsYou.length +
+                ' issue' +
+                (needsYou.length === 1 ? '' : 's') +
+                ' waiting for owner input</h2>' +
+                '<ul class="banner-list">' +
+                needsYou
+                  .map(function (item) {
+                    return (
+                      '<li><a href="' +
+                      esc(item.html_url) +
+                      '" target="_blank" rel="noreferrer">#' +
+                      esc(item.number) +
+                      ' — ' +
+                      esc(item.title) +
+                      '</a></li>'
+                    );
+                  })
+                  .join('') +
+                '</ul>' +
+                '</section>',
+            );
+          }
+
+          bannersEl.innerHTML = parts.join('');
+        }
+
+        fetch('./dev-playbook.md', { cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.text();
+          })
+          .then(renderMarkdownPlaybook)
+          .catch(function (err) {
+            metaLine.textContent = '× failed to load ./dev-playbook.md';
+            contentEl.innerHTML =
+              '<section class="error-box"><h2>× could not load ./dev-playbook.md</h2><p>' +
+              esc(err && err.message ? err.message : 'unknown error') +
+              '</p></section>';
+          });
+
+        fetch('https://api.github.com/repos/' + REPO + '/issues?state=open&per_page=100')
+          .then(function (res) {
+            if (!res.ok) return null;
+            return res.json();
+          })
+          .then(function (data) {
+            if (Array.isArray(data)) {
+              renderGithubGlance(data);
+            }
+          })
+          .catch(function () {
+            // Offline or rate-limited; keep playbook usable without GitHub status banner.
+          });
+      })();
+    </script>
+  </body>
+</html>

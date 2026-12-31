@@ -65,13 +65,14 @@ test('settings send feedback defaults to feature/idea, toggles kind, and posts t
 
   await page.goto('/#/settings', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('settings-screen')).toBeVisible();
-  const roadmapLink = page.getByTestId('settings-open-roadmap');
-  await expect(roadmapLink).toBeVisible();
-  await expect(roadmapLink).toHaveAttribute('href', './roadmap.html');
-  const roadmapLinkBox = await roadmapLink.boundingBox();
-  expect(roadmapLinkBox?.height ?? 0, 'settings-open-roadmap should meet 48px height').toBeGreaterThanOrEqual(
-    MIN_TOUCH_TARGET_PX,
-  );
+  const playbookLink = page.getByTestId('settings-open-playbook');
+  await expect(playbookLink).toBeVisible();
+  await expect(playbookLink).toHaveAttribute('href', './playbook.html');
+  const playbookLinkBox = await playbookLink.boundingBox();
+  expect(
+    playbookLinkBox?.height ?? 0,
+    'settings-open-playbook should meet 48px height',
+  ).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
   await assertNoHorizontalOverflow(page);
   await assertButtonsMeetTouchTarget(page, 'button[data-testid]:visible, a[data-testid]:visible');
 
@@ -125,7 +126,7 @@ test('settings send feedback defaults to feature/idea, toggles kind, and posts t
   expect(decoded.note).toBe('add metronome click option');
 });
 
-test('settings dev tools button opens #/dev hub and links to playground, audio fixture, sandbox, and roadmap', async ({
+test('settings dev tools button opens #/dev hub and links to playground, audio fixture, sandbox, and playbook', async ({
   page,
 }) => {
   await page.goto('/#/settings', { waitUntil: 'domcontentloaded' });
@@ -140,7 +141,7 @@ test('settings dev tools button opens #/dev hub and links to playground, audio f
   await expect(page.getByTestId('dev-open-playground')).toBeVisible();
   await expect(page.getByTestId('dev-open-audio-fixture')).toBeVisible();
   await expect(page.getByTestId('dev-open-sandbox')).toBeVisible();
-  await expect(page.getByTestId('dev-open-roadmap')).toHaveAttribute('href', './roadmap.html');
+  await expect(page.getByTestId('dev-open-playbook')).toHaveAttribute('href', './playbook.html');
 
   await page.getByTestId('dev-open-audio-fixture').click();
   await expect(page).toHaveURL(/#\/dev\/playground\?fixture=audio-engine$/);
@@ -223,7 +224,7 @@ test('nav-sandbox opens 7-voice sandbox with presets, steps, 2-bar toggle, bpm/t
   await expect(playToggle).toContainText(/play/i);
 });
 
-test('roadmap.html loads roadmap.json, selects the active next session, and switches tabs without overflow', async ({
+test('playbook.html renders docs/dev-playbook.md with jump pills, copyable prompts, Q&A accordions, and theme toggle without overflow', async ({
   page,
 }) => {
   await page.route('https://api.github.com/repos/FiniteZombie/learn-hub/issues*', async (route) => {
@@ -234,47 +235,51 @@ test('roadmap.html loads roadmap.json, selects the active next session, and swit
     });
   });
 
-  const roadmapResponse = await page.request.get('/roadmap.json');
-  expect(roadmapResponse.ok()).toBe(true);
-  const roadmapData = (await roadmapResponse.json()) as {
-    nextSessionId: string;
-    sessions: Array<{ id: string; number: number }>;
-  };
-  const nextSession = roadmapData.sessions.find((s) => s.id === roadmapData.nextSessionId);
-  expect(nextSession, 'roadmap.json nextSessionId should match a session').toBeDefined();
+  const mdResponse = await page.request.get('/dev-playbook.md');
+  expect(mdResponse.ok()).toBe(true);
+  const mdText = await mdResponse.text();
+  expect(mdText).toContain('## intake');
+  expect(mdText).toContain('## models & commands');
+  expect(mdText).toContain('## recipes');
+  expect(mdText).toContain('## q&a');
+  expect(mdText).toContain('## backlog');
 
-  await page.goto('/roadmap.html', { waitUntil: 'networkidle' });
+  await page.goto('/playbook.html', { waitUntil: 'networkidle' });
 
-  await expect(page.getByTestId('roadmap-plan-updates-banner')).toHaveCount(0);
-  await expect(page.getByTestId('roadmap-needs-you-banner')).toHaveCount(0);
-  await expect(page.locator('.detail-title')).toContainText(
-    new RegExp(`session ${nextSession!.number}`, 'i'),
-  );
-  await expect(page.locator('.detail-card')).toContainText(/next/i);
-  await expect(page.locator('.detail-card')).toContainText(/where/i);
-  await expect(page.locator('.detail-card')).toContainText(/model/i);
-  await expect(page.locator('.detail-card')).toContainText(/command/i);
-  await expect(page.locator('.detail-card')).toContainText(/copyable prompt/i);
-  await expect(page.locator('.detail-card')).toContainText(/owner next steps/i);
+  await expect(page.getByTestId('playbook-page')).toBeVisible();
+  await expect(page.getByTestId('playbook-needs-you-banner')).toHaveCount(0);
+  await expect(page.getByTestId('playbook-issue-strip')).toContainText('0 actionable');
+  await expect(page.getByTestId('playbook-issue-strip')).toContainText('0 backlog');
+  await expect(page.getByTestId('playbook-issue-strip')).toContainText('0 needs-you');
+
+  await expect(page.getByTestId('jump-intake')).toBeVisible();
+  await expect(page.getByTestId('jump-models-commands')).toBeVisible();
+  await expect(page.getByTestId('jump-recipes')).toBeVisible();
+  await expect(page.getByTestId('jump-q-a')).toBeVisible();
+  await expect(page.getByTestId('jump-backlog')).toBeVisible();
+
+  // Verify copyable prompt button and collapsible Q&A accordion.
+  const copyPromptBtn = page.getByTestId('copy-prompt-1');
+  await expect(copyPromptBtn).toBeVisible();
+  await copyPromptBtn.click();
+  await expect(copyPromptBtn).toHaveText('✓ copied');
+
+  const secondQa = page.getByTestId('qa-item-1');
+  await expect(secondQa).toBeVisible();
+  await secondQa.locator('summary').click();
+  await expect(secondQa).toHaveAttribute('open', '');
+
+  // Verify dark/light theme toggle works cleanly.
+  await page.getByTestId('playbook-theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByTestId('playbook-theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   await assertNoHorizontalOverflow(page);
-  await assertButtonsMeetTouchTarget(page);
-
-  await page.locator('[data-tab="tracker"]').click();
-  await expect(page.locator('[data-tab="tracker"]')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('body')).toContainText(/roadmap tracker/i);
-  await expect(page.locator('body')).toContainText(/phase 2c/i);
-  await assertNoHorizontalOverflow(page);
-  await assertButtonsMeetTouchTarget(page);
-
-  await page.locator('[data-tab="setup"]').click();
-  await expect(page.locator('[data-tab="setup"]')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('body')).toContainText(/operating rules/i);
-  await assertNoHorizontalOverflow(page);
-  await assertButtonsMeetTouchTarget(page);
+  await assertButtonsMeetTouchTarget(page, 'button:visible, a.btn:visible, a.jump-pill:visible, summary:visible');
 });
 
-test('roadmap.html displays plan-update warning banner above next-up when open issues exist', async ({
+test('playbook.html surfaces open needs-you banner and counts while ignoring pull requests', async ({
   page,
 }) => {
   await page.route('https://api.github.com/repos/FiniteZombie/learn-hub/issues*', async (route) => {
@@ -283,69 +288,49 @@ test('roadmap.html displays plan-update warning banner above next-up when open i
       contentType: 'application/json',
       body: JSON.stringify([
         {
-          number: 42,
-          title: 'adjust unit 2 pacing before session 9',
-          html_url: 'https://github.com/FiniteZombie/learn-hub/issues/42',
-          labels: [{ name: 'plan-update' }],
+          number: 60,
+          title: 'fix clap decay tail on narrow speaker',
+          html_url: 'https://github.com/FiniteZombie/learn-hub/issues/60',
+          labels: [{ name: 'bug' }],
         },
         {
-          number: 43,
-          title: 'choose default swing range for unit 3',
-          html_url: 'https://github.com/FiniteZombie/learn-hub/issues/43',
-          labels: [{ name: 'plan-update' }, { name: 'needs-you' }],
+          number: 61,
+          title: 'music theory unit 1 course epic',
+          html_url: 'https://github.com/FiniteZombie/learn-hub/issues/61',
+          labels: [{ name: 'feature' }, { name: 'backlog' }],
         },
         {
-          number: 44,
+          number: 62,
           title: 'ignore pull request entries',
-          html_url: 'https://github.com/FiniteZombie/learn-hub/pull/44',
-          pull_request: { url: 'https://api.github.com/repos/FiniteZombie/learn-hub/pulls/44' },
-          labels: [{ name: 'plan-update' }],
+          html_url: 'https://github.com/FiniteZombie/learn-hub/pull/62',
+          pull_request: { url: 'https://api.github.com/repos/FiniteZombie/learn-hub/pulls/62' },
+          labels: [{ name: 'needs-you' }],
         },
         {
-          number: 45,
-          title: 'pick placeholder color accent',
-          html_url: 'https://github.com/FiniteZombie/learn-hub/issues/45',
+          number: 63,
+          title: 'pick option a vs option b for review dock',
+          html_url: 'https://github.com/FiniteZombie/learn-hub/issues/63',
           labels: [{ name: 'needs-you' }],
         },
       ]),
     });
   });
 
-  await page.goto('/roadmap.html', { waitUntil: 'networkidle' });
+  await page.goto('/playbook.html', { waitUntil: 'networkidle' });
 
-  const banner = page.getByTestId('roadmap-plan-updates-banner');
-  const nextBanner = page.locator('.next-banner');
-  await expect(banner).toBeVisible();
-  await expect(nextBanner).toBeVisible();
+  const strip = page.getByTestId('playbook-issue-strip');
+  await expect(strip).toContainText('1 actionable');
+  await expect(strip).toContainText('1 backlog');
+  await expect(strip).toContainText('1 needs-you');
 
-  await expect(banner).toContainText('! 2 plan updates open — fold into next PR or apply standalone');
-  const link42 = banner.locator('a[href="https://github.com/FiniteZombie/learn-hub/issues/42"]');
-  const link43 = banner.locator('a[href="https://github.com/FiniteZombie/learn-hub/issues/43"]');
-  await expect(link42).toBeVisible();
-  await expect(link42).toContainText('#42 — adjust unit 2 pacing before session 9');
-  await expect(link43).toBeVisible();
-  await expect(link43).toContainText('#43 — choose default swing range for unit 3');
-  await expect(banner).toContainText('! needs-you');
-  await expect(banner).not.toContainText('#44');
-
-  const needsYouBanner = page.getByTestId('roadmap-needs-you-banner');
+  const needsYouBanner = page.getByTestId('playbook-needs-you-banner');
   await expect(needsYouBanner).toBeVisible();
+  await expect(needsYouBanner).toContainText('! 1 issue waiting for owner input');
   await expect(
-    needsYouBanner.locator('a[href="https://github.com/FiniteZombie/learn-hub/issues/45"]'),
+    needsYouBanner.locator('a[href="https://github.com/FiniteZombie/learn-hub/issues/63"]'),
   ).toBeVisible();
-
-  const bannerBox = await banner.boundingBox();
-  const nextBox = await nextBanner.boundingBox();
-  expect(bannerBox && nextBox).toBeTruthy();
-  expect(bannerBox!.y + bannerBox!.height).toBeLessThanOrEqual(nextBox!.y + 2);
-
-  const copyButton = page.getByTestId('copy-plan-updates-prompt');
-  await expect(copyButton).toBeVisible();
-  const copyBox = await copyButton.boundingBox();
-  expect(copyBox?.height ?? 0, 'copy-plan-updates-prompt should meet 48px height').toBeGreaterThanOrEqual(
-    MIN_TOUCH_TARGET_PX,
-  );
+  await expect(needsYouBanner).not.toContainText('#62');
 
   await assertNoHorizontalOverflow(page);
-  await assertButtonsMeetTouchTarget(page);
+  await assertButtonsMeetTouchTarget(page, 'button:visible, a.btn:visible, a.jump-pill:visible, summary:visible');
 });
