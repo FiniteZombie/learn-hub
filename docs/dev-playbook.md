@@ -17,8 +17,8 @@ Route new bugs, ideas, features, and lessons to the lightest lane that matches h
 | lane | best for | how you trigger it | model & command |
 | :--- | :--- | :--- | :--- |
 | **1. phone flag / screenshot share / github issue** | Bugs, confusing steps, timbre/copy tweaks, `S`/`M` polish, or **async UI option exploration** (ask for interactive prototype options before touching `src/app/`). | Tap **Flag** on any step, Android **Screenshot -> Share -> learn-hub**, or **Settings -> send feedback**. Picked up by scheduled 3:00 am triage or on-demand via **Settings -> feedback outbox & settings -> run antigravity job**. | Triage only: `Orchestrator (Neon High + Helium High)`<br>Triage + Dev / Dev only: `Gemini Neon (High)` + `/swarm` |
-| **2. remote chat (`antigravity.google.com` / mobile)** | **Interactive UX co-design**, **unattended research-backed features**, on-demand issue sweeps, or phone-triggered single curriculum units. | Start a fresh Remote chat in project `learn-hub`. | Spec (`/grill-me`) or `/swarm`: `Gemini Neon (High)`<br>Build (`/plan`, Stage 2, standard `/goal`): `Orchestrator (Neon High + Helium High)` |
-| **3. laptop chat (`d:\Dev\Git\learn-hub`)** | **Multi-unit curriculum generation** (`/run-workflow`), **live LAN phone audio/touch testing** (`npx vite --host`), or **deep Web Audio/timing knots** (`/boost`). | Pull `main` on laptop and start a fresh Antigravity chat. | Curriculum `/run-workflow` or `/boost`: `Gemini Neon (High)`<br>Local feature/fix: `Orchestrator (Neon High + Helium High)` |
+| **2. remote chat (`antigravity.google.com` / mobile)** | **Interactive UX co-design**, **unattended research-backed features**, single-PR/disjoint-file swarms (research, RFCs, single curriculum units), or small (1–2 PR) on-demand issue sweeps. | Start a fresh Remote chat in project `learn-hub`. | Spec (`/grill-me`) or `/swarm`: `Gemini Neon (High)`<br>Build (`/plan`, Stage 2, standard `/goal`): `Orchestrator (Neon High + Helium High)` |
+| **3. laptop chat (`d:\Dev\Git\learn-hub`)** | **Multi-PR parallel code swarms** (3+ independent PRs via native `workspace: "share"`), **multi-unit curriculum generation** (`/run-workflow`), **live LAN phone audio/touch testing** (`npx vite --host`), or **deep Web Audio/timing knots** (`/boost`). | Pull `main` on laptop and start a fresh Antigravity chat. | Curriculum `/run-workflow`, `/swarm`, or `/boost`: `Gemini Neon (High)`<br>Local feature/fix: `Orchestrator (Neon High + Helium High)` |
 
 ### fast routing rules
 
@@ -103,7 +103,7 @@ Surface: Remote · Model: `Orchestrator` (or `Gemini Neon (High)` for deep engin
 Surface: Remote (or **Settings -> feedback outbox & settings -> run antigravity job -> triage + dev**) · Model: `Gemini Neon (High)`
 
 ```text
-/swarm First triage all pending items in origin/feedback inbox/ on FiniteZombie/learn-hub per .agents/skills/feedback-triage/SKILL.md (archive handled items to processed/, deduplicate/split into S/M actionable issues or backlog/needs-you, and unblock issues whose dep-request PRs merged/closed). Then assign workers to open unblocked actionable issues (skipping needs-you, blocked, and backlog), isolating parallel authors in sibling git worktrees when needed, shipping one PR per issue (or shared-component cluster) with changes/<slug>.yaml, verifying CI + Playwright with distinct PLAYWRIGHT_PORT values, and enabling auto-merge.
+/swarm First triage all pending items in origin/feedback inbox/ on FiniteZombie/learn-hub per .agents/skills/feedback-triage/SKILL.md (archive handled items to processed/, deduplicate/split into S/M actionable issues or backlog/needs-you, and unblock issues whose dep-request PRs merged/closed). Then assign workers to open unblocked actionable issues (skipping needs-you, blocked, and backlog), using native workspace: "share" when supported or coordinator-precreated sibling git worktrees with per-worktree npm ci --prefer-offline when restricted to inherit (Remote VMs), shipping one PR per issue (or shared-component cluster) with changes/<slug>.yaml, verifying CI + Playwright with distinct PLAYWRIGHT_PORT values, and enabling auto-merge.
 ```
 
 ### 6. author drum units 3–5 (laptop `/run-workflow` or remote `/swarm`)
@@ -154,6 +154,10 @@ For ~85% of sessions, yes — plain questions and planning stay on `Gemini Neon 
 ### q: when (if ever) are `Gemini Neon (Extra / xhigh)` or `Gemini Carbon (High)` worth using?
 
 Almost never for multi-agent runs (`/swarm` or `/run-workflow`), because every child worker inherits your model/effort and multiplies quota burn and latency while `compile-curriculum`, blind critics, and Playwright already verify correctness mechanically. Save `Neon (Extra)` or `Carbon (High)` for a rare single-thread debugging or architecture knot where `Neon (High)` genuinely stalled.
+
+### q: should i run `/swarm` on remote or on my laptop?
+
+Both work well, depending on the swarm shape. **Remote `/swarm`** is great for single-PR disjoint-file swarms (research, blueprints/RFCs, blind critics, single-unit curriculum) and small 1–2 PR sweeps (where the coordinator pre-creates sibling git worktrees with per-worktree `npm ci --prefer-offline` and unique `PLAYWRIGHT_PORT` values when isolated workspaces are unavailable). **Laptop `/swarm`** is smoother for **3+ PR parallel code sweeps** because Laptop supports native `workspace: "share"`, keeps a warm local cache, and handles concurrent Vite builds and Playwright suites faster.
 
 ### q: what happens to big ideas now that we retired the bootstrap roadmap?
 

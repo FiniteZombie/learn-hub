@@ -1,0 +1,5 @@
+date: "2026-12-31"
+timestamp: "2026-12-31T17:39:00Z"
+summary: clarify remote vs laptop /swarm routing and add a capability-gated coordinator worktree protocol (per-worktree npm ci --prefer-offline) for inherit-only remote vms in agents.md, docs/dev-playbook.md, and workflow-advisor.
+feedbackIds: []
+placeholders: []

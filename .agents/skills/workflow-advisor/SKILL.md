@@ -25,8 +25,9 @@ Route work to the lightest lane that matches how much steering the owner wants:
 2. **Remote Chat (`antigravity.google.com` or Mobile):**
    - Taste-driven interactive spec: `/grill-me` (`Gemini Neon High`) -> `docs/specs/<slug>.md` -> **fresh chat** `/plan` (`Orchestrator`) to implement.
    - Principled research-backed feature: `/goal` (`Orchestrator` or `Gemini Neon High`) to research, document rules in `PEDAGOGY_PLAYBOOK.md`/docs, implement, verify, and auto-merge.
-   - On-demand inbox triage + issue batch or phone-triggered single curriculum unit: `/swarm` (`Gemini Neon High`).
+   - On-demand inbox triage + small (1–2 PR) issue sweeps, research/RFCs, or phone-triggered single curriculum unit: `/swarm` (`Gemini Neon High`).
 3. **Laptop Chat (`d:\Dev\Git\learn-hub`):**
+   - Multi-PR parallel code sweeps (3+ independent PRs): `/swarm` (`Gemini Neon High`) using native `workspace: "share"`.
    - Single or multi-unit curriculum authoring: `/run-workflow` (`Gemini Neon High`) on `scripts/workflows/author-unit.py` (`{"course": "drum-sequencing", "units": [3, 4, 5]}`).
    - Live LAN phone audio/touch feel (`npx vite --host`) or `/boost` (`Gemini Neon High`) for deep Web Audio clock/lifecycle/concurrency knots.
 
