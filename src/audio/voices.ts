@@ -35,6 +35,32 @@ const CLAP_SHEEN_BASE_HZ = 4400;
 const CLAP_SHEEN_Q = 2.0;
 const CLAP_SHEEN_MIX = 0.35;
 
+export const HAT_HIGHPASS_HZ = 5800;
+export const OPEN_HAT_HIGHPASS_HZ = 6000;
+
+interface HatVelocityProfile {
+  lowpassHz: number;
+  highpassQ: number;
+  decaySec: number;
+  gain: number;
+}
+
+// Fixed highpass floors prevent accents from stripping 6-8.5 kHz phone-speaker treble; velocity opens a lowpass instead.
+const HAT_VELOCITY_PROFILES: Record<ActiveVelocityChar, HatVelocityProfile> = {
+  X: { lowpassHz: 15500, highpassQ: 2.5, decaySec: 0.098, gain: 0.4 },
+  x: { lowpassHz: 9200, highpassQ: 0.5, decaySec: 0.054, gain: 0.22 },
+  g: { lowpassHz: 6600, highpassQ: 0.0, decaySec: 0.03, gain: 0.11 },
+};
+
+const OPEN_HAT_VELOCITY_PROFILES: Record<
+  ActiveVelocityChar,
+  { lowpassHz: number; highpassQ: number }
+> = {
+  X: { lowpassHz: 15500, highpassQ: 1.5 },
+  x: { lowpassHz: 9800, highpassQ: 0.5 },
+  g: { lowpassHz: 7000, highpassQ: 0.0 },
+};
+
 export interface VoiceTimbreProfile {
   filterHz: number;
   decaySec: number;
@@ -59,18 +85,22 @@ export function computeVoiceTimbre(
         decaySec: 0.16 * vel.decayScale,
         gain: 0.38 * vel.gain,
       };
-    case 'hat':
+    case 'hat': {
+      const profile = HAT_VELOCITY_PROFILES[token];
       return {
-        filterHz: Math.max(2200, 6800 * vel.filterScale),
-        decaySec: 0.065 * vel.decayScale,
-        gain: 0.28 * vel.gain,
+        filterHz: profile.lowpassHz,
+        decaySec: profile.decaySec,
+        gain: profile.gain,
       };
-    case 'open_hat':
+    }
+    case 'open_hat': {
+      const profile = OPEN_HAT_VELOCITY_PROFILES[token];
       return {
-        filterHz: Math.max(3200, 6500 * vel.filterScale),
+        filterHz: profile.lowpassHz,
         decaySec: 0.32 * vel.decayScale,
-        gain: 0.3 * vel.gain,
+        gain: 0.36 * vel.gain,
       };
+    }
     case 'clap':
       return {
         filterHz: Math.max(800, 2600 * vel.filterScale),
@@ -251,14 +281,14 @@ export class VoiceBank {
         break;
       case 'hat':
         this.chokeOpenHat(time);
-        this.triggerHat(ctx, destination, time, vel);
+        this.triggerHat(ctx, destination, time, token);
         break;
       case 'clap':
         this.triggerClap(ctx, destination, time, vel);
         break;
       case 'open_hat':
         this.chokeOpenHat(time);
-        this.triggerOpenHat(ctx, destination, time, vel);
+        this.triggerOpenHat(ctx, destination, time, token, vel);
         break;
       case 'rim':
         this.triggerRim(ctx, destination, time, vel);
@@ -349,22 +379,31 @@ export class VoiceBank {
     ctx: AudioContextLike,
     destination: AudioNodeLike,
     time: number,
-    vel: VelocityParams,
+    token: ActiveVelocityChar,
   ): void {
+    const profile = HAT_VELOCITY_PROFILES[token];
     const noise = ctx.createBufferSource();
     noise.buffer = this.getNoiseBuffer(ctx);
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(Math.max(2200, 6800 * vel.filterScale), time);
+
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.setValueAtTime(HAT_HIGHPASS_HZ, time);
+    highpass.Q.setValueAtTime(profile.highpassQ, time);
+
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.setValueAtTime(profile.lowpassHz, time);
+    lowpass.Q.setValueAtTime(0, time);
 
     const gain = ctx.createGain();
-    const decay = 0.065 * vel.decayScale;
+    const decay = profile.decaySec;
     gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(0.28 * vel.gain, time + 0.001);
+    gain.gain.linearRampToValueAtTime(profile.gain, time + 0.001);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
 
-    noise.connect(filter);
-    filter.connect(gain);
+    noise.connect(highpass);
+    highpass.connect(lowpass);
+    lowpass.connect(gain);
     gain.connect(destination);
     noise.start(time, NOISE_BUFFER_OFFSETS.hat);
     noise.stop(time + decay + 0.015);
@@ -419,8 +458,10 @@ export class VoiceBank {
     ctx: AudioContextLike,
     destination: AudioNodeLike,
     time: number,
+    token: ActiveVelocityChar,
     vel: VelocityParams,
   ): void {
+    const profile = OPEN_HAT_VELOCITY_PROFILES[token];
     const decay = 0.32 * vel.decayScale;
     const stopAt = time + decay + 0.03;
 
@@ -434,13 +475,19 @@ export class VoiceBank {
 
     const highpass = ctx.createBiquadFilter();
     highpass.type = 'highpass';
-    highpass.frequency.setValueAtTime(Math.max(3200, 6500 * vel.filterScale), time);
+    highpass.frequency.setValueAtTime(OPEN_HAT_HIGHPASS_HZ, time);
+    highpass.Q.setValueAtTime(profile.highpassQ, time);
+
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.setValueAtTime(profile.lowpassHz, time);
+    lowpass.Q.setValueAtTime(0, time);
 
     const vca = ctx.createGain();
     // Initialize intrinsic gain near zero so cancelling automation at startTime never reverts to 1.0.
     vca.gain.value = 0.0001;
     vca.gain.setValueAtTime(0.0001, time);
-    vca.gain.linearRampToValueAtTime(0.3 * vel.gain, time + 0.002);
+    vca.gain.linearRampToValueAtTime(0.36 * vel.gain, time + 0.002);
     // Use setTargetAtTime for decay so lookahead cancelScheduledValues(chokeTime) preserves prior decay.
     vca.gain.setTargetAtTime(0.0001, time + 0.002, decay / 6);
 
@@ -466,7 +513,8 @@ export class VoiceBank {
 
     oscBus.connect(bandpass);
     bandpass.connect(highpass);
-    highpass.connect(vca);
+    highpass.connect(lowpass);
+    lowpass.connect(vca);
     vca.connect(destination);
 
     const entry: ActiveOpenHat = {
