@@ -106,8 +106,8 @@ To get the strongest outcome from Antigravity's tools (`/grill-me`, `/plan`, `/s
 
 | phase | session | surface / model / command | primary deliverable |
 | :---: | :--- | :--- | :--- |
-| **1** | **Multi-Course UX Design** | Remote or Laptop · `Gemini Neon (High)` · `/grill-me` | `docs/specs/multi-course-ux.md` (no app code) |
-| **2** | **Multi-Course UX + Cross-Course Compiler** | Fresh chat · `Orchestrator` · `/plan` | Multi-course UI + global cross-course `uses:` validation in `scripts/compile-curriculum.ts` |
+| **1** | **Multi-Course UX Exploration (Prototypes-First)** | Remote or Laptop · `Gemini Neon (High)` · `/swarm` (`design-prototypes`) | Live mobile prototypes under `public/prototypes/multi-course-ux/` + `411×816` previews (no `src/app/` edits); optional visual-anchored `/grill-me` -> `docs/specs/multi-course-ux.md` after tapping live options if non-visual edge cases remain |
+| **2** | **Multi-Course UX + Cross-Course Compiler** | Fresh chat · `Orchestrator` · `/plan` | Implement chosen prototype/spec in `src/app/` + global cross-course `uses:` validation in `scripts/compile-curriculum.ts` |
 | **3** | **Wave 1 Shared Research** | Fresh chat · `Gemini Neon (High)` · `/swarm` | `docs/research/pitched-music-foundations.md` + per-course `research/` + pitched pedagogy rules in `PEDAGOGY_PLAYBOOK.md` |
 | **4** | **Wave 1 Coordinated Blueprints & Block RFCs** | Fresh chat · `Gemini Neon (High)` · `/swarm` | `blueprint.md` for Courses 2–4 + unified `rfcs/RFC-003-piano-keyboard.md`, `RFC-004-chord-loop-builder.md`, `RFC-005-melodic-sequencer.md` |
 | **5a** | **Build Shared Pitched Synth + `piano_keyboard`** | Fresh chat · `Orchestrator` · `/plan` *(or `Gemini Neon High` `/boost` for tricky Web Audio polyphony)* | Pitched synth engine + `piano_keyboard` block + playground fixture + mobile Playwright checks |
