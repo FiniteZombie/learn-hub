@@ -25,7 +25,11 @@
     "keyboard-black-key-landmarks",
     "tonic-home-gravity",
     "root-fifth-anchor",
-    "major-minor-third-switch"
+    "major-minor-third-switch",
+    "minor-pentatonic-frame",
+    "major-pentatonic-frame",
+    "major-scale-degree-gravity",
+    "natural-minor-degree-gravity"
   ],
   "lessons": [
     "u1-pulse-and-grid",
@@ -53,7 +57,11 @@
     "kse-u1-keyboard-landmarks",
     "kse-u1-tonic-home-gravity",
     "kse-u1-fifth-anchor-frame",
-    "kse-u1-major-minor-third-switch"
+    "kse-u1-major-minor-third-switch",
+    "kse-u2-minor-pentatonic-frame",
+    "kse-u2-major-pentatonic-frame",
+    "kse-u2-major-scale-gravity",
+    "kse-u2-natural-minor-gravity"
   ],
   "renamed": {
     "concepts": {},

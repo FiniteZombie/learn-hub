@@ -1,0 +1,481 @@
+id: kse-u2-natural-minor-gravity
+title: natural minor gravity (2, b6->5 & b7)
+summary: add 2 and dark b6 (pulling down to 5) to minor pentatonic, contrasting b6 and b7 against major.
+estimatedMinutes: 6
+teaches:
+  - natural-minor-degree-gravity
+uses:
+  - minor-pentatonic-frame
+  - major-scale-degree-gravity
+steps:
+  - id: kse-u2-natural-minor-gravity-s1-pent-vs-natural-minor-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: over the a-e minor drone, which clip adds the dark half-step drop into 5?
+      focusTag: degree
+      correctChoice: B
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: A
+            mode: minor
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: A3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [A3, E4]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [A3]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 2
+              notes: [C4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [D4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [E4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [G4]
+              durationSteps: 4
+              velocity: X
+            - voice: keys
+              step: 12
+              notes: [A4]
+              durationSteps: 4
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: A
+            mode: minor
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: A3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [A3, E4]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [A3]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 2
+              notes: [B3]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [C4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [E4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [F4]
+              durationSteps: 4
+              velocity: X
+            - voice: keys
+              step: 12
+              notes: [E4]
+              durationSteps: 4
+              velocity: x
+      explanation: adding 2 (b) and dark b6 (f) introduces that heavy 1-semitone drop onto 5 (e), turning open a minor pentatonic into full natural minor.
+    hints:
+      - listen to the final two notes of each phrase over the a-e drone.
+      - one phrase stays open and pentatonic; the other steps through 2 and lands on a tight half-step drop down onto 5.
+
+  - id: kse-u2-natural-minor-gravity-s2-natural-minor-map
+    blockType: markdown_callout
+    props:
+      title: natural minor gravity (1 2 b3 4 5 b6 b7)
+      emphasis: tip
+      ctaLabel: got it
+      body: |
+        adding `2` (step bridge between `1` and `b3`) and dark `b6` expands minor pentatonic into full 7-note natural minor (`1 2 b3 4 5 b6 b7`).
+
+        `b6` drops 1 tense semitone onto `5`—heavier than major's warm `6`—while `b7` keeps a whole-step groove cushion under `1` instead of major's sharp `7`.
+
+        finishing unit 2 unlocks melody & lead. off-phone, hum `b6 -> 5` and `b7 -> 1'` over a minor groove on op-1, m8, synth keys, or guitar/bass.
+      audioPreview:
+        kind: pitched
+        keyContext:
+          tonic: A
+          mode: minor
+        bpm: 92
+        bars: 1
+        keysVoice: epiano
+        events:
+          - voice: pad
+            step: 0
+            notes: [A3]
+            durationSteps: 16
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [F4]
+            durationSteps: 4
+            velocity: X
+          - voice: keys
+            step: 4
+            notes: [E4]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [G4]
+            durationSteps: 4
+            velocity: X
+          - voice: keys
+            step: 12
+            notes: [A4]
+            durationSteps: 4
+            velocity: x
+      keyboardPreview:
+        range: 2oct_stacked
+        baseOctave: 3
+        keyContext:
+          tonic: A
+          mode: minor
+        highlightedNotes: [A3, B3, C4, D4, E4, F4, G4]
+        tonicHighlight: full
+        labelMode: degrees
+
+  - id: kse-u2-natural-minor-gravity-s3-flat-six-sigh-mc
+    blockType: multiple_choice
+    props:
+      prompt: in this 2-bar e minor groove, which degree creates bar 2's dark half-step sigh onto 5?
+      shuffleOptions: true
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: E
+          mode: minor
+        bpm: 94
+        bars: 2
+        resolveDownbeat: false
+        keysVoice: epiano
+        drums:
+          kick: X...|....|x...|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [E2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [E2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [B2]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [B3]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 4
+            notes: [D4]
+            durationSteps: 6
+            velocity: X
+          - voice: keys
+            step: 10
+            notes: [B3]
+            durationSteps: 6
+            velocity: x
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [E2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [E2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [B2]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [B3]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 4
+            notes: [C4]
+            durationSteps: 6
+            velocity: X
+          - voice: keys
+            step: 10
+            notes: [B3]
+            durationSteps: 6
+            velocity: x
+      options:
+        - id: flat-six-sigh
+          label: b6, pulling 1 semitone down onto 5
+        - id: raised-six-lift
+          label: raised 6, sitting a whole step above 5
+          diagnosticTag: confuses_dorian_with_natural_minor
+        - id: leading-tone-pull
+          label: 7, scraping 1 semitone below tonic 1
+          diagnosticTag: confuses_leading_tone_and_flat_seventh
+        - id: fourth-below-five
+          label: 4, leaning below 5 instead of above it
+          diagnosticTag: mistakes_fourth_for_fifth
+      correctOptionId: flat-six-sigh
+      explanation: bar 1 outlines an open 5-b7-5 groove (b-d-b), then bar 2 drops the top note to b6 (c), leaning 1 tight semitone down onto 5 (b).
+    hints:
+      - listen to the middle keys note in bar 1 vs. bar 2 while the e-b bass stays identical.
+      - bar 2's tension note sits just 1 tight semitone above 5 (b) and sighs straight back down onto it.
+
+  - id: kse-u2-natural-minor-gravity-s4-lock-flat-six-a
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: hear the a minor cadence, then lock dark b6 leaning 1 semitone above 5.
+      keyContext:
+        tonic: A
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: tonic_only
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      targetNotes: [F4]
+      backingContext:
+        type: cadence
+        chords:
+          - [A3, C4, E4]
+          - [D4, F4, A4]
+          - [E4, G4, B4]
+          - [A3, C4, E4]
+        introSec: 1.8
+      explanation: f is b6 in a minor—it sits 1 semitone above 5 (e) with no black key between them, pulling darkly down into e.
+    hints:
+      - tap play target to hear how the note hangs heavily just above 5 after the cadence.
+      - locate 5 (e) first—7 semitones up from the marked a tonic.
+      - b6 sits 1 semitone above e; since e-f has no black key, tap the white key immediately right of e.
+
+  - id: kse-u2-natural-minor-gravity-s5-expand-a-natural-minor
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: expand a minor pentatonic into full a natural minor by adding 2 and b6.
+      keyContext:
+        tonic: A
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 7
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: note_names
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      starterNotes: [A3, C4, D4, E4, G4]
+      targetNotes: [A3, B3, C4, D4, E4, F4, G4]
+      backingContext:
+        type: drone
+        tonicNote: A3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: adding b (2) between a and c, plus f (b6) right above e, fills both pentatonic gaps to build full 7-note a natural minor.
+    hints:
+      - compare play mine against play target to hear the two missing scale steps.
+      - degree 2 bridges tonic a and minor third c; degree b6 sits 1 semitone above 5 (e).
+      - keep all five starter keys active and add b on the lower manual plus f on the upper manual.
+
+  - id: kse-u2-natural-minor-gravity-s6-c-flat-seven-vs-seven-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: in c minor, which clip keeps natural minor's relaxed whole-step b7 under 1?
+      focusTag: degree
+      correctChoice: A
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: minor
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: C3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [C3, G3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [C4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 3
+              notes: [Eb4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [G4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [Bb4]
+              durationSteps: 4
+              velocity: X
+            - voice: keys
+              step: 12
+              notes: [C5]
+              durationSteps: 4
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: minor
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: C3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [C3, G3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [C4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 3
+              notes: [Eb4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [G4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [B4]
+              durationSteps: 4
+              velocity: X
+            - voice: keys
+              step: 12
+              notes: [C5]
+              durationSteps: 4
+              velocity: x
+      explanation: bb (b7) leaves a smooth whole-step groove cushion under c, whereas b (7) scrapes 1 sharp semitone below tonic like major's leading tone.
+    hints:
+      - focus on the second-to-last note right before the phrase lands on high c.
+      - natural minor's b7 feels smooth and grooving a full whole step below tonic, not tightly pinched right under it.
+
+  - id: kse-u2-natural-minor-gravity-s7-capstone-d-minor-b6
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: hear the d minor cadence and lock dark b6 on bare keys.
+      keyContext:
+        tonic: D
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      targetNotes: [Bb3]
+      backingContext:
+        type: cadence
+        chords:
+          - [D4, F4, A4]
+          - [G3, Bb3, D4]
+          - [A3, C4, E4]
+          - [D4, F4, A4]
+        introSec: 1.8
+      explanation: bb is b6 in d minor, leaning 1 dark semitone above 5 (a) on the black key. unit 2 complete—melody & lead is ready to unlock; hum b6 -> 5 over minor grooves on op-1, m8, synth keys, or guitar/bass to cement the pull.
+    hints:
+      - find the dot marking d between the 2-black-key island, then tap play target.
+      - locate 5 (a) 7 semitones above d, and listen for the dark half-step leaning just above it.
+      - 1 semitone above a lands on the top black key of the 3-black-key island.

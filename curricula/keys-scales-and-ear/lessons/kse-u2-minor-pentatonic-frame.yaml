@@ -1,0 +1,507 @@
+id: kse-u2-minor-pentatonic-frame
+title: minor pentatonic frame (1-b3-4-5-b7)
+summary: build the 5-note minor pentatonic jam net (1, b3, 4, 5, b7) across white- and black-key roots.
+estimatedMinutes: 5
+teaches:
+  - minor-pentatonic-frame
+uses:
+  - major-minor-third-switch
+steps:
+  - id: kse-u2-minor-pentatonic-frame-s1-shell-vs-pentatonic-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: over the same a minor groove, which clip opens up the 5-note minor pentatonic frame?
+      focusTag: degree
+      correctChoice: B
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: A
+            mode: pentatonic_minor
+          bpm: 96
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: A3
+            includeFifth: false
+            durationSec: 1.4
+          drums:
+            kick: X...|....|x...|....
+            snare: ....|x...|....|x...
+            hat: x.x.|x.x.|x.x.|x.x.
+          events:
+            - voice: bass
+              step: 0
+              notes: [A2]
+              durationSteps: 6
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [A2]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 12
+              notes: [E2]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [A3]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 3
+              notes: [C4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [E4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 9
+              notes: [C4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 12
+              notes: [E4]
+              durationSteps: 4
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: A
+            mode: pentatonic_minor
+          bpm: 96
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: A3
+            includeFifth: false
+            durationSec: 1.4
+          drums:
+            kick: X...|....|x...|....
+            snare: ....|x...|....|x...
+            hat: x.x.|x.x.|x.x.|x.x.
+          events:
+            - voice: bass
+              step: 0
+              notes: [A2]
+              durationSteps: 6
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [A2]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 12
+              notes: [E2]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [A3]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 3
+              notes: [C4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [D4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 9
+              notes: [E4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 12
+              notes: [G4]
+              durationSteps: 4
+              velocity: X
+      explanation: the fuller clip wraps the 1-b3-5 minor shell with degree 4 (d) in the middle and b7 (g) on top, opening the 5-note minor pentatonic frame.
+    hints:
+      - both clips share the same drums, bass, and opening 1-b3 climb.
+      - listen to the middle and top notes — one clip cycles only through the 3-note minor shell while the other adds two fresh stepping tones.
+
+  - id: kse-u2-minor-pentatonic-frame-s2-pentatonic-frame-rule
+    blockType: markdown_callout
+    props:
+      title: minor pentatonic (1-b3-4-5-b7)
+      emphasis: tip
+      ctaLabel: got it
+      body: |
+        minor pentatonic wraps your `1-b3-5` shell with `4` (soft lift) and `b7` (grooving whole-step cushion below `1`): **`1, b3, 4, 5, b7`**.
+
+        skipping `2` and `b6` removes both tight half-step clashes for an instant zero-clash jam net.
+
+        `a` minor sits on all white keys (`a-c-d-e-g`), while `c` minor uses black keys `eb` and `bb` (`c-eb-f-g-bb`) — always follow the degree spacing, not just white keys.
+      audioPreview:
+        kind: pitched
+        keyContext:
+          tonic: A
+          mode: pentatonic_minor
+        bpm: 96
+        bars: 1
+        keysVoice: epiano
+        events:
+          - voice: pad
+            step: 0
+            notes: [A3]
+            durationSteps: 16
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [A3]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 3
+            notes: [C4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [D4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 9
+            notes: [E4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 12
+            notes: [G4]
+            durationSteps: 4
+            velocity: x
+      keyboardPreview:
+        range: 2oct_stacked
+        baseOctave: 3
+        keyContext:
+          tonic: C
+          mode: pentatonic_minor
+        highlightedNotes: [C4, Eb4, F4, G4, Bb4]
+        tonicHighlight: full
+        labelMode: degrees
+
+  - id: kse-u2-minor-pentatonic-frame-s3-added-degrees-mc
+    blockType: multiple_choice
+    props:
+      prompt: in this 2-bar clip, which two degrees expand bar 1's minor shell into bar 2's minor pentatonic?
+      shuffleOptions: true
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: E
+          mode: pentatonic_minor
+        bpm: 96
+        bars: 2
+        resolveDownbeat: false
+        keysVoice: epiano
+        drums:
+          kick: X...|....|x...|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [E2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [E2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [E3]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 3
+            notes: [G3]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [B3]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 9
+            notes: [G3]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 12
+            notes: [B3]
+            durationSteps: 4
+            velocity: x
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [E2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [E2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [E3]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 3
+            notes: [G3]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [A3]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 9
+            notes: [B3]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 12
+            notes: [D4]
+            durationSteps: 4
+            velocity: X
+      options:
+        - id: four-and-flat-seven
+          label: 4 and b7 (soft lift and relaxed cushion below 1)
+        - id: drops-tonic-for-tension
+          label: 2 and b6 while dropping tonic 1
+          diagnosticTag: confuses_pentatonic_gap_with_missing_tonic
+        - id: four-and-leading-tone
+          label: 4 and 7 (sharp leading tone pulling into 1)
+          diagnosticTag: confuses_leading_tone_and_flat_seventh
+        - id: major-third-and-sixth
+          label: bright 3 and 6 replacing dark b3
+          diagnosticTag: confuses_major_and_minor_third
+      correctOptionId: four-and-flat-seven
+      explanation: bar 2 keeps the e-g-b (1-b3-5) minor shell intact and adds degree 4 (a) for a soft mid-scale lift plus b7 (d) as a relaxed whole-step cushion below 1.
+    hints:
+      - bar 1 stays strictly on e-g-b (1, b3, 5) over the locked e bass.
+      - listen in bar 2 for one soft stepping note between b3 and 5, plus a grooving whole-step cushion sitting under the octave tonic.
+
+  - id: kse-u2-minor-pentatonic-frame-s4-complete-a-minor-pent
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: add 4 and b7 around locked a-c-e to complete a minor pentatonic.
+      keyContext:
+        tonic: A
+        mode: pentatonic_minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 5
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: degrees
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      lockedNotes: [A3, C4, E4]
+      targetNotes: [A3, C4, D4, E4, G4]
+      backingContext:
+        type: drone
+        tonicNote: A3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: adding d (4) and g (b7) around locked a-c-e completes the 5-note a minor pentatonic frame (a-c-d-e-g) on all white keys.
+    hints:
+      - tap play target to hear all 5 ascending notes over the a drone.
+      - degree 4 sits one whole step above b3 (c), filling the white key between locked c and e.
+      - degree b7 sits 3 semitones above locked e, landing on g.
+
+  - id: kse-u2-minor-pentatonic-frame-s5-c-minor-tentpole-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: over this c-g groove, which clip stays locked in dark c minor pentatonic?
+      focusTag: scale_tentpole
+      correctChoice: A
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: pentatonic_minor
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: C3
+            includeFifth: true
+            durationSec: 1.4
+          drums:
+            kick: X...|....|x...|....
+            snare: ....|x...|....|x...
+            hat: x.x.|x.x.|x.x.|x.x.
+          events:
+            - voice: bass
+              step: 0
+              notes: [C3]
+              durationSteps: 6
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [C3]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 12
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [C4]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 3
+              notes: [Eb4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [F4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 9
+              notes: [G4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 12
+              notes: [Bb4]
+              durationSteps: 4
+              velocity: X
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: pentatonic_minor
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: C3
+            includeFifth: true
+            durationSec: 1.4
+          drums:
+            kick: X...|....|x...|....
+            snare: ....|x...|....|x...
+            hat: x.x.|x.x.|x.x.|x.x.
+          events:
+            - voice: bass
+              step: 0
+              notes: [C3]
+              durationSteps: 6
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [C3]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 12
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [C4]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 3
+              notes: [E4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [F4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 9
+              notes: [G4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 12
+              notes: [B4]
+              durationSteps: 4
+              velocity: X
+      explanation: true c minor pentatonic climbs onto black keys eb (b3) and bb (b7); staying on white keys slips to bright e (3) and urgent b (7), breaking the dark minor frame.
+    hints:
+      - both clips start on c and share the exact same c-g bass and drum groove.
+      - listen to the second note and the top note — one clip keeps dark b3 and relaxed b7, while the other slips onto bright major 3 and sharp 7.
+
+  - id: kse-u2-minor-pentatonic-frame-s6-build-c-minor-pent
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: build c minor pentatonic (1-b3-4-5-b7) on bare keys from locked c.
+      keyContext:
+        tonic: C
+        mode: pentatonic_minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 5
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      lockedNotes: [C4]
+      targetNotes: [C4, Eb4, F4, G4, Bb4]
+      backingContext:
+        type: drone
+        tonicNote: C3
+        includeFifth: true
+        durationSec: 1.4
+      explanation: c minor pentatonic (c-eb-f-g-bb) keeps the exact same 1-b3-4-5-b7 spacing as a minor, using black keys eb (b3) and bb (b7) around white anchors c, f, and g.
+    hints:
+      - tap play target and toggle drone to hear all 5 notes against c and g.
+      - white keys f (4) and g (5) anchor the middle above b3.
+      - count 3 semitones up from c for black key eb (b3), and 3 semitones above g for black key bb (b7).

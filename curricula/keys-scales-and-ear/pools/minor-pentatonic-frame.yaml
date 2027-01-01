@@ -1,0 +1,392 @@
+conceptId: minor-pentatonic-frame
+items:
+  - id: minor-pentatonic-frame-p1-pent-vs-clash-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: which clip stays inside the smooth 1-b3-4-5-b7 minor pentatonic frame without sharp slips?
+      focusTag: degree
+      correctChoice: A
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: D
+            mode: pentatonic_minor
+          bpm: 94
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: D3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [D3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [D4]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 3
+              notes: [F4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [G4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [A4]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 11
+              notes: [C5]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 14
+              notes: [D4]
+              durationSteps: 2
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: D
+            mode: pentatonic_minor
+          bpm: 94
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: D3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [D3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [D4]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 3
+              notes: ['F#4']
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [G4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [A4]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 11
+              notes: ['C#5']
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 14
+              notes: [D4]
+              durationSteps: 2
+              velocity: x
+      explanation: minor pentatonic pairs dark b3 with relaxed b7 over the drone; raising those degrees to 3 and 7 introduces bright, tense slips that break the minor pocket.
+    hints:
+      - listen to the second note and the highest note of the riff against the tonic drone.
+      - one riff slips onto bright major 3 and sharp leading-tone 7 right under the upper tonic.
+      - pick the riff that keeps dark b3 and a relaxed whole-step b7 cushion below home.
+    variation:
+      keys: [C, D, E, F, G]
+      bpm: [86, 110]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: minor-pentatonic-frame-p2-clash-free-expansion-mc
+    blockType: multiple_choice
+    props:
+      prompt: in this 2-bar clip, why does bar 2 expand bar 1's 1-b3-5 shell without sharp half-step clashes?
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: G
+          mode: pentatonic_minor
+        bpm: 96
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: '808'
+        keysVoice: epiano
+        drums:
+          kick: X...|....|x...|..x.
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [G3]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 4
+            notes: [Bb3]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [D4]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 12
+            notes: [Bb3]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 14
+            notes: [G3]
+            durationSteps: 2
+            velocity: x
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [G3]
+            durationSteps: 2
+            velocity: X
+          - voice: keys
+            step: 2
+            notes: [Bb3]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 4
+            notes: [C4]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 8
+            notes: [D4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 10
+            notes: [F4]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 14
+            notes: [D4]
+            durationSteps: 2
+            velocity: x
+      options:
+        - id: adds-4-and-b7-skips-half-steps
+          label: it adds 4 and b7 while skipping sharp half-step pulls 2 and b6
+        - id: drops-tonic-to-leave-gaps
+          label: it drops tonic 1 to leave extra breathing room
+          diagnosticTag: confuses_pentatonic_gap_with_missing_tonic
+        - id: adds-leading-tone-7
+          label: it adds leading-tone 7 right under the octave
+          diagnosticTag: confuses_leading_tone_and_flat_seventh
+        - id: swaps-b3-for-major-3
+          label: it replaces dark b3 with bright major 3
+          diagnosticTag: confuses_major_and_minor_third
+      correctOptionId: adds-4-and-b7-skips-half-steps
+      shuffleOptions: true
+      explanation: bar 2 keeps the 1-b3-5 shell intact and adds 4 and b7, skipping minor's two sharpest half-step tension notes (2 and b6) so every note grooves smoothly.
+    hints:
+      - compare the 3-note shell in bar 1 against the wider 5-note riff in bar 2.
+      - notice the riff stays dark minor and never scrapes a half step under the upper tonic.
+      - adding two open cushion tones around 5 keeps half-step clashes out of the groove.
+    variation:
+      keys: [E, F, G, A]
+      bpm: [86, 110]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: minor-pentatonic-frame-p3-complete-shell-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: add 4 and b7 to the locked 1-b3-5 shell to complete the minor pentatonic frame.
+      keyContext:
+        tonic: F
+        mode: pentatonic_minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 5
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: degrees
+      showKeyBadge: true
+      lockedNotes: [F3, Ab3, C4]
+      targetNotes: [F3, Ab3, Bb3, C4, Eb4]
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: drone
+        tonicNote: F3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: placing 4 a whole step above b3 and b7 a whole step below the upper tonic expands the locked 1-b3-5 shell into the full 5-note minor pentatonic frame.
+    hints:
+      - tap play target and listen for the two new notes filling the gaps around 5.
+      - degree 4 sits 2 semitones above locked b3 and 2 semitones below locked 5.
+      - degree b7 sits 3 semitones above locked 5, leaving a whole-step cushion below the upper tonic.
+    variation:
+      keys: [D, E, F, G, A]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: minor-pentatonic-frame-p4-fix-sharp-seven-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: fix the top note by moving sharp 7 down 1 semitone to relaxed b7.
+      keyContext:
+        tonic: E
+        mode: pentatonic_minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 5
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: note_names
+      showKeyBadge: true
+      lockedNotes: [E3]
+      starterNotes: [G3, A3, B3, 'D#4']
+      targetNotes: [E3, G3, A3, B3, D4]
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: drone
+        tonicNote: E3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: the starter shape has leading-tone 7 pulling tightly toward the upper tonic; dropping only that top note 1 semitone to b7 restores the smooth 1-b3-4-5-b7 frame.
+    hints:
+      - compare play mine against play target—only the highest note sounds too sharp.
+      - tap the highest pre-selected key to clear it, leaving 1, b3, 4, and 5 untouched.
+      - select the adjacent key 1 semitone lower so the top note sits a whole step below upper 1.
+    variation:
+      keys: [C, D, E, G, A]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: minor-pentatonic-frame-p5-bare-groove-build-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: build the 5-note minor pentatonic frame above locked 1 on bare keys over the groove.
+      keyContext:
+        tonic: G
+        mode: pentatonic_minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 5
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      lockedNotes: [G3]
+      targetNotes: [G3, Bb3, C4, D4, F4]
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: groove
+        bpm: 96
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: X...|..x.|x...|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 6
+            notes: [G2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 8
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 24
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 28
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+      explanation: counting 3, 5, 7, and 10 semitones above locked 1 gives 1-b3-4-5-b7 on bare keys in any key, locking straight into the 1-5 bass groove.
+    hints:
+      - start from locked 1 and step up 3 semitones to b3, then 2 more semitones to 4.
+      - add 5 a whole step above 4 (7 semitones above locked 1) to anchor the middle.
+      - finish with b7 sitting 3 semitones above 5, a whole step below the upper tonic.
+    variation:
+      keys: [E, F, G, A]
+      bpm: [86, 110]
+      keysVoices: [epiano, pluck, organ]

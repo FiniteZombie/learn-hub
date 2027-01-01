@@ -1,0 +1,473 @@
+id: kse-u2-major-scale-gravity
+title: major scale gravity (4->3 & 7->1')
+summary: add major's two half-step magnets (4 leaning to 3, 7 pulling up to 1') to hear all 7 degrees by pull.
+estimatedMinutes: 6
+teaches:
+  - major-scale-degree-gravity
+uses:
+  - major-pentatonic-frame
+steps:
+  - id: kse-u2-major-scale-gravity-s1-pent-vs-major-scale-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: over the c drone, which clip adds the two half-step magnetic pulls (4 and 7)?
+      focusTag: degree
+      correctChoice: B
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: major
+          bpm: 96
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: C3
+            includeFifth: false
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [C3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [C4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 2
+              notes: [D4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [E4]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [G4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 10
+              notes: [A4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 13
+              notes: [C5]
+              durationSteps: 3
+              velocity: X
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: major
+          bpm: 96
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: C3
+            includeFifth: false
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [C3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [C4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 2
+              notes: [D4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [F4]
+              durationSteps: 2
+              velocity: X
+            - voice: keys
+              step: 6
+              notes: [E4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [G4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 10
+              notes: [A4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 12
+              notes: [B4]
+              durationSteps: 2
+              velocity: X
+            - voice: keys
+              step: 14
+              notes: [C5]
+              durationSteps: 2
+              velocity: X
+      explanation: adding f (4 leaning down into e) and b (7 pulling tightly up into high c) turns open 5-note major pentatonic into the full 7-note major scale.
+    hints:
+      - listen to the middle and end of each phrase over the c drone.
+      - one phrase stays smooth and open with zero half-step rubs; the other adds two tight 1-semitone pulls.
+      - hear f leaning down into e (4 to 3) and b snapping tightly up into high c (7 to 1').
+
+  - id: kse-u2-major-scale-gravity-s2-major-gravity-map
+    blockType: markdown_callout
+    props:
+      title: major's 7-degree gravity map
+      emphasis: tip
+      ctaLabel: got it
+      body: |
+        adding `4` and `7` to major pentatonic completes the 7-note major scale (`1 2 3 4 5 6 7`).
+
+        hear every degree by pull: stable pillars (`1, 3, 5`), warm steps (`2, 6`), and two half-step magnets.
+
+        `4` leans softly down 1 semitone into `3`; `7` (leading tone) pulls urgently up 1 semitone into `1'`.
+      audioPreview:
+        kind: pitched
+        keyContext:
+          tonic: C
+          mode: major
+        bpm: 92
+        bars: 1
+        keysVoice: epiano
+        events:
+          - voice: pad
+            step: 0
+            notes: [C3]
+            durationSteps: 16
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [F4]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 3
+            notes: [E4]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [B4]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 11
+            notes: [C5]
+            durationSteps: 5
+            velocity: X
+      keyboardPreview:
+        range: 1oct
+        baseOctave: 4
+        keyContext:
+          tonic: C
+          mode: major
+        highlightedNotes: [C4, D4, E4, F4, G4, A4, B4]
+        tonicHighlight: full
+        labelMode: degrees
+
+  - id: kse-u2-major-scale-gravity-s3-sixth-vs-leading-tone-mc
+    blockType: multiple_choice
+    props:
+      prompt: in this 2-bar clip, which degree creates bar 2's tight upward pull into 1' compared to bar 1?
+      shuffleOptions: true
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: C
+          mode: major
+        bpm: 92
+        bars: 2
+        resolveDownbeat: false
+        keysVoice: epiano
+        contextIntro:
+          type: drone
+          tonicNote: C3
+          includeFifth: true
+          durationSec: 1.4
+        events:
+          - voice: pad
+            step: 0
+            notes: [C3]
+            durationSteps: 16
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [C4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 2
+            notes: [E4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 4
+            notes: [G4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [A4]
+            durationSteps: 8
+            velocity: X
+        bar2Events:
+          - voice: pad
+            step: 0
+            notes: [C3]
+            durationSteps: 16
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [C4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 2
+            notes: [E4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 4
+            notes: [G4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [B4]
+            durationSteps: 8
+            velocity: X
+      options:
+        - id: leading-tone-7
+          label: leading tone 7, pulling 1 semitone up into 1'
+        - id: flat-seventh-b7
+          label: relaxed b7, sitting a whole step below 1'
+          diagnosticTag: confuses_leading_tone_and_flat_seventh
+        - id: leaning-fourth-4
+          label: degree 4, leaning down toward 3 instead of 1'
+          diagnosticTag: mistakes_fourth_for_fifth
+        - id: octave-height-only
+          label: the same degree 6 played an octave higher
+          diagnosticTag: confuses_pitch_height_with_degree
+      correctOptionId: leading-tone-7
+      explanation: bar 1 lingers openly on warm 6 (a), while bar 2 climbs to leading tone 7 (b)—just 1 semitone below high c (1')—creating an urgent upward pull home.
+    hints:
+      - bar 1 and bar 2 open with the same rising 1-3-5 arpeggio, then hold different landing notes.
+      - compare bar 2's sustained note against bar 1's warm open 6—bar 2 scrapes sharply right below upper home.
+      - ask which scale degree sits 1 semitone underneath 1' and begs to resolve upward.
+
+  - id: kse-u2-major-scale-gravity-s4-lock-fourth-c
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: hear the cadence, then lock degree 4 (leaning gently down into 3) in c major.
+      keyContext:
+        tonic: C
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: tonic_only
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      targetNotes: [F4]
+      backingContext:
+        type: cadence
+        chords:
+          - [C4, E4, G4]
+          - [F3, A3, C4]
+          - [G3, B3, D4]
+          - [C4, E4, G4]
+        introSec: 1.8
+      explanation: f is degree 4 in c major—it sits 1 semitone above e (3) and leans gently downward into that bright third.
+    hints:
+      - tap play target to hear the c major cadence and the target note leaning softly downward.
+      - toggle drone and test keys just above bright 3 (e)—remember e to f has no black key.
+      - degree 4 sits 5 semitones above c, on the white key immediately left of the 3-black-key group.
+
+  - id: kse-u2-major-scale-gravity-s5-expand-c-major
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: add major's two half-step magnets (4 and 7) to expand c major pentatonic into full c major.
+      keyContext:
+        tonic: C
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 7
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: note_names
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      starterNotes: [C4, D4, E4, G4, A4]
+      targetNotes: [C4, D4, E4, F4, G4, A4, B4]
+      backingContext:
+        type: drone
+        tonicNote: C3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: adding f (4, 1 semitone above e) and b (7, 1 semitone below high c) fills both pentatonic gaps and completes the 7-note c major scale.
+    hints:
+      - keep all 5 pre-selected pentatonic keys active on the upper tier and fill the two missing gaps.
+      - tap play target vs. play mine to hear where the two half-step pulls enter between e-g and above a.
+      - add f (between e and g) for 4 and b (right above a) for leading tone 7.
+
+  - id: kse-u2-major-scale-gravity-s6-g-fourth-vs-seventh-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: in g major, which clip pulls urgently upward 1 semitone into home (7 to 1')?
+      focusTag: degree
+      correctChoice: A
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: major
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: G3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [G3, D4]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [D4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 2
+              notes: [E4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [F#4]
+              durationSteps: 5
+              velocity: X
+            - voice: keys
+              step: 9
+              notes: [G4]
+              durationSteps: 7
+              velocity: X
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: major
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: G3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [G3, D4]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [G3]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 2
+              notes: [A3]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [C4]
+              durationSteps: 5
+              velocity: X
+            - voice: keys
+              step: 9
+              notes: [B3]
+              durationSteps: 7
+              velocity: X
+      explanation: f# (7) scrapes 1 semitone below g and snaps urgently upward into home (7 to 1'), whereas c (4) settles softly downward 1 semitone into b (3).
+    hints:
+      - listen to the final 1-semitone resolution at the end of each phrase over the g-d drone.
+      - one magnet settles gently downward onto bright 3 (b); the other snaps urgently upward into home (g).
+
+  - id: kse-u2-major-scale-gravity-s7-lock-g-leading-tone
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: hear the g major cadence and lock leading tone 7 on bare keys.
+      keyContext:
+        tonic: G
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      targetNotes: [F#4]
+      backingContext:
+        type: cadence
+        chords:
+          - [G3, B3, D4]
+          - [C4, E4, G4]
+          - [D4, F#4, A4]
+          - [G3, B3, D4]
+        introSec: 1.8
+      explanation: f# sits 1 semitone below g on the black key at the left edge of the 3-black-key group, creating g major's urgent leading-tone pull into 1'.
+    hints:
+      - find the dot marking tonic g, then tap play target to hear leading tone 7.
+      - leading tone 7 always sits exactly 1 semitone below home (g)—not 2 semitones down on white f.
+      - step 1 key left from g onto the black key at the left edge of the 3-black-key group (f#).
