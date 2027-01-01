@@ -1,0 +1,3587 @@
+<!DOCTYPE html>
+<!-- learn-hub interactive artifact: theme-final-lineup (synthwave neon-palm jungle) -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>learn-hub // final 5-city theme lineup</title>
+<style>
+  :root,
+  [data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #000000;
+    --surface: #0b0d14;
+    --surface-elevated: #141826;
+    --surface-alt: #05070c;
+    --border: #2a3142;
+    --border-subtle: #1c2230;
+    --border-strong: #424d66;
+    --text: #f8fafc;
+    --text-muted: #cbd5e1;
+    --muted: #94a3b8;
+    /* Colorblind-safe shared status grammar (NEVER shifted by city theme) */
+    --good: #00e5ff;
+    --good-strong: #0099c8;
+    --good-bg: rgba(0, 229, 255, 0.14);
+    --good-bg-solid: #042530;
+    --good-ink: #00131a;
+    --bad: #ff5c72;
+    --bad-strong: #d92646;
+    --bad-bg: rgba(255, 92, 114, 0.15);
+    --bad-ink: #ffffff;
+    --warn: #ffd13b;
+    --warn-strong: #d99b00;
+    --warn-bg: rgba(255, 209, 59, 0.14);
+    --warn-ink: #1a1000;
+    --neon-cyan: #00f0ff;
+    --neon-blue: #3b82f6;
+    --neon-magenta: #ff2ebd;
+    --neon-violet: #a855f7;
+    --chrome: #cbd5e1;
+    --chrome-hi: #f8fafc;
+    --chrome-dark: #475569;
+    --wood-edge: #6b4e3d;
+    --glass-bg: rgba(7, 11, 20, 0.78);
+    --glass-bg-strong: rgba(8, 13, 24, 0.94);
+    --glass-border: rgba(0, 229, 255, 0.30);
+    --glass-border-muted: rgba(148, 163, 184, 0.24);
+    --glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.76), 0 0 0 1px rgba(0, 229, 255, 0.08) inset;
+    --vignette-top: linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.34) 55%, rgba(0, 0, 0, 0) 100%);
+    --vignette-bottom: linear-gradient(to top, rgba(0, 0, 0, 0.84) 0%, rgba(0, 0, 0, 0.38) 58%, rgba(0, 0, 0, 0) 100%);
+    --map-ring-glow: drop-shadow(0 0 3px rgba(0, 229, 255, 0.7));
+    --road-shadow: rgba(0, 0, 0, 0.82);
+  }
+
+  [data-theme='light'] {
+    color-scheme: light;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-elevated: #f1f5f9;
+    --surface-alt: #eef2f6;
+    --border: #cbd5e1;
+    --border-subtle: #e2e8f0;
+    --border-strong: #64748b;
+    --text: #0f172a;
+    --text-muted: #334155;
+    --muted: #475569;
+    --good: #0369a1;
+    --good-strong: #026aa2;
+    --good-bg: rgba(2, 132, 199, 0.12);
+    --good-bg-solid: #e0f2fe;
+    --good-ink: #ffffff;
+    --bad: #be123c;
+    --bad-strong: #be123c;
+    --bad-bg: rgba(225, 29, 72, 0.10);
+    --bad-ink: #ffffff;
+    --warn: #92400e;
+    --warn-strong: #b45309;
+    --warn-bg: rgba(217, 119, 6, 0.14);
+    --warn-ink: #ffffff;
+    --neon-cyan: #0e7490;
+    --neon-blue: #2563eb;
+    --neon-magenta: #be185d;
+    --neon-violet: #7c3aed;
+    --chrome: #64748b;
+    --chrome-hi: #0f172a;
+    --chrome-dark: #94a3b8;
+    --wood-edge: #9a745b;
+    --glass-bg: rgba(255, 255, 255, 0.84);
+    --glass-bg-strong: rgba(255, 255, 255, 0.96);
+    --glass-border: rgba(3, 105, 161, 0.34);
+    --glass-border-muted: rgba(100, 116, 139, 0.30);
+    --glass-shadow: 0 10px 24px rgba(15, 23, 42, 0.14), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+    --vignette-top: linear-gradient(to bottom, rgba(248, 250, 252, 0.84) 0%, rgba(248, 250, 252, 0.36) 58%, rgba(248, 250, 252, 0) 100%);
+    --vignette-bottom: linear-gradient(to top, rgba(248, 250, 252, 0.90) 0%, rgba(248, 250, 252, 0.34) 60%, rgba(248, 250, 252, 0) 100%);
+    --map-ring-glow: none;
+    --road-shadow: rgba(15, 23, 42, 0.16);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2.5px solid var(--good);
+    outline-offset: 2px;
+  }
+
+  /* =========================================================================
+     TOP EXPLORER HEADER
+     ========================================================================= */
+  .lab-shell {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px 16px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .lab-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+  }
+
+  .lab-header-inner {
+    max-width: 1408px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .lab-header-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .lab-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .lab-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    color: var(--text);
+  }
+
+  .lab-subtitle {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .lab-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lab-btn {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .lab-btn:hover {
+    border-color: var(--good);
+  }
+
+  .lab-btn-active {
+    border-color: var(--good);
+    background: var(--good-bg-solid);
+    color: var(--good);
+  }
+
+  .lab-slider-pill {
+    min-height: 48px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    max-width: 100%;
+  }
+
+  .lab-slider-pill input[type="range"] {
+    width: 96px;
+    min-height: 48px;
+    min-width: 48px;
+    accent-color: var(--good);
+    cursor: pointer;
+  }
+
+  .lab-slider-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--good);
+    min-width: 38px;
+    text-align: right;
+  }
+
+  .jump-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .jump-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .jump-pill {
+    flex: 0 0 auto;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .jump-pill:hover,
+  .jump-pill.active {
+    border-color: var(--good);
+    color: var(--text);
+    background: var(--surface-elevated);
+  }
+
+  .swatch-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    display: inline-block;
+    flex: 0 0 auto;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .grammar-bar {
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    font-size: 12px;
+  }
+
+  .grammar-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .g-good { color: var(--good); }
+  .g-warn { color: var(--warn); }
+  .g-bad { color: var(--bad); }
+  .g-muted { color: var(--muted); }
+
+  /* =========================================================================
+     5-CITY LOCKED LINEUP GRID
+     ========================================================================= */
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  @media (max-width: 960px) {
+    .theme-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .theme-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 160ms ease;
+    scroll-margin-top: 138px;
+  }
+
+  .theme-card:hover {
+    border-color: var(--border-strong);
+  }
+
+  .theme-card-head {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .theme-card-meta {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .theme-card-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .course-order-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--good);
+    background: var(--good-bg);
+    color: var(--good);
+  }
+
+  .theme-card-name {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .theme-badge-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+    background: var(--surface-elevated);
+  }
+
+  .theme-card-desc {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .theme-swatches {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .theme-swatch-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .expand-btn {
+    flex: 0 0 auto;
+    min-height: 48px;
+    min-width: 118px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--good);
+    background: var(--good-bg);
+    color: var(--good);
+    font-size: 12px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .expand-btn:hover {
+    background: var(--good);
+    color: var(--good-ink);
+  }
+
+  .mini-city-wrap {
+    position: relative;
+    width: 100%;
+    background: var(--bg);
+    cursor: pointer;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .mini-city-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  .mini-city-hint {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .verify-strip-section {
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--surface-alt);
+  }
+
+  .verify-strip-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .verify-canvas {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .verify-floor-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+
+  .verify-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .verify-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 3px 5px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.30);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    min-width: 0;
+  }
+
+  [data-theme='light'] .verify-item {
+    background: rgba(255, 255, 255, 0.62);
+    border-color: rgba(100, 116, 139, 0.22);
+  }
+
+  .verify-item svg {
+    display: block;
+    width: 100%;
+    max-width: 118px;
+    height: 46px;
+  }
+
+  .verify-caption {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  /* =========================================================================
+     EXPANDED 411x816 STUDIO OVERLAY (WIDE) & FULL-BLEED MODE (NARROW / CLEAN)
+     ========================================================================= */
+  .studio-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(0, 0, 0, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  [data-theme='light'] .studio-backdrop {
+    background: rgba(15, 23, 42, 0.52);
+  }
+
+  .studio-backdrop.open {
+    display: flex;
+  }
+
+  .studio-layout {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 20px;
+    max-width: 1060px;
+    width: 100%;
+    max-height: calc(100dvh - 32px);
+  }
+
+  .phone-bezel-wrap {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .phone-frame {
+    width: 411px;
+    height: min(816px, calc(100dvh - 36px));
+    max-width: 100%;
+    border-radius: 28px;
+    border: 2px solid var(--border-strong);
+    background: var(--bg);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(0, 229, 255, 0.14);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: width 180ms ease, height 180ms ease;
+  }
+
+  .phone-frame.width-360 {
+    width: 360px;
+    height: min(800px, calc(100dvh - 36px));
+  }
+
+  .studio-controls {
+    flex: 1 1 340px;
+    max-width: 420px;
+    min-width: 280px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+    max-height: min(816px, calc(100dvh - 36px));
+  }
+
+  .studio-controls-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .studio-controls-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .studio-controls-sub {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-alt);
+  }
+
+  .control-group-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-muted);
+  }
+
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .slider-row-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .slider-row input[type="range"] {
+    width: 100%;
+    min-height: 48px;
+    accent-color: var(--good);
+    cursor: pointer;
+  }
+
+  .control-btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .control-btn-row .lab-btn {
+    flex: 1 1 auto;
+  }
+
+  .city-switcher-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .city-switch-btn {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .city-switch-btn.active {
+    border: 2px solid var(--good);
+    background: var(--good-bg);
+    color: var(--text);
+  }
+
+  .token-readout {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  /* =========================================================================
+     INSIDE THE 411x816 PORTRAIT PHONE APP
+     ========================================================================= */
+  .course-map-stage {
+    position: relative;
+    flex: 1 1 0%;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .course-map-viewport {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+  }
+
+  .course-map-viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .course-map-canvas {
+    position: relative;
+    width: 100%;
+  }
+
+  .course-map-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  .course-map-hit-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .map-node-hit {
+    position: absolute;
+    pointer-events: auto;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    border-radius: 8px;
+    min-width: 48px;
+    min-height: 48px;
+    touch-action: pan-y;
+    cursor: pointer;
+  }
+
+  .map-edge-vignette-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 68px;
+    background: var(--vignette-top);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .map-edge-vignette-bottom {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 126px;
+    background: var(--vignette-bottom);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .map-glass {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border-muted);
+    box-shadow: var(--glass-shadow);
+  }
+
+  .map-glass-strong {
+    background: var(--glass-bg-strong);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border: 1.5px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+  }
+
+  .map-overlay-top {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 18;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .map-top-corners {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .map-corner-stats-pill {
+    pointer-events: auto;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 11px 0 7px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    color: var(--text);
+  }
+
+  .map-ring-wrap {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .map-ring-arc {
+    filter: var(--map-ring-glow);
+  }
+
+  .map-right-pill {
+    pointer-events: auto;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .map-right-pill-due {
+    border: 1.5px solid var(--good);
+    background: var(--good-strong);
+    color: var(--good-ink);
+    box-shadow: var(--glass-shadow);
+  }
+
+  .map-stats-popover {
+    pointer-events: auto;
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .map-thumb-dock {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .map-thumb-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .map-sector-toggle,
+  .map-recenter-btn {
+    pointer-events: auto;
+    min-height: 48px;
+    min-width: 84px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1.5px solid var(--good);
+    color: var(--good);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .map-sector-drawer {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    padding: 5px;
+    border-radius: 14px;
+  }
+
+  .map-sector-btn {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 6px;
+    border-radius: 10px;
+    border: 1px solid var(--good);
+    background: var(--good-bg);
+    color: var(--good);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .map-sector-btn-upcoming {
+    border-style: dashed;
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--muted);
+  }
+
+  .map-cta-bar {
+    pointer-events: auto;
+    border-radius: 16px;
+    padding: 6px 6px 6px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .map-cta-meta {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .map-cta-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+
+  .map-cta-sub {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--good);
+  }
+
+  .map-cta-btn {
+    flex: 0 0 auto;
+    min-height: 48px;
+    min-width: 82px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--good);
+    background: var(--good);
+    color: var(--good-ink);
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .map-peek-bar {
+    pointer-events: auto;
+    border-radius: 16px;
+    padding: 8px 8px 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .map-peek-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .map-peek-title-wrap {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .map-peek-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+
+  .map-peek-pips-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .mini-pips {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .mini-pip {
+    width: 9px;
+    height: 5px;
+    border-radius: 1px;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+  }
+
+  .mini-pip-good {
+    background: var(--good);
+    border-color: var(--good);
+  }
+
+  .mini-pip-warn {
+    background: var(--warn);
+    border-color: var(--warn);
+  }
+
+  .map-peek-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+  }
+
+  .map-peek-btn {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .map-peek-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .map-peek-action {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1.5px solid var(--good);
+    background: var(--good);
+    color: var(--good-ink);
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .map-peek-action:disabled {
+    background: var(--surface-elevated);
+    border-color: var(--border);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+
+  .phone-bottom-nav {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .phone-nav-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px 4px;
+  }
+
+  .phone-nav-btn.active {
+    color: var(--good);
+    background: var(--good-bg);
+    border-color: var(--good);
+  }
+
+  .phone-nav-icon {
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  .mobile-tweak-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 61px;
+    z-index: 30;
+    max-height: 70%;
+    overflow-y: auto;
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1.5px solid var(--good);
+    border-radius: 18px 18px 0 0;
+    padding: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mobile-tweak-sheet.open {
+    display: flex;
+  }
+
+  /* =========================================================================
+     NARROW VIEWPORTS (<= 480px) AND ?clean=1 FULL-BLEED OVERRIDES
+     ========================================================================= */
+  body.clean-mode .lab-header { padding: 8px 10px; }
+  body.clean-mode .lab-shell { padding: 10px 10px 28px; }
+  body.clean-mode .theme-grid { grid-template-columns: 1fr; gap: 14px; }
+  body.clean-mode .studio-backdrop { padding: 0; background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body.clean-mode .studio-layout { max-width: none; max-height: none; width: 100%; height: 100dvh; gap: 0; }
+  body.clean-mode .phone-bezel-wrap { width: 100%; height: 100%; }
+  body.clean-mode .phone-frame,
+  body.clean-mode .phone-frame.width-360 { width: 100%; height: 100dvh; border-radius: 0; border: none; box-shadow: none; }
+  body.clean-mode .studio-controls { display: none; }
+
+  @media (max-width: 480px) {
+    .lab-header { padding: 8px 10px; }
+    .lab-shell { padding: 10px 10px 28px; }
+    .theme-card-head { padding: 10px; flex-wrap: wrap; }
+    .expand-btn { width: 100%; }
+    .verify-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px; }
+    .studio-backdrop { padding: 0; background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .studio-layout { max-width: none; max-height: none; width: 100%; height: 100dvh; gap: 0; }
+    .phone-bezel-wrap { width: 100%; height: 100%; }
+    .phone-frame,
+    .phone-frame.width-360 { width: 100%; height: 100dvh; border-radius: 0; border: none; box-shadow: none; }
+    .studio-controls { display: none; }
+  }
+
+  /* =========================================================================
+     AMBIENT ~124 BPM MAP ANIMATIONS + REDUCED MOTION
+     ========================================================================= */
+  .floor-pulse { animation: floorPulse 968ms ease-in-out infinite; }
+  .traffic-a { animation: trafficRunA 1.4s linear infinite; }
+  .traffic-b { animation: trafficRunB 1.65s linear infinite; }
+  .barrier-flow { animation: barrierScroll 1.15s linear infinite; }
+  .beacon-float { animation: beaconFloat 1.45s ease-in-out infinite; }
+  .due-radar { animation: dueRadar 1.45s ease-in-out infinite; }
+  .street-pulse { animation: streetPulse 1.93s ease-in-out infinite; }
+
+  @keyframes floorPulse {
+    0% { opacity: 0.68; }
+    50% { opacity: 1; }
+    100% { opacity: 0.82; }
+  }
+  @keyframes trafficRunA {
+    from { stroke-dashoffset: 140; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes trafficRunB {
+    from { stroke-dashoffset: 168; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes barrierScroll {
+    to { stroke-dashoffset: -24; }
+  }
+  @keyframes beaconFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  @keyframes dueRadar {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50% { transform: scale(1.03); opacity: 0.52; }
+  }
+  @keyframes streetPulse {
+    0%, 100% { opacity: 0.18; }
+    50% { opacity: 0.42; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .floor-pulse,
+    .traffic-a,
+    .traffic-b,
+    .barrier-flow,
+    .beacon-float,
+    .due-radar,
+    .street-pulse {
+      animation: none !important;
+    }
+    * {
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="lab-header" id="lab-header">
+  <div class="lab-header-inner">
+    <div class="lab-header-top">
+      <div class="lab-brand">
+        <h1 class="lab-title">learn-hub // final 5-city theme lineup</h1>
+        <p class="lab-subtitle">locked 5-course world · circuitry · jungle-canopy treehouses · serene neon-zen creek · eurorack · vinyl-metro</p>
+      </div>
+      <div class="lab-toolbar">
+        <button type="button" class="lab-btn" id="btn-mode-toggle" aria-pressed="false">
+          <span aria-hidden="true">◑</span>
+          <span id="mode-toggle-label">light mode</span>
+        </button>
+        <label class="lab-slider-pill" for="global-glow">
+          <span>glow</span>
+          <input id="global-glow" type="range" min="0" max="200" step="5" value="100" aria-label="global glow intensity" />
+          <span class="lab-slider-val" id="global-glow-val">100%</span>
+        </label>
+      </div>
+    </div>
+    <nav class="jump-strip" id="jump-strip" aria-label="quick-jump locked 5 cities"></nav>
+  </div>
+</header>
+
+<main class="lab-shell" id="lab-shell">
+  <section class="grammar-bar" aria-label="shared colorblind-safe status grammar">
+    <span class="g-muted">locked status grammar across all 5 cities:</span>
+    <div class="grammar-items">
+      <span class="g-good">◆ 5/5 mastered</span>
+      <span class="g-good">✓ 3/5 solid</span>
+      <span class="g-good">● due</span>
+      <span class="g-warn">◷ 4am consolidating</span>
+      <span class="g-good">▶ run ready</span>
+      <span class="g-bad">× 0♥ zero hearts</span>
+      <span class="g-muted">! locked</span>
+      <span class="g-warn">! box 2 blocking</span>
+    </div>
+  </section>
+
+  <section class="theme-grid" id="theme-grid" aria-label="final locked five-city theme cards"></section>
+</main>
+
+<!-- Expanded Interactive 411x816 OLED Portrait Preview Studio -->
+<div class="studio-backdrop" id="studio-backdrop" role="dialog" aria-modal="true" aria-label="expanded interactive city preview">
+  <div class="studio-layout">
+    <div class="phone-bezel-wrap">
+      <div class="phone-frame" id="phone-frame">
+        <div class="course-map-stage" id="phone-stage">
+          <div class="course-map-viewport" id="phone-viewport">
+            <div class="course-map-canvas" id="phone-canvas">
+              <div id="phone-svg-mount"></div>
+              <div class="course-map-hit-layer" id="phone-hit-layer"></div>
+            </div>
+          </div>
+
+          <div class="map-edge-vignette-top" aria-hidden="true"></div>
+          <div class="map-edge-vignette-bottom" aria-hidden="true"></div>
+
+          <!-- Top corner overlay pills -->
+          <div class="map-overlay-top">
+            <div class="map-top-corners">
+              <button type="button" class="map-corner-stats-pill map-glass" id="phone-stats-btn" aria-expanded="false">
+                <span class="map-ring-wrap" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 28 28">
+                    <circle cx="14" cy="14" r="10.5" fill="none" stroke="var(--border)" stroke-width="2.6" />
+                    <circle class="map-ring-arc" cx="14" cy="14" r="10.5" fill="none" stroke="var(--good)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="66" stroke-dashoffset="22" transform="rotate(-90 14 14)" />
+                  </svg>
+                </span>
+                <span class="g-good">5♥</span>
+                <span class="g-muted">·</span>
+                <span>4d</span>
+              </button>
+
+              <button type="button" class="map-right-pill map-right-pill-due" id="phone-due-btn">
+                <span>● 1 due</span>
+              </button>
+            </div>
+
+            <div class="map-stats-popover map-glass-strong" id="phone-stats-popover" hidden>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <strong id="popover-city-label">circuitry</strong>
+                <span class="g-good">5/5 hearts · 4-day streak</span>
+              </div>
+              <div style="color:var(--muted);">tap any node to inspect pips, prereqs, and uplink beams. status grammar stays locked across all 5 courses.</div>
+            </div>
+          </div>
+
+          <!-- Bottom thumb dock -->
+          <div class="map-thumb-dock" id="phone-thumb-dock">
+            <div class="map-sector-drawer map-glass-strong" id="phone-sector-drawer" hidden>
+              <button type="button" class="map-sector-btn" data-sector-y="12">sec 01 ●</button>
+              <button type="button" class="map-sector-btn" data-sector-y="480">sec 02</button>
+              <button type="button" class="map-sector-btn map-sector-btn-upcoming" data-sector-y="706">sec 03</button>
+            </div>
+
+            <div class="map-thumb-controls" id="phone-thumb-controls">
+              <button type="button" class="map-sector-toggle map-glass-strong" id="phone-sector-toggle" aria-expanded="false">
+                sec 01 ▾
+              </button>
+              <button type="button" class="map-recenter-btn map-glass-strong" id="phone-recenter-btn" hidden>
+                ◎ active
+              </button>
+            </div>
+
+            <div class="map-cta-bar map-glass-strong" id="phone-cta-bar">
+              <div class="map-cta-meta">
+                <p class="map-cta-title" id="phone-cta-title">next: groove pocket</p>
+                <p class="map-cta-sub" id="phone-cta-sub">▶ ready · 4 min</p>
+              </div>
+              <button type="button" class="map-cta-btn" id="phone-cta-run">▶ run</button>
+            </div>
+
+            <div class="map-peek-bar map-glass-strong" id="phone-peek-bar" hidden>
+              <div class="map-peek-head">
+                <div class="map-peek-title-wrap">
+                  <p class="map-peek-title" id="peek-title">node</p>
+                  <div class="map-peek-pips-row">
+                    <span class="mini-pips" id="peek-pips"></span>
+                    <span id="peek-state-badge">◆ 5/5</span>
+                  </div>
+                </div>
+                <div class="map-peek-controls">
+                  <button type="button" class="map-peek-btn" id="peek-details-btn" aria-expanded="false">info</button>
+                  <button type="button" class="map-peek-btn" id="peek-close-btn" aria-label="close inspector">×</button>
+                </div>
+              </div>
+              <div class="map-peek-drawer" id="peek-drawer" hidden>
+                <div id="peek-summary"></div>
+                <button type="button" class="map-peek-action" id="peek-action-btn">▶ start practice</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mobile / clean-mode slide-up tweak sheet -->
+          <div class="mobile-tweak-sheet" id="mobile-tweak-sheet" aria-label="live city tweak controls">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="font-size:14px;" id="mobile-tweak-title">tweak city</strong>
+              <button type="button" class="lab-btn" id="mobile-tweak-close">done</button>
+            </div>
+            <div id="mobile-tweak-body"></div>
+          </div>
+        </div>
+
+        <nav class="phone-bottom-nav" aria-label="portrait preview navigation">
+          <button type="button" class="phone-nav-btn active" id="nav-map-btn">
+            <span class="phone-nav-icon" aria-hidden="true">◈</span>
+            <span>map</span>
+          </button>
+          <button type="button" class="phone-nav-btn" id="nav-tweak-btn">
+            <span class="phone-nav-icon" aria-hidden="true">⫶</span>
+            <span>tweak</span>
+          </button>
+          <button type="button" class="phone-nav-btn" id="nav-mode-btn">
+            <span class="phone-nav-icon" aria-hidden="true">◑</span>
+            <span id="nav-mode-text">light</span>
+          </button>
+          <button type="button" class="phone-nav-btn" id="nav-back-btn">
+            <span class="phone-nav-icon" aria-hidden="true">⊞</span>
+            <span>lineup</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Desktop Side Tweak Controls -->
+    <aside class="studio-controls" id="studio-controls" aria-label="live theme customization panel">
+      <div class="studio-controls-head">
+        <div>
+          <h2 class="studio-controls-title" id="studio-theme-name">circuitry</h2>
+          <p class="studio-controls-sub" id="studio-theme-desc">baseline pcb expressways</p>
+        </div>
+        <button type="button" class="lab-btn" id="studio-close-btn" aria-label="close expanded preview">× close</button>
+      </div>
+
+      <div class="control-group">
+        <span class="control-group-title">viewport &amp; mode</span>
+        <div class="control-btn-row">
+          <button type="button" class="lab-btn lab-btn-active" id="btn-w-411">411×816</button>
+          <button type="button" class="lab-btn" id="btn-w-360">360×800</button>
+          <button type="button" class="lab-btn" id="btn-studio-mode">◑ light</button>
+        </div>
+      </div>
+
+      <div class="control-group" id="desktop-sliders-mount"></div>
+
+      <div class="control-group">
+        <span class="control-group-title">switch locked city in preview</span>
+        <div class="city-switcher-grid" id="studio-city-switcher"></div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-group-title">live palette tokens (status grammar locked)</span>
+        <div class="token-readout" id="studio-token-readout"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================================
+     COLOR MATH HELPERS (ZERO-DEPENDENCY HEX <-> HSL)
+     ========================================================================= */
+  function hexToRgb(hex) {
+    const clean = hex.replace('#', '').trim();
+    const num = parseInt(clean.length === 3
+      ? clean.split('').map(c => c + c).join('')
+      : clean, 16);
+    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        case b: h = (r - g) / d + 4; break;
+      }
+      h /= 6;
+    }
+    return { h: h * 360, s: s * 100, l: l * 100 };
+  }
+
+  function hslToHex(h, s, l) {
+    h = ((h % 360) + 360) % 360;
+    s = Math.max(0, Math.min(100, s)) / 100;
+    l = Math.max(0, Math.min(100, l)) / 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; b = 0; }
+    else if (h < 120) { r = x; g = c; b = 0; }
+    else if (h < 180) { r = 0; g = c; b = x; }
+    else if (h < 240) { r = 0; g = x; b = c; }
+    else if (h < 300) { r = x; g = 0; b = c; }
+    else { r = c; g = 0; b = x; }
+    const toHex = v => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+    return '#' + toHex(r) + toHex(g) + toHex(b);
+  }
+
+  function shiftHex(hex, hueDelta, satPct) {
+    const rgb = hexToRgb(hex);
+    const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    return hslToHex(hsl.h + hueDelta, Math.min(100, hsl.s * (satPct / 100)), hsl.l);
+  }
+
+  function hexAlpha(hex, alpha) {
+    const { r, g, b } = hexToRgb(hex);
+    return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+  }
+
+  /* =========================================================================
+     FINAL LOCKED 5-CITY LINEUP (IN COURSE ORDER)
+     ========================================================================= */
+  const THEMES = [
+    {
+      id: 'circuitry',
+      courseOrder: '01 · drums',
+      name: 'circuitry',
+      shortLabel: 'drums · circuitry',
+      badge: 'baseline · pcb',
+      courseTitle: 'drum-sequencing',
+      tagline: '45° chamfered skyscrapers · 26px mitered pcb circuit-bus expressways',
+      amb1: '#00e5ff',
+      amb2: '#3b82f6',
+      amb3: '#a855f7',
+      dark: {
+        roof: '#0c1324', roofHi: '#111b33', roofDim: '#070b14',
+        wallFront: '#0a1328', wallFrontDim: '#060a14',
+        wallSide: '#050a18', wallSideDim: '#04070e',
+        subblock: '#060a14', subblockEdge: '#17233f',
+        roadDeck: '#090f1d'
+      },
+      light: {
+        roof: '#ffffff', roofHi: '#f0f9ff', roofDim: '#f1f5f9',
+        wallFront: '#d6e4f4', wallFrontDim: '#e2e8f0',
+        wallSide: '#b6cbe3', wallSideDim: '#cbd5e1',
+        subblock: '#e6eef7', subblockEdge: '#cbd5e1',
+        roadDeck: '#d3deec'
+      },
+      sectors: ['foundation', 'pocket grid', 'polyrhythm'],
+      lessons: [
+        { title: 'pulse anchor', summary: 'steady internal pulse and downbeat placement across bars.' },
+        { title: 'backbeat lock', summary: 'consistent snare anchor dynamics with relaxed subdivisions.' },
+        { title: 'subdivision grid', summary: 'hearing clean sixteenth spaces between primary accents.' },
+        { title: 'groove pocket', summary: 'micro-timing consistency between low and mid kit voices.' },
+        { title: 'ghost phrasing', summary: 'low-velocity dynamic contrast without rushing the tempo.' },
+        { title: 'syncopated lift', summary: 'anticipation accents placed cleanly against steady pulse.' },
+        { title: 'turnaround fill', summary: 'bar-ending cadence that resolves straight back to beat one.' }
+      ]
+    },
+    {
+      id: 'jungle-canopy',
+      courseOrder: '02 · keys',
+      name: 'jungle-canopy',
+      shortLabel: 'keys · jungle canopy',
+      badge: 'synthwave palms',
+      courseTitle: 'keys-scales-and-ear',
+      tagline: 'neon-rim palm treehouses & glowing bromeliad rosettes · twin knobby tire-tread trails',
+      amb1: '#ff2ebd',
+      amb2: '#a855f7',
+      amb3: '#00f0ff',
+      dark: {
+        roof: '#0d071c', roofHi: '#150b2b', roofDim: '#080412',
+        wallFront: '#0b0618', wallFrontDim: '#06030e',
+        wallSide: '#070310', wallSideDim: '#04020a',
+        subblock: '#0a0516', subblockEdge: '#321452',
+        roadDeck: '#0c0618'
+      },
+      light: {
+        roof: '#fdfaff', roofHi: '#f8efff', roofDim: '#f2eff7',
+        wallFront: '#e6d8f6', wallFrontDim: '#e4e0eb',
+        wallSide: '#d0b9ec', wallSideDim: '#d0cbd8',
+        subblock: '#f0e6fa', subblockEdge: '#d4bee8',
+        roadDeck: '#e2d4f0'
+      },
+      sectors: ['canopy walk', 'neon palms', 'orchid mist'],
+      lessons: [
+        { title: 'keyboard home', summary: 'orienting hand shape around black-key landmarks across the treetop deck.' },
+        { title: 'whole & half', summary: 'hearing adjacent step intervals cleanly along the glowing canopy trail.' },
+        { title: 'major scale', summary: 'smooth thumb-under phrasing along bright sunlit canopy intervals.' },
+        { title: 'interval ear', summary: 'recognizing thirds, fifths, and octaves instantly by relative glow.' },
+        { title: 'minor color', summary: 'contrasting natural minor mood shifts against major anchors.' },
+        { title: 'pentatonic run', summary: 'effortless five-note melodic leaps without awkward tensions.' },
+        { title: 'relative keys', summary: 'bridging paired major and minor scales across the upper canopy.' }
+      ]
+    },
+    {
+      id: 'neon-zen-creek',
+      courseOrder: '03 · chords',
+      name: 'neon-zen-creek',
+      shortLabel: 'chords · zen creek',
+      badge: 'serene garden creeks',
+      courseTitle: 'chords-and-progressions',
+      tagline: 'swept-eave pagodas & shoji lattice · serene single-channel creeks & cyan-rimmed zen stones',
+      amb1: '#38bdf8',
+      amb2: '#c084fc',
+      amb3: '#7dd3fc',
+      dark: {
+        roof: '#0f1224', roofHi: '#181b38', roofDim: '#070b14',
+        wallFront: '#11152c', wallFrontDim: '#060914',
+        wallSide: '#080b1a', wallSideDim: '#04060e',
+        subblock: '#0a0f1f', subblockEdge: '#1e2c4a',
+        roadDeck: '#091424'
+      },
+      light: {
+        roof: '#ffffff', roofHi: '#f5f3ff', roofDim: '#f1f5f9',
+        wallFront: '#ddd6fe', wallFrontDim: '#e2eaf0',
+        wallSide: '#c4b5fd', wallSideDim: '#cad6e0',
+        subblock: '#e7f2fa', subblockEdge: '#c4dced',
+        roadDeck: '#d6e9f8'
+      },
+      sectors: ['moss court', 'stepping stones', 'moon pavilion'],
+      lessons: [
+        { title: 'triad poise', summary: 'stacking root, third, and fifth with balanced harmonic calm.' },
+        { title: 'major & minor', summary: 'hearing the single-semitone heart that shifts triad emotion.' },
+        { title: 'diatonic path', summary: 'building every native chord naturally from a single scale.' },
+        { title: 'smooth voice', summary: 'using chord inversions so fingers glide like water over stone.' },
+        { title: 'cadence rest', summary: 'feeling tension resolve gently back to the home tonic chord.' },
+        { title: 'seventh glow', summary: 'adding lush seventh extensions without crowding the voicing.' },
+        { title: 'borrowed tint', summary: 'introducing subtle modal color chords for expressive turns.' }
+      ]
+    },
+    {
+      id: 'eurorack',
+      courseOrder: '04 · melody',
+      name: 'eurorack',
+      shortLabel: 'melody · eurorack',
+      badge: 'modular 3u skiff',
+      courseTitle: 'melody-and-lead',
+      tagline: 'sharp 3u aluminum faceplates, 4 screws & oscilloscope meters · catenary cv patch cords',
+      amb1: '#6366f1',
+      amb2: '#38bdf8',
+      amb3: '#cbd5e1',
+      dark: {
+        roof: '#10131e', roofHi: '#181e2f', roofDim: '#090b12',
+        wallFront: '#0c0f19', wallFrontDim: '#07090f',
+        wallSide: '#06080f', wallSideDim: '#04050a',
+        subblock: '#0a0d16', subblockEdge: '#272f4a',
+        roadDeck: '#0e111b'
+      },
+      light: {
+        roof: '#fafbff', roofHi: '#eef2ff', roofDim: '#f1f3f7',
+        wallFront: '#dadfed', wallFrontDim: '#e2e5ee',
+        wallSide: '#bec6de', wallSideDim: '#cbd0de',
+        subblock: '#eaedf6', subblockEdge: '#c8cfe2',
+        roadDeck: '#d6dbe8'
+      },
+      sectors: ['motif bay', 'phrase cv', 'lead matrix'],
+      lessons: [
+        { title: 'hook kernel', summary: 'shaping a memorable two-bar melodic cell with strong rhythm.' },
+        { title: 'chord targets', summary: 'landing accented notes cleanly on active harmony tones.' },
+        { title: 'contour arc', summary: 'balancing stepwise motion with expressive wide leaps.' },
+        { title: 'call & answer', summary: 'leaving deliberate breathing space between paired phrases.' },
+        { title: 'passing glide', summary: 'connecting target pitches with smooth non-chord motion.' },
+        { title: 'motif twist', summary: 'varying rhythm and register without losing the core hook.' },
+        { title: 'lead chorus', summary: 'delivering a cohesive eight-bar melodic statement.' }
+      ]
+    },
+    {
+      id: 'vinyl-metro',
+      courseOrder: '05 · arrange',
+      name: 'vinyl-metro',
+      shortLabel: 'arrange · vinyl-metro',
+      badge: 'wax & tape deck',
+      courseTitle: 'loop-to-track-arrangement',
+      tagline: 'curved turntable consoles, strobe ticks & vu stacks · magnetic tape on chrome capstans',
+      amb1: '#60a5fa',
+      amb2: '#f472b6',
+      amb3: '#e2e8f0',
+      dark: {
+        roof: '#0d111d', roofHi: '#151c30', roofDim: '#070a12',
+        wallFront: '#0a0e18', wallFrontDim: '#06080f',
+        wallSide: '#05070e', wallSideDim: '#03050a',
+        subblock: '#090c16', subblockEdge: '#222d4a',
+        roadDeck: '#0b0f1a'
+      },
+      light: {
+        roof: '#fafcff', roofHi: '#eff6ff', roofDim: '#f1f5f9',
+        wallFront: '#d9e3f5', wallFrontDim: '#e2e7f0',
+        wallSide: '#bccbe6', wallSideDim: '#cbd3e0',
+        subblock: '#e9effa', subblockEdge: '#c5d2ea',
+        roadDeck: '#d6e0f0'
+      },
+      sectors: ['loop cut', 'energy arc', 'master press'],
+      lessons: [
+        { title: '8-bar core', summary: 'building a balanced drum, bass, chord, and lead loop stack.' },
+        { title: 'mute sculpt', summary: 'creating section contrast cleanly by subtracting layers.' },
+        { title: 'intro lift', summary: 'pacing gradual entries so the first drop hits with weight.' },
+        { title: 'tension rise', summary: 'using filter motion and percussive fills to signal turns.' },
+        { title: 'break strip', summary: 'clearing low-end energy for a focused mid-track reset.' },
+        { title: 'final peak', summary: 'stacking counter-melodies for the highest-energy chorus.' },
+        { title: 'track print', summary: 'closing smoothly from peak chorus down to a clean outro.' }
+      ]
+    }
+  ];
+
+  /* =========================================================================
+     APP STATE
+     ========================================================================= */
+  const params = new URLSearchParams(window.location.search);
+  const isCleanMode = params.get('clean') === '1';
+  if (isCleanMode) {
+    document.body.classList.add('clean-mode');
+  }
+
+  const state = {
+    mode: 'dark',
+    globalGlow: 100,
+    previewWidth: 411,
+    activeStudioThemeId: null,
+    inspectedLessonId: null,
+    peekDetailsOpen: false,
+    sectorOpen: false,
+    statsOpen: false,
+    mobileTweakOpen: false,
+    tweaks: Object.fromEntries(THEMES.map(t => [t.id, { hue: 0, sat: 100, glow: 100 }]))
+  };
+
+  function getThemeById(id) {
+    if (id === 'neon-zen') return THEMES.find(t => t.id === 'neon-zen-creek');
+    if (id === 'jungle-outpost') return THEMES.find(t => t.id === 'jungle-canopy');
+    return THEMES.find(t => t.id === id) || THEMES[0];
+  }
+
+  function getResolvedPalette(theme) {
+    const tw = state.tweaks[theme.id];
+    const isDark = state.mode === 'dark';
+    const base = isDark ? theme.dark : theme.light;
+    const amb1 = shiftHex(theme.amb1, tw.hue, tw.sat);
+    const amb2 = shiftHex(theme.amb2, tw.hue, tw.sat);
+    const amb3 = shiftHex(theme.amb3, tw.hue, tw.sat);
+    const effectiveGlow = (state.globalGlow / 100) * (tw.glow / 100);
+    const tint = (hex) => tw.hue === 0 && tw.sat === 100
+      ? hex
+      : shiftHex(hex, tw.hue * 0.65, Math.min(130, tw.sat));
+    return {
+      isDark,
+      amb1,
+      amb2,
+      amb3,
+      glow: effectiveGlow,
+      roof: tint(base.roof),
+      roofHi: tint(base.roofHi),
+      roofDim: tint(base.roofDim),
+      wallFront: tint(base.wallFront),
+      wallFrontDim: tint(base.wallFrontDim),
+      wallSide: tint(base.wallSide),
+      wallSideDim: tint(base.wallSideDim),
+      subblock: tint(base.subblock),
+      subblockEdge: tint(base.subblockEdge),
+      roadDeck: tint(base.roadDeck),
+      gridMinor: isDark ? hexAlpha(amb2, 0.16) : hexAlpha(amb2, 0.15),
+      gridMajor: isDark ? hexAlpha(amb1, 0.15) : hexAlpha(amb1, 0.16),
+      gridTertiary: isDark ? hexAlpha(amb3, 0.16) : hexAlpha(amb3, 0.15),
+      leafFillDeep: isDark ? '#090416' : '#f1e7fb',
+      leafFillMid: isDark ? '#0c061d' : '#eae0fa',
+      leafFillViolet: isDark ? '#080414' : '#e4eaf9',
+      leafRimMagenta: isDark ? hexAlpha(amb1, 0.86) : hexAlpha(amb1, 0.72),
+      leafRimViolet: isDark ? hexAlpha(amb2, 0.78) : hexAlpha(amb2, 0.66),
+      leafRimCyan: isDark ? hexAlpha(amb3, 0.74) : hexAlpha(amb3, 0.64),
+      palmBacklit: isDark ? hexAlpha(amb1, 0.42) : hexAlpha(amb1, 0.36),
+      palmBacklitCyan: isDark ? hexAlpha(amb3, 0.38) : hexAlpha(amb3, 0.34),
+      laserCyan: isDark ? hexAlpha(amb3, 0.11) : hexAlpha(amb3, 0.12),
+      laserMagenta: isDark ? hexAlpha(amb1, 0.11) : hexAlpha(amb1, 0.12),
+      mistViolet: isDark ? hexAlpha(amb2, 0.14) : hexAlpha(amb2, 0.10),
+      mistMagenta: isDark ? hexAlpha(amb1, 0.11) : hexAlpha(amb1, 0.08)
+    };
+  }
+
+  /* =========================================================================
+     SHARED STATUS HELPERS (LOCKED COLORBLIND-SAFE GRAMMAR)
+     ========================================================================= */
+  function truncate(text, maxChars) {
+    const lower = text.toLowerCase();
+    return lower.length <= maxChars ? lower : lower.slice(0, maxChars - 1).trimEnd() + '…';
+  }
+
+  function getStateAccent(st) {
+    switch (st) {
+      case 'mastered':
+      case 'solid':
+      case 'due':
+      case 'ready':
+        return 'var(--good)';
+      case 'consolidating':
+        return 'var(--warn)';
+      case 'zeroHearts':
+        return 'var(--bad)';
+      case 'locked':
+      default:
+        return 'var(--border)';
+    }
+  }
+
+  function getStateBorder(st) {
+    switch (st) {
+      case 'mastered':
+      case 'due':
+      case 'ready':
+        return { width: 2.2, dash: '' };
+      case 'solid':
+        return { width: 1.5, dash: '' };
+      case 'consolidating':
+      case 'zeroHearts':
+        return { width: 1.5, dash: '6 3' };
+      case 'locked':
+      default:
+        return { width: 1.5, dash: '3 3' };
+    }
+  }
+
+  function getTowerBadge(node, compact) {
+    switch (node.state) {
+      case 'mastered': return '◆ 5/5';
+      case 'solid': return `✓ ${node.box}/5`;
+      case 'due': return '● due';
+      case 'consolidating': return compact ? '◷ 4am' : '◷ box 1/5';
+      case 'ready': return '▶ run';
+      case 'zeroHearts': return '× 0♥';
+      case 'locked': return '! locked';
+      default: return '! locked';
+    }
+  }
+
+  function getTowerSub(node) {
+    switch (node.state) {
+      case 'mastered': return '◷ in 14d';
+      case 'solid': return '◷ in 4d';
+      case 'due': return '● due now';
+      case 'consolidating': return '◷ tomorrow 4am';
+      case 'ready': return '4 min';
+      case 'zeroHearts': return '0 hearts';
+      case 'locked': return 'prereq needed';
+      default: return '';
+    }
+  }
+
+  function edgeColor(status) {
+    if (status === 'energized') return 'var(--good)';
+    if (status === 'blocking') return 'var(--warn)';
+    return 'var(--border)';
+  }
+
+  /* =========================================================================
+     BESPOKE SHAPE PATH BUILDERS (5 LOCKED ARCHITECTURES)
+     ========================================================================= */
+  function octPath(l, t, w, h, c) {
+    return `M ${l + c} ${t} L ${l + w - c} ${t} L ${l + w} ${t + c} L ${l + w} ${t + h - c} L ${l + w - c} ${t + h} L ${l + c} ${t + h} L ${l} ${t + h - c} L ${l} ${t + c} Z`;
+  }
+
+  function pillPath(l, t, w, h, r) {
+    const rad = Math.min(r, h * 0.48, w * 0.36);
+    return `M ${l + rad} ${t} L ${l + w - rad} ${t} A ${rad} ${rad} 0 0 1 ${l + w} ${t + rad} L ${l + w} ${t + h - rad} A ${rad} ${rad} 0 0 1 ${l + w - rad} ${t + h} L ${l + rad} ${t + h} A ${rad} ${rad} 0 0 1 ${l} ${t + h - rad} L ${l} ${t + rad} A ${rad} ${rad} 0 0 1 ${l + rad} ${t} Z`;
+  }
+
+  // jungle-canopy: rounded-octagonal timber-and-steel treehouse deck
+  function canopyDeckPath(l, t, w, h, c) {
+    const cut = Math.min(c, h * 0.36);
+    return `M ${l + cut} ${t} L ${l + w - cut} ${t} Q ${l + w} ${t} ${l + w} ${t + cut} L ${l + w} ${t + h - cut} Q ${l + w} ${t + h} ${l + w - cut} ${t + h} L ${l + cut} ${t + h} Q ${l} ${t + h} ${l} ${t + h - cut} L ${l} ${t + cut} Q ${l} ${t} ${l + cut} ${t} Z`;
+  }
+
+  // neon-zen-creek: swept-eave pagoda roof matching layout-final-candidate.html
+  function pagodaRoofPath(l, t, w, h, flare) {
+    const cx = l + w / 2;
+    const f = flare;
+    return [
+      `M ${l - f} ${t + f * 0.45}`,
+      `Q ${cx} ${t - f * 0.55} ${l + w + f} ${t + f * 0.45}`,
+      `Q ${l + w - f * 0.15} ${t + h * 0.5} ${l + w + f} ${t + h - f * 0.35}`,
+      `Q ${cx} ${t + h + f * 0.45} ${l - f} ${t + h - f * 0.35}`,
+      `Q ${l + f * 0.15} ${t + h * 0.5} ${l - f} ${t + f * 0.45} Z`
+    ].join(' ');
+  }
+
+  // vinyl-metro: scalloped turntable platter console
+  function vinylDeckPath(l, t, w, h, r) {
+    const rad = Math.min(r, h * 0.42);
+    const bulge = Math.min(6, w * 0.045);
+    const midY = t + h / 2;
+    return `M ${l + rad} ${t} L ${l + w - rad} ${t} Q ${l + w + bulge} ${midY} ${l + w - rad} ${t + h} L ${l + rad} ${t + h} Q ${l - bulge} ${midY} ${l + rad} ${t} Z`;
+  }
+
+  function getRoofShapePath(themeId, l, t, w, h, pad = 0) {
+    const L = l - pad, T = t - pad, W = w + pad * 2, H = h + pad * 2;
+    switch (themeId) {
+      case 'circuitry':
+        return octPath(L, T, W, H, Math.min(9 + pad * 0.4, H * 0.35));
+      case 'jungle-canopy':
+        return canopyDeckPath(L, T, W, H, Math.min(13 + pad * 0.5, H * 0.38));
+      case 'neon-zen-creek':
+        return pagodaRoofPath(L, T, W, H, Math.min(6.5, H * 0.18));
+      case 'eurorack':
+        return pillPath(L, T, W, H, 2);
+      case 'vinyl-metro':
+        return vinylDeckPath(L, T, W, H, Math.min(12, H * 0.32));
+      default:
+        return octPath(L, T, W, H, 9);
+    }
+  }
+
+  /* =========================================================================
+     BESPOKE FLOOR PATTERNS (INCLUDING LUSH LEAFY RAINFOREST FOR JUNGLE-OUTPOST!)
+     ========================================================================= */
+  function renderFloorDefs(theme, pal, uid) {
+    const blurSoft = Math.max(0.1, 4.8 * pal.glow).toFixed(2);
+    const blurNeon = Math.max(0.1, 2.3 * pal.glow).toFixed(2);
+    let patterns = '';
+
+    switch (theme.id) {
+      case 'circuitry':
+        patterns = `
+          <pattern id="${uid}-pat-a" width="64" height="32" patternUnits="userSpaceOnUse">
+            <path d="M 0 16 L 32 0 L 64 16 L 32 32 Z" fill="none" stroke="${pal.gridMinor}" stroke-width="1" />
+          </pattern>
+          <pattern id="${uid}-pat-b" width="128" height="64" patternUnits="userSpaceOnUse">
+            <path d="M 0 32 L 64 0 L 128 32 L 64 64 Z" fill="none" stroke="${pal.gridMajor}" stroke-width="1.2" />
+            <circle cx="64" cy="0" r="1.8" fill="${pal.gridMajor}" />
+            <circle cx="0" cy="32" r="1.8" fill="${pal.gridMajor}" />
+          </pattern>`;
+        break;
+
+      case 'jungle-canopy':
+        // Calm, iconic synthwave night-jungle laser grid (wide intersecting cyan & magenta beams) + soft violet mist gradient
+        patterns = `
+          <pattern id="${uid}-pat-a" width="90" height="72" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="36" x2="90" y2="36" stroke="${pal.laserCyan}" stroke-width="1" />
+            <line x1="0" y1="72" x2="90" y2="0" stroke="${pal.laserMagenta}" stroke-width="0.95" />
+          </pattern>
+          <pattern id="${uid}-pat-b" width="180" height="144" patternUnits="userSpaceOnUse">
+            <line x1="90" y1="0" x2="90" y2="144" stroke="${pal.laserCyan}" stroke-width="1.1" />
+            <line x1="0" y1="0" x2="180" y2="144" stroke="${pal.laserMagenta}" stroke-width="0.9" opacity="0.82" />
+            <circle cx="90" cy="72" r="1.4" fill="${pal.laserCyan}" />
+          </pattern>
+          <radialGradient id="${uid}-mist" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="${pal.amb2}" stop-opacity="${pal.isDark ? 0.16 : 0.10}" />
+            <stop offset="55%" stop-color="${pal.amb1}" stop-opacity="${pal.isDark ? 0.08 : 0.05}" />
+            <stop offset="100%" stop-color="${pal.amb2}" stop-opacity="0" />
+          </radialGradient>`;
+        break;
+
+      case 'neon-zen-creek':
+        // Serene raked-sand garden waves + quiet pebble halos
+        patterns = `
+          <pattern id="${uid}-pat-a" width="72" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 0 6 Q 18 0 36 6 T 72 6" fill="none" stroke="${pal.gridMajor}" stroke-width="1" />
+            <path d="M 0 18 Q 18 12 36 18 T 72 18" fill="none" stroke="${pal.gridMinor}" stroke-width="1" />
+          </pattern>
+          <pattern id="${uid}-pat-b" width="144" height="96" patternUnits="userSpaceOnUse">
+            <circle cx="72" cy="48" r="20" fill="none" stroke="${pal.gridMinor}" stroke-width="0.95" />
+            <circle cx="72" cy="48" r="32" fill="none" stroke="${pal.gridMajor}" stroke-width="0.85" stroke-dasharray="8 6" />
+          </pattern>`;
+        break;
+
+      case 'eurorack':
+        patterns = `
+          <pattern id="${uid}-pat-a" width="36" height="36" patternUnits="userSpaceOnUse">
+            <path d="M 36 0 L 0 0 0 36" fill="none" stroke="${pal.gridMinor}" stroke-width="0.9" />
+            <line x1="18" y1="15" x2="18" y2="21" stroke="${pal.gridMajor}" stroke-width="0.9" />
+            <line x1="15" y1="18" x2="21" y2="18" stroke="${pal.gridMajor}" stroke-width="0.9" />
+          </pattern>
+          <pattern id="${uid}-pat-b" width="144" height="72" patternUnits="userSpaceOnUse">
+            <path d="M 0 36 Q 18 18 36 36 T 72 36 T 108 36 T 144 36" fill="none" stroke="${pal.gridMajor}" stroke-width="1.15" />
+            <line x1="0" y1="71" x2="144" y2="71" stroke="${pal.gridTertiary}" stroke-width="1" stroke-dasharray="3 9" />
+          </pattern>`;
+        break;
+
+      case 'vinyl-metro':
+        patterns = `
+          <pattern id="${uid}-pat-a" width="120" height="120" patternUnits="userSpaceOnUse">
+            <circle cx="60" cy="60" r="14" fill="none" stroke="${pal.gridMinor}" stroke-width="0.9" />
+            <circle cx="60" cy="60" r="26" fill="none" stroke="${pal.gridMajor}" stroke-width="1" />
+            <circle cx="60" cy="60" r="38" fill="none" stroke="${pal.gridMinor}" stroke-width="0.9" />
+            <circle cx="60" cy="60" r="50" fill="none" stroke="${pal.gridMajor}" stroke-width="1" />
+            <circle cx="60" cy="60" r="58" fill="none" stroke="${pal.gridMinor}" stroke-width="0.9" stroke-dasharray="3 5" />
+          </pattern>
+          <pattern id="${uid}-pat-b" width="120" height="120" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="60" x2="120" y2="60" stroke="${pal.gridMinor}" stroke-width="0.7" stroke-dasharray="4 8" />
+          </pattern>`;
+        break;
+    }
+
+    const filters = pal.isDark && pal.glow > 0.04 ? `
+      <filter id="${uid}-soft-glow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="${blurSoft}" result="blur" />
+        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+      <filter id="${uid}-neon-bloom" x="-35%" y="-35%" width="170%" height="170%">
+        <feGaussianBlur stdDeviation="${blurNeon}" result="blur" />
+        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+      <linearGradient id="${uid}-beam-ready" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0%" stop-color="${theme.id === 'jungle-canopy' ? pal.amb1 : pal.amb3}" stop-opacity="${(0.36 * Math.min(1.4, pal.glow)).toFixed(2)}" />
+        <stop offset="48%" stop-color="var(--good)" stop-opacity="${(0.16 * Math.min(1.4, pal.glow)).toFixed(2)}" />
+        <stop offset="100%" stop-color="var(--good)" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="${uid}-beam-due" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0%" stop-color="var(--good)" stop-opacity="${(0.30 * Math.min(1.4, pal.glow)).toFixed(2)}" />
+        <stop offset="100%" stop-color="var(--good)" stop-opacity="0" />
+      </linearGradient>` : '';
+
+    return `<defs>${patterns}${filters}</defs>`;
+  }
+
+  /* =========================================================================
+     CITY-SPECIFIC PLAZA PROPS
+     ========================================================================= */
+  function renderCityProps(theme, pal, positions) {
+    const a1 = pal.amb1, a2 = pal.amb2, a3 = pal.amb3;
+    const op = pal.isDark ? 0.68 : 0.56;
+    return `<g opacity="${op}">` + positions.map((p, idx) => {
+      const { x, y, s = 1 } = p;
+      switch (theme.id) {
+        case 'circuitry': {
+          const rx = 24 * s, ry = 12 * s, h = 9 * s;
+          return `<g>
+            <polygon points="${x - rx},${y} ${x},${y + ry} ${x},${y + ry + h} ${x - rx},${y + h}" fill="${pal.wallSideDim}" />
+            <polygon points="${x},${y + ry} ${x + rx},${y} ${x + rx},${y + h} ${x},${y + ry + h}" fill="${pal.wallFrontDim}" />
+            <polygon points="${x},${y - ry} ${x + rx},${y} ${x},${y + ry} ${x - rx},${y}" fill="${pal.subblock}" stroke="${pal.subblockEdge}" stroke-width="1" />
+            <circle cx="${x}" cy="${y}" r="2.2" fill="${a1}" opacity="0.7" />
+          </g>`;
+        }
+
+        case 'jungle-canopy':
+          // Soft glowing purple/magenta mist pool + subtle dark silhouetted palm crown tucked cleanly into open plaza gaps
+          return `<g transform="translate(${x},${y}) scale(${s})">
+            <ellipse cx="0" cy="4" rx="28" ry="18" fill="${idx % 2 === 0 ? pal.mistViolet : pal.mistMagenta}" />
+            <g opacity="${pal.isDark ? 0.78 : 0.45}">
+              <!-- Dark silhouetted drooping palm crown with faint neon-rim trunk -->
+              <path d="M 0 14 Q -1 4 0 -5" fill="none" stroke="${pal.leafFillViolet}" stroke-width="3.2" stroke-linecap="round" />
+              <path d="M 0.9 13 Q 0 4 0.9 -4" fill="none" stroke="${idx % 2 === 0 ? a1 : a3}" stroke-width="1.05" stroke-linecap="round" opacity="0.72" />
+              <path d="M 0 -5 Q -10 -12 -18 -5 Q -9 -6 0 -4 Z" fill="${pal.leafFillViolet}" stroke="${pal.palmBacklit}" stroke-width="0.8" />
+              <path d="M 0 -5 Q -12 -4 -17 4 Q -8 -1 0 -3 Z" fill="${pal.leafFillViolet}" stroke="${pal.palmBacklit}" stroke-width="0.7" />
+              <path d="M 0 -5 Q 10 -12 18 -5 Q 9 -6 0 -4 Z" fill="${pal.leafFillViolet}" stroke="${pal.palmBacklitCyan}" stroke-width="0.8" />
+              <path d="M 0 -5 Q 12 -4 17 4 Q 8 -1 0 -3 Z" fill="${pal.leafFillViolet}" stroke="${pal.palmBacklitCyan}" stroke-width="0.7" />
+              <path d="M 0 -5 Q -4 -15 3 -16 Q 1 -10 0 -5 Z" fill="${pal.leafFillViolet}" stroke="${pal.palmBacklit}" stroke-width="0.7" />
+            </g>
+          </g>`;
+
+        case 'neon-zen-creek':
+          return idx % 2 === 0
+            ? `<g transform="translate(${x},${y}) scale(${s})">
+                <ellipse cx="0" cy="2" rx="16" ry="8" fill="none" stroke="${a1}" stroke-width="0.95" stroke-dasharray="6 4" />
+                <ellipse cx="-3" cy="2" rx="7.5" ry="4.6" fill="${pal.wallFront}" stroke="${a1}" stroke-width="1.1" />
+                <ellipse cx="6" cy="-1" rx="4.6" ry="3.2" fill="${pal.wallFront}" stroke="${a2}" stroke-width="1.1" />
+              </g>`
+            : `<g transform="translate(${x},${y}) scale(${s})">
+                <path d="M -14 -8 Q 0 -11 14 -8" fill="none" stroke="${a2}" stroke-width="2" stroke-linecap="round" />
+                <line x1="-10" y1="-3" x2="10" y2="-3" stroke="${a1}" stroke-width="1.3" />
+                <line x1="-7" y1="-8" x2="-7" y2="10" stroke="${a1}" stroke-width="1.6" />
+                <line x1="7" y1="-8" x2="7" y2="10" stroke="${a1}" stroke-width="1.6" />
+              </g>`;
+
+        case 'eurorack':
+          return idx % 2 === 0
+            ? `<g transform="translate(${x},${y}) scale(${s})">
+                <rect x="-16" y="-10" width="32" height="20" rx="2" fill="${pal.subblock}" stroke="${a1}" stroke-width="1.2" />
+                <path d="M -12 0 Q -8 -6 -4 0 T 4 0 T 12 0" fill="none" stroke="${a2}" stroke-width="1.5" />
+              </g>`
+            : `<g transform="translate(${x},${y}) scale(${s})">
+                <polygon points="-6,-10 6,-10 12,0 6,10 -6,10 -12,0" fill="${pal.subblock}" stroke="${a3}" stroke-width="1.2" />
+                <circle cx="0" cy="0" r="4.5" fill="none" stroke="${a2}" stroke-width="1.5" />
+              </g>`;
+
+        case 'vinyl-metro':
+          return idx % 2 === 0
+            ? `<g transform="translate(${x},${y}) scale(${s})">
+                <circle cx="0" cy="0" r="13" fill="${pal.subblock}" stroke="${a1}" stroke-width="1.4" />
+                <circle cx="0" cy="0" r="3.5" fill="none" stroke="${a2}" stroke-width="1.4" />
+                <line x1="0" y1="-3.5" x2="0" y2="-10" stroke="${a1}" stroke-width="1.5" />
+                <line x1="3" y1="2" x2="8.5" y2="5.5" stroke="${a1}" stroke-width="1.5" />
+                <line x1="-3" y1="2" x2="-8.5" y2="5.5" stroke="${a1}" stroke-width="1.5" />
+              </g>`
+            : `<g transform="translate(${x},${y}) scale(${s})">
+                <rect x="-14" y="-9" width="28" height="18" rx="3" fill="${pal.subblock}" stroke="${a1}" stroke-width="1.1" />
+                <rect x="-10" y="2" width="3.5" height="4.5" fill="${a1}" />
+                <rect x="-4.5" y="-2" width="3.5" height="8.5" fill="${a1}" />
+                <rect x="1" y="-5" width="3.5" height="11.5" fill="${a2}" />
+                <rect x="6.5" y="-1" width="3.5" height="7.5" fill="${a1}" />
+              </g>`;
+      }
+      return '';
+    }).join('') + '</g>';
+  }
+
+  /* =========================================================================
+     CUBIC BEZIER SAMPLER + BESPOKE BLOCKING GATES & ROADS
+     ========================================================================= */
+  function sampleCubic(p0, p1, p2, p3, t) {
+    const mt = 1 - t;
+    const x = mt*mt*mt*p0.x + 3*mt*mt*t*p1.x + 3*mt*t*t*p2.x + t*t*t*p3.x;
+    const y = mt*mt*mt*p0.y + 3*mt*mt*t*p1.y + 3*mt*t*t*p2.y + t*t*t*p3.y;
+    const dx = 3*mt*mt*(p1.x - p0.x) + 6*mt*t*(p2.x - p1.x) + 3*t*t*(p3.x - p2.x);
+    const dy = 3*mt*mt*(p1.y - p0.y) + 6*mt*t*(p2.y - p1.y) + 3*t*t*(p3.y - p2.y);
+    const len = Math.hypot(dx, dy) || 1;
+    return { x, y, tx: dx / len, ty: dy / len, nx: -dy / len, ny: dx / len };
+  }
+
+  function renderBlockingBadge(themeId, mx, my, pal, horiz = false) {
+    const bw = horiz ? 26 : 29;
+    const bh = 11;
+    const badgeText = `<text x="0" y="4" text-anchor="middle" fill="var(--warn)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">! box 2</text>`;
+
+    switch (themeId) {
+      case 'jungle-canopy':
+        // Striped safari checkpoint boom-gate
+        return `<g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)})">
+          <rect x="${-bw - 12}" y="-4" width="${(bw + 12) * 2}" height="8" rx="2" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.5" />
+          <line x1="${-bw - 10}" y1="0" x2="${bw + 10}" y2="0" stroke="var(--warn)" stroke-width="5" stroke-dasharray="5 5" />
+          <rect x="${-bw - 13}" y="-9" width="6" height="18" rx="1.5" fill="${pal.wallFront}" stroke="var(--warn)" stroke-width="1.4" />
+          <rect x="${-bw}" y="${-bh}" width="${bw * 2}" height="${bh * 2}" rx="3" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.6" />
+          ${badgeText}
+        </g>`;
+
+      case 'neon-zen-creek':
+        // Exact miniature bamboo / torii footbridge gate from layout-final-candidate.html
+        return `<g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)})">
+          <line x1="${-bw}" y1="-11" x2="${bw}" y2="-11" stroke="var(--warn)" stroke-width="3" stroke-linecap="round" />
+          <line x1="${-bw + 4}" y1="-11" x2="${-bw + 4}" y2="11" stroke="var(--warn)" stroke-width="2.2" />
+          <line x1="${bw - 4}" y1="-11" x2="${bw - 4}" y2="11" stroke="var(--warn)" stroke-width="2.2" />
+          <rect x="${-bw - 2}" y="-8" width="${(bw + 2) * 2}" height="18" rx="4" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.5" />
+          <text x="0" y="5" text-anchor="middle" fill="var(--warn)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">! box 2</text>
+        </g>`;
+
+      case 'eurorack':
+        return `<g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)})">
+          <rect x="${-bw - 3}" y="${-bh}" width="${(bw + 3) * 2}" height="${bh * 2}" rx="2" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.6" />
+          <circle cx="${-bw}" cy="${-bh + 3}" r="1.1" fill="var(--chrome)" />
+          <circle cx="${bw}" cy="${-bh + 3}" r="1.1" fill="var(--chrome)" />
+          ${badgeText}
+        </g>`;
+
+      case 'vinyl-metro':
+        return `<g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)})">
+          <circle cx="${-bw - 5}" cy="0" r="5" fill="${pal.roadDeck}" stroke="var(--warn)" stroke-width="1.5" />
+          <circle cx="${bw + 5}" cy="0" r="5" fill="${pal.roadDeck}" stroke="var(--warn)" stroke-width="1.5" />
+          <rect x="${-bw}" y="${-bh}" width="${bw * 2}" height="${bh * 2}" rx="7" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.6" />
+          ${badgeText}
+        </g>`;
+
+      case 'circuitry':
+      default:
+        return `<g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)})">
+          <polygon points="${-bw + 2},${-bh} ${bw - 2},${-bh} ${bw + 3},${-bh + 5} ${bw + 3},${bh - 5} ${bw - 2},${bh} ${-bw + 2},${bh} ${-bw - 3},${bh - 5} ${-bw - 3},${-bh + 5}" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.6" />
+          ${badgeText}
+        </g>`;
+    }
+  }
+
+  function renderRoad(edge, theme, pal, dimmed, opts = {}) {
+    const { x1, y1, x2, y2, status } = edge;
+    const horiz = Boolean(opts.horizontal);
+    const stroke = edgeColor(status);
+    const isEnergized = status === 'energized';
+    const isBlocking = status === 'blocking';
+    const unstarted = status === 'unstarted';
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const op = dimmed ? 0.24 : 1;
+
+    switch (theme.id) {
+      /* 1. CIRCUITRY — exact 26px 45°-mitered PCB expressway */
+      case 'circuitry': {
+        const makePath = (off) => {
+          if (horiz) return `M ${x1} ${y1 + off} L ${x2} ${y2 + off}`;
+          const dx = x2 - x1;
+          if (Math.abs(dx) < 2) return `M ${x1 + off} ${y1} L ${x2 + off} ${y2}`;
+          const turn = Math.min(Math.abs(dx) / 2, Math.abs(y2 - y1) * 0.28);
+          return `M ${x1 + off} ${y1} L ${x1 + off} ${my - turn} L ${x2 + off} ${my + turn} L ${x2 + off} ${y2}`;
+        };
+        const cP = makePath(0), cL = makePath(-11.5), cR = makePath(11.5), lL = makePath(-6), lR = makePath(6);
+        const pads = horiz
+          ? [-6, 0, 6].map(o => `<rect x="${x1 - 1}" y="${y1 + o - 1.5}" width="4" height="3" rx="0.8" fill="${stroke}" /><rect x="${x2 - 3}" y="${y2 + o - 1.5}" width="4" height="3" rx="0.8" fill="${stroke}" />`).join('')
+          : [-6, 0, 6].map(o => {
+              const w = o === 0 ? 3 : 4;
+              return `<rect x="${x1 + o - w/2}" y="${y1 - 0.5}" width="${w}" height="5" rx="1" fill="${stroke}" opacity="${unstarted ? 0.5 : 0.95}" />
+                      <rect x="${x2 + o - w/2}" y="${y2 - 4.5}" width="${w}" height="5" rx="1" fill="${stroke}" opacity="${unstarted ? 0.5 : 0.95}" />`;
+            }).join('');
+        return `<g opacity="${op}" style="transition:opacity 180ms ease;">
+          <path d="${cP}" transform="translate(0, 3)" fill="none" stroke="var(--road-shadow)" stroke-width="${horiz ? 24 : 30}" />
+          <path d="${cP}" fill="none" stroke="${pal.roadDeck}" stroke-width="${horiz ? 22 : 26}" />
+          <path d="${cL}" fill="none" stroke="${stroke}" stroke-width="1.3" ${isBlocking ? 'stroke-dasharray="6 4"' : ''} opacity="${unstarted ? 0.55 : 0.9}" />
+          <path d="${cR}" fill="none" stroke="${stroke}" stroke-width="1.3" ${isBlocking ? 'stroke-dasharray="6 4"' : ''} opacity="${unstarted ? 0.55 : 0.9}" />
+          <path d="${lL}" fill="none" stroke="${stroke}" stroke-width="${isEnergized ? 2.1 : 1.7}" ${isEnergized ? '' : isBlocking ? 'stroke-dasharray="6 4"' : 'stroke-dasharray="4 6"'} opacity="${unstarted ? 0.45 : 0.92}" />
+          <path d="${lR}" fill="none" stroke="${stroke}" stroke-width="${isEnergized ? 2.1 : 1.7}" ${isEnergized ? '' : isBlocking ? 'stroke-dasharray="6 4"' : 'stroke-dasharray="4 6"'} opacity="${unstarted ? 0.45 : 0.92}" />
+          <path d="${cP}" fill="none" stroke="${unstarted ? 'var(--border)' : stroke}" stroke-width="1.1" stroke-dasharray="4 6" opacity="0.55" />
+          ${pads}
+          ${isEnergized ? `
+            <path d="${lL}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-dasharray="16 124" opacity="0.92" />
+            <path d="${lR}" class="traffic-b" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-dasharray="16 152" style="animation-delay:-0.7s;" opacity="0.86" />
+          ` : ''}
+          ${isBlocking ? `
+            <path d="${lL}" class="barrier-flow" fill="none" stroke="var(--warn)" stroke-width="2.2" stroke-dasharray="6 6" />
+            <path d="${lR}" class="barrier-flow" fill="none" stroke="var(--warn)" stroke-width="2.2" stroke-dasharray="6 6" />
+            ${renderBlockingBadge('circuitry', mx, my, pal, horiz)}
+          ` : ''}
+        </g>`;
+      }
+
+      /* 2. JUNGLE-CANOPY — sweeping S-curved twin parallel knobby tire-tread tracks + striped safari checkpoint boom-gate */
+      case 'jungle-canopy': {
+        const sway = horiz ? 7 : 13;
+        const p0 = { x: x1, y: y1 }, p3 = { x: x2, y: y2 };
+        const p1 = horiz ? { x: x1 + (x2 - x1) * 0.35, y: y1 + sway } : { x: x1 + sway, y: y1 + (y2 - y1) * 0.35 };
+        const p2 = horiz ? { x: x1 + (x2 - x1) * 0.65, y: y2 - sway } : { x: x2 - sway, y: y1 + (y2 - y1) * 0.65 };
+        const gauge = horiz ? 6 : 8;
+        const steps = 16;
+        let trackL = '', trackR = '', centerP = '', cleats = '';
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const pt = sampleCubic(p0, p1, p2, p3, t);
+          const cmd = i === 0 ? 'M ' : 'L ';
+          centerP += cmd + `${pt.x.toFixed(1)} ${pt.y.toFixed(1)} `;
+          const lx = pt.x + pt.nx * gauge, ly = pt.y + pt.ny * gauge;
+          const rx = pt.x - pt.nx * gauge, ry = pt.y - pt.ny * gauge;
+          trackL += cmd + `${lx.toFixed(1)} ${ly.toFixed(1)} `;
+          trackR += cmd + `${rx.toFixed(1)} ${ry.toFixed(1)} `;
+          if (i >= 1 && i <= steps - 1) {
+            const lug = 2.6;
+            cleats += `<line x1="${(lx + pt.nx * lug).toFixed(1)}" y1="${(ly + pt.ny * lug).toFixed(1)}" x2="${(lx - pt.nx * lug).toFixed(1)}" y2="${(ly - pt.ny * lug).toFixed(1)}" stroke="${stroke}" stroke-width="2.1" opacity="${unstarted ? 0.42 : 0.94}" />`;
+            cleats += `<line x1="${(rx + pt.nx * lug).toFixed(1)}" y1="${(ry + pt.ny * lug).toFixed(1)}" x2="${(rx - pt.nx * lug).toFixed(1)}" y2="${(ry - pt.ny * lug).toFixed(1)}" stroke="${stroke}" stroke-width="2.1" opacity="${unstarted ? 0.42 : 0.94}" />`;
+          }
+        }
+        return `<g opacity="${op}" style="transition:opacity 180ms ease;">
+          <path d="${centerP}" fill="none" stroke="${pal.roadDeck}" stroke-width="${gauge * 2 + 8}" stroke-linecap="round" opacity="0.58" />
+          <path d="${trackL}" fill="none" stroke="${stroke}" stroke-width="1.35" ${isBlocking ? 'stroke-dasharray="5 4"' : 'stroke-dasharray="4 3"'} opacity="${unstarted ? 0.42 : 0.84}" />
+          <path d="${trackR}" fill="none" stroke="${stroke}" stroke-width="1.35" ${isBlocking ? 'stroke-dasharray="5 4"' : 'stroke-dasharray="4 3"'} opacity="${unstarted ? 0.42 : 0.84}" />
+          ${cleats}
+          ${isEnergized ? `
+            <path d="${trackL}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="14 126" opacity="0.95" />
+            <path d="${trackR}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="14 126" opacity="0.95" />
+          ` : ''}
+          ${isBlocking ? `
+            <path d="${trackL}" class="barrier-flow" fill="none" stroke="var(--warn)" stroke-width="2.2" stroke-dasharray="6 6" />
+            <path d="${trackR}" class="barrier-flow" fill="none" stroke="var(--warn)" stroke-width="2.2" stroke-dasharray="6 6" />
+            ${renderBlockingBadge('jungle-canopy', mx, my, pal, horiz)}
+          ` : ''}
+        </g>`;
+      }
+
+      /* 3. NEON-ZEN-CREEK — exact serene single-channel meandering luminous garden creek from layout-final-candidate.html! */
+      case 'neon-zen-creek': {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const sway = horiz ? 9 : (Math.abs(dx) < 3 ? 14 : 0);
+        const p0 = { x: x1, y: y1 };
+        const p1 = horiz
+          ? { x: x1 + dx * 0.36, y: y1 - sway }
+          : { x: x1 + sway, y: y1 + dy * 0.36 };
+        const p2 = horiz
+          ? { x: x1 + dx * 0.66, y: y2 + sway * 0.9 }
+          : { x: x2 - sway * 0.9, y: y1 + dy * 0.66 };
+        const p3 = { x: x2, y: y2 };
+        const d = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} C ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}, ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`;
+        const cMid = sampleCubic(p0, p1, p2, p3, 0.5);
+        // 3 dark cyan-rimmed oval zen stepping stones tucked along banks & stepping across creek
+        const stoneTs = [0.24, 0.54, 0.78];
+        const stonesSvg = stoneTs.map((t, i) => {
+          if (isBlocking && i === 1) return '';
+          const pt = sampleCubic(p0, p1, p2, p3, t);
+          const side = i % 2 === 0 ? 1 : -1;
+          const dist = side * (i === 1 ? 3 : (horiz ? 8.5 : 10.5));
+          const sx = pt.x + pt.nx * dist;
+          const sy = pt.y + pt.ny * dist;
+          const rx = i === 1 ? (horiz ? 4.4 : 5.2) : (horiz ? 5.2 : 6.2);
+          const ry = i === 1 ? (horiz ? 3.2 : 3.8) : (horiz ? 3.6 : 4.4);
+          return `<ellipse cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" rx="${rx}" ry="${ry}" fill="${pal.wallFront}" stroke="${stroke}" stroke-width="1.1" opacity="0.92" />`;
+        }).join('');
+
+        return `<g opacity="${op}" style="transition:opacity 180ms ease;">
+          <!-- Soft raked-sand bank halo -->
+          <path d="${d}" fill="none" stroke="${pal.gridMajor}" stroke-width="${horiz ? 18 : 22}" stroke-linecap="round" />
+          <!-- Serene single-channel narrow organic garden creek (~14px) -->
+          <path d="${d}" fill="none" stroke="${pal.roadDeck}" stroke-width="${horiz ? 12 : 14}" stroke-linecap="round" />
+          <path d="${d}" fill="none" stroke="${stroke}" stroke-width="${horiz ? 9.5 : 11}" stroke-linecap="round" opacity="${isEnergized ? 0.28 : isBlocking ? 0.22 : 0.14}" />
+          <path d="${d}" fill="none" stroke="${stroke}" stroke-width="2.2" ${isBlocking ? 'stroke-dasharray="6 4"' : ''} stroke-linecap="round" opacity="${unstarted ? 0.5 : 0.92}" />
+          ${isEnergized ? `<path d="${d}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="10 56" opacity="0.9" />` : ''}
+          ${stonesSvg}
+          ${isBlocking ? `
+            <path d="${d}" class="barrier-flow" fill="none" stroke="var(--warn)" stroke-width="2.2" stroke-dasharray="6 6" />
+            ${renderBlockingBadge('neon-zen-creek', cMid.x, cMid.y, pal, horiz)}
+          ` : ''}
+        </g>`;
+      }
+
+      /* 4. EURORACK — catenary-draped glowing CV patch cords plugged into silver hex-nut jacks */
+      case 'eurorack': {
+        const sag = horiz ? 13 : 16;
+        const p0 = { x: x1, y: y1 }, p3 = { x: x2, y: y2 };
+        const p1 = horiz ? { x: x1 + (x2 - x1) * 0.28, y: y1 + sag } : { x: x1 + sag, y: y1 + (y2 - y1) * 0.52 };
+        const p2 = horiz ? { x: x1 + (x2 - x1) * 0.72, y: y2 + sag } : { x: x2 + sag, y: y1 + (y2 - y1) * 0.72 };
+        const cord1 = `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y} ${p2.x} ${p2.y} ${p3.x} ${p3.y}`;
+        const p1b = horiz ? { x: p1.x, y: p1.y - 7 } : { x: x1 - sag * 0.7, y: y1 + (y2 - y1) * 0.44 };
+        const p2b = horiz ? { x: p2.x, y: p2.y - 7 } : { x: x2 - sag * 0.7, y: y1 + (y2 - y1) * 0.68 };
+        const cord2 = `M ${p0.x} ${p0.y} C ${p1b.x} ${p1b.y} ${p2b.x} ${p2b.y} ${p3.x} ${p3.y}`;
+        const midPt = sampleCubic(p0, p1, p2, p3, 0.5);
+        const hexJack = (jx, jy) => `
+          <g transform="translate(${jx}, ${jy})">
+            <polygon points="-5,-3 0,-6 5,-3 5,3 0,6 -5,3" fill="${pal.roadDeck}" stroke="var(--chrome)" stroke-width="1.4" />
+            <circle cx="0" cy="0" r="2.2" fill="${stroke}" />
+          </g>`;
+        return `<g opacity="${op}" style="transition:opacity 180ms ease;">
+          <path d="${cord1}" transform="translate(0, 4)" fill="none" stroke="var(--road-shadow)" stroke-width="7" stroke-linecap="round" />
+          <path d="${cord2}" fill="none" stroke="${pal.amb1}" stroke-width="2.2" stroke-linecap="round" ${isBlocking ? 'stroke-dasharray="5 4"' : unstarted ? 'stroke-dasharray="4 5"' : ''} opacity="${unstarted ? 0.45 : 0.78}" />
+          <path d="${cord1}" fill="none" stroke="${stroke}" stroke-width="${isEnergized ? 3.4 : 2.6}" stroke-linecap="round" ${isBlocking ? 'stroke-dasharray="6 4"' : unstarted ? 'stroke-dasharray="4 6"' : ''} />
+          ${hexJack(x1, y1)}
+          ${hexJack(x2, y2)}
+          ${isEnergized ? `
+            <path d="${cord1}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="10 130" opacity="0.96" />
+            <path d="${cord2}" class="traffic-b" fill="none" stroke="var(--text)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="8 160" opacity="0.88" />
+          ` : ''}
+          ${isBlocking ? `
+            <path d="${cord1}" class="barrier-flow" fill="none" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="6 6" />
+            ${renderBlockingBadge('eurorack', horiz ? mx : midPt.x, horiz ? my + 4 : midPt.y, pal, horiz)}
+          ` : ''}
+        </g>`;
+      }
+
+      /* 5. VINYL-METRO — taut magnetic tape ribbons around glowing chrome capstan rollers */
+      case 'vinyl-metro': {
+        const capOffset = horiz ? 7 : 12;
+        const c1 = horiz ? { x: x1 + (x2 - x1) * 0.28, y: y1 - capOffset } : { x: x1 - capOffset, y: y1 + (y2 - y1) * 0.32 };
+        const c2 = horiz ? { x: x1 + (x2 - x1) * 0.72, y: y2 + capOffset } : { x: x2 + capOffset, y: y1 + (y2 - y1) * 0.68 };
+        const tapeD = `M ${x1} ${y1} L ${c1.x.toFixed(1)} ${c1.y.toFixed(1)} L ${c2.x.toFixed(1)} ${c2.y.toFixed(1)} L ${x2} ${y2}`;
+        const capstan = (cx, cy, r = 5.5) => `
+          <g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)})">
+            <circle cx="0" cy="0" r="${r}" fill="${pal.roadDeck}" stroke="var(--chrome-hi)" stroke-width="1.6" />
+            <circle cx="0" cy="0" r="${(r * 0.45).toFixed(1)}" fill="${pal.amb2}" />
+          </g>`;
+        return `<g opacity="${op}" style="transition:opacity 180ms ease;">
+          <path d="${tapeD}" transform="translate(0, 3)" fill="none" stroke="var(--road-shadow)" stroke-width="14" stroke-linejoin="round" />
+          <path d="${tapeD}" fill="none" stroke="${pal.roadDeck}" stroke-width="11" stroke-linejoin="round" />
+          <path d="${tapeD}" fill="none" stroke="${stroke}" stroke-width="${isEnergized ? 2.6 : 2.1}" stroke-linejoin="round" ${isBlocking ? 'stroke-dasharray="6 4"' : unstarted ? 'stroke-dasharray="4 6"' : ''} />
+          <path d="${tapeD}" fill="none" stroke="${pal.amb2}" stroke-width="1" stroke-dasharray="2 6" opacity="0.65" />
+          ${capstan(x1, y1, 4)}
+          ${capstan(c1.x, c1.y, 5.5)}
+          ${capstan(c2.x, c2.y, 5.5)}
+          ${capstan(x2, y2, 4)}
+          ${isEnergized ? `<path d="${tapeD}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-dasharray="14 126" opacity="0.94" />` : ''}
+          ${isBlocking ? `
+            <path d="${tapeD}" class="barrier-flow" fill="none" stroke="var(--warn)" stroke-width="2.4" stroke-dasharray="6 6" />
+            ${renderBlockingBadge('vinyl-metro', mx, my, pal, horiz)}
+          ` : ''}
+        </g>`;
+      }
+    }
+    return '';
+  }
+
+  /* =========================================================================
+     BESPOKE EXTRUDED NODE (TOWER) FACADES & HARDWARE
+     ========================================================================= */
+  function renderBespokeFacadeAndDetails(node, theme, pal, colors, isSpecimen) {
+    const { l, t, w, h, ext, cx, state: st, box, lane = 'dual' } = node;
+    const { sideFill, frontFill, accent, winFill, isDimWall } = colors;
+    const frontBaseY = t + h + ext;
+    const isDual = lane !== 'single';
+    const showWin = box >= 1 && !isDimWall;
+    const winRows = showWin ? Math.min(isSpecimen ? 3 : 5, isSpecimen ? Math.ceil(box / 2) : box) : 0;
+    const pulseWin = !isSpecimen && box >= 2;
+    const readyCol = theme.id === 'circuitry' ? 'var(--neon-magenta)' : pal.amb3;
+
+    let walls = '';
+    let windows = '';
+    let roofHardware = '';
+    let foundation = '';
+
+    switch (theme.id) {
+      /* 1. CIRCUITRY — symmetric 3-facet 45°-chamfered skyscraper */
+      case 'circuitry': {
+        const c = isSpecimen ? 5 : 9;
+        walls = `
+          <polygon points="${l},${t + h - c} ${l + c},${t + h} ${l + c},${frontBaseY} ${l},${frontBaseY - c}" fill="${sideFill}" />
+          <polygon points="${l + w - c},${t + h} ${l + w},${t + h - c} ${l + w},${frontBaseY - c} ${l + w - c},${frontBaseY}" fill="${sideFill}" />
+          <polygon points="${l + c},${t + h} ${l + w - c},${t + h} ${l + w - c},${frontBaseY} ${l + c},${frontBaseY}" fill="${frontFill}" />
+          ${(box >= 1 || st === 'ready') && st !== 'locked' ? `
+            <line x1="${l + c}" y1="${t + h}" x2="${l + c}" y2="${frontBaseY}" stroke="${st === 'ready' ? 'var(--good)' : accent}" stroke-width="${isSpecimen ? 1.2 : 1.8}" opacity="0.9" />
+            <line x1="${l + w - c}" y1="${t + h}" x2="${l + w - c}" y2="${frontBaseY}" stroke="${st === 'ready' ? 'var(--good)' : accent}" stroke-width="${isSpecimen ? 1.2 : 1.8}" opacity="0.9" />
+          ` : ''}`;
+        if (winRows > 0) {
+          const cols = isSpecimen ? 4 : (isDual ? 3 : 6);
+          const padX = c + (isSpecimen ? 4 : 8);
+          const gap = isSpecimen ? 4 : 6;
+          const segW = Math.max(6, (w - padX * 2 - gap * (cols - 1)) / cols);
+          const pitch = ext / Math.max(1, winRows + 0.8);
+          const segH = Math.max(1.8, Math.min(3.5, pitch * 0.56));
+          for (let f = 0; f < winRows; f++) {
+            const ry = frontBaseY - (f + 0.9) * pitch;
+            for (let col = 0; col < cols; col++) {
+              windows += `<rect x="${(l + padX + col * (segW + gap)).toFixed(1)}" y="${ry.toFixed(1)}" width="${segW.toFixed(1)}" height="${segH.toFixed(1)}" rx="0.8" fill="${winFill}" ${pulseWin ? `class="floor-pulse" style="animation-delay:${(f * 130 + col * 80) % 968}ms;"` : ''} opacity="0.92" />`;
+            }
+          }
+        }
+        if (st === 'ready') foundation = `<rect x="${l + c + 5}" y="${frontBaseY - (isSpecimen ? 3.5 : 7)}" width="${w - (c + 5) * 2}" height="${isSpecimen ? 2.2 : 3.5}" rx="1.5" fill="${readyCol}" class="${isSpecimen ? '' : 'floor-pulse'}" />`;
+        if (st === 'zeroHearts') foundation = `<rect x="${l + c + 5}" y="${frontBaseY - (isSpecimen ? 3.5 : 7)}" width="${w - (c + 5) * 2}" height="${isSpecimen ? 2.2 : 3.5}" rx="1.5" fill="var(--bad)" opacity="0.82" />`;
+        break;
+      }
+
+      /* 2. JUNGLE-CANOPY — obsidian-violet treehouse deck on neon-magenta/ultraviolet rim-lit palm trunk pilings */
+      case 'jungle-canopy': {
+        const inset = isSpecimen ? 4 : 7;
+        const pW = isSpecimen ? 3.2 : 5;
+        const leftP = l + inset + 3;
+        const rightP = l + w - inset - pW - 3;
+        walls = `
+          <rect x="${l + inset}" y="${t + h - 2}" width="${w - inset * 2}" height="${ext + 2}" rx="3" fill="${frontFill}" stroke="${sideFill}" stroke-width="1.2" />
+          <!-- Dark obsidian palm-trunk pilings rim-lit with electric neon-magenta & ultraviolet vertical strips (no brown wood!) -->
+          <rect x="${leftP}" y="${t + h}" width="${pW}" height="${ext + 2}" rx="1.2" fill="${pal.leafFillViolet}" />
+          <line x1="${leftP + 0.8}" y1="${t + h + 1}" x2="${leftP + 0.8}" y2="${frontBaseY + 1}" stroke="${pal.amb1}" stroke-width="${isSpecimen ? 1.2 : 1.7}" stroke-linecap="round" opacity="${isDimWall ? 0.45 : 0.92}" />
+          <rect x="${rightP}" y="${t + h}" width="${pW}" height="${ext + 2}" rx="1.2" fill="${pal.leafFillViolet}" />
+          <line x1="${rightP + pW - 0.8}" y1="${t + h + 1}" x2="${rightP + pW - 0.8}" y2="${frontBaseY + 1}" stroke="${pal.amb2}" stroke-width="${isSpecimen ? 1.2 : 1.7}" stroke-linecap="round" opacity="${isDimWall ? 0.45 : 0.92}" />
+          ${!isSpecimen ? `
+            <rect x="${cx - 2.2}" y="${t + h}" width="4.4" height="${ext + 2}" rx="1" fill="${pal.leafFillViolet}" opacity="0.88" />
+            <line x1="${cx}" y1="${t + h + 1}" x2="${cx}" y2="${frontBaseY + 1}" stroke="${pal.amb1}" stroke-width="1.1" opacity="${isDimWall ? 0.35 : 0.72}" />
+          ` : ''}`;
+        if (winRows > 0) {
+          const pitch = ext / Math.max(1, winRows + 0.7);
+          const padX = inset + (isSpecimen ? 8 : 12);
+          for (let f = 0; f < winRows; f++) {
+            const ry = frontBaseY - (f + 0.8) * pitch;
+            windows += `<line x1="${l + padX}" y1="${ry.toFixed(1)}" x2="${l + w - padX}" y2="${ry.toFixed(1)}" stroke="${winFill}" stroke-width="${isSpecimen ? 1.8 : 2.5}" stroke-dasharray="${isSpecimen ? '7 3' : '12 5'}" stroke-linecap="round" ${pulseWin ? `class="floor-pulse"` : ''} />`;
+          }
+        }
+        roofHardware = `<line x1="${l + 16}" y1="${t + 3.5}" x2="${l + w - 16}" y2="${t + 3.5}" stroke="${pal.amb1}" stroke-width="1.3" opacity="0.58" />`;
+        if (st === 'ready') foundation = `<rect x="${l + inset + 8}" y="${frontBaseY - (isSpecimen ? 3.5 : 6)}" width="${w - (inset + 8) * 2}" height="${isSpecimen ? 2 : 3}" rx="1.5" fill="${pal.amb1}" class="${isSpecimen ? '' : 'floor-pulse'}" />`;
+        if (st === 'zeroHearts') foundation = `<rect x="${l + inset + 8}" y="${frontBaseY - (isSpecimen ? 3.5 : 6)}" width="${w - (inset + 8) * 2}" height="${isSpecimen ? 2 : 3}" rx="1.5" fill="var(--bad)" />`;
+        break;
+      }
+
+      /* 3. NEON-ZEN-CREEK — swept-eave pagoda pavilion, calm base & shoji-lattice glowing facade windows */
+      case 'neon-zen-creek': {
+        const inset = isSpecimen ? 4 : 7;
+        walls = `
+          <ellipse cx="${cx}" cy="${frontBaseY + 1.5}" rx="${(w * 0.52).toFixed(1)}" ry="${isSpecimen ? 3 : 5.5}" fill="${pal.subblock}" stroke="${pal.amb1}" stroke-width="1" opacity="0.72" />
+          <rect x="${l + inset}" y="${t + h - 2}" width="${w - inset * 2}" height="${ext + 2}" rx="2" fill="${frontFill}" stroke="${sideFill}" stroke-width="1.2" />
+          <line x1="${l + inset + 2}" y1="${t + h}" x2="${l + inset + 2}" y2="${frontBaseY}" stroke="${pal.amb2}" stroke-width="${isSpecimen ? 1.2 : 1.8}" opacity="0.78" />
+          <line x1="${l + w - inset - 2}" y1="${t + h}" x2="${l + w - inset - 2}" y2="${frontBaseY}" stroke="${pal.amb2}" stroke-width="${isSpecimen ? 1.2 : 1.8}" opacity="0.78" />`;
+        if (winRows > 0) {
+          const padX = inset + (isSpecimen ? 5 : 9);
+          const sw = w - padX * 2;
+          const sh = Math.max(3, ext - (isSpecimen ? 3 : 5));
+          const sy = t + h + (isSpecimen ? 1.5 : 2.5);
+          windows += `<rect x="${l + padX}" y="${sy}" width="${sw}" height="${sh}" rx="1" fill="${winFill}" opacity="${isDimWall ? 0.2 : 0.34}" ${pulseWin ? `class="floor-pulse"` : ''} />`;
+          const vCols = isSpecimen ? 4 : (isDual ? 5 : 9);
+          for (let v = 0; v <= vCols; v++) {
+            const vx = l + padX + (sw * v) / vCols;
+            windows += `<line x1="${vx.toFixed(1)}" y1="${sy}" x2="${vx.toFixed(1)}" y2="${sy + sh}" stroke="${winFill}" stroke-width="1.1" opacity="0.9" />`;
+          }
+          for (let r = 0; r <= winRows; r++) {
+            const hy = sy + (sh * r) / winRows;
+            windows += `<line x1="${l + padX}" y1="${hy.toFixed(1)}" x2="${l + padX + sw}" y2="${hy.toFixed(1)}" stroke="${winFill}" stroke-width="1.1" opacity="0.9" />`;
+          }
+        }
+        roofHardware = `<path d="M ${l + 10} ${t + 4} Q ${cx} ${t + 1} ${l + w - 10} ${t + 4}" fill="none" stroke="${pal.amb2}" stroke-width="1.3" opacity="0.7" />`;
+        if (st === 'ready') foundation = `<line x1="${l + inset + 4}" y1="${frontBaseY - 2.5}" x2="${l + w - inset - 4}" y2="${frontBaseY - 2.5}" stroke="${pal.amb2}" stroke-width="${isSpecimen ? 2 : 3}" />`;
+        if (st === 'zeroHearts') foundation = `<line x1="${l + inset + 4}" y1="${frontBaseY - 2.5}" x2="${l + w - inset - 4}" y2="${frontBaseY - 2.5}" stroke="var(--bad)" stroke-width="${isSpecimen ? 2 : 3}" />`;
+        break;
+      }
+
+      /* 4. EURORACK — sharp 2px brushed-aluminum 3U rack faceplate */
+      case 'eurorack': {
+        walls = `
+          <rect x="${l}" y="${t + h}" width="${w}" height="${ext}" rx="1.5" fill="${frontFill}" stroke="${sideFill}" stroke-width="1.2" />
+          <line x1="${l}" y1="${frontBaseY}" x2="${l + w}" y2="${frontBaseY}" stroke="var(--chrome)" stroke-width="1.3" opacity="0.55" />`;
+        if (winRows > 0) {
+          const padX = isSpecimen ? 6 : 10;
+          const usableW = w - padX * 2;
+          const pitch = ext / Math.max(1, winRows + 0.7);
+          for (let f = 0; f < winRows; f++) {
+            const ry = frontBaseY - (f + 0.8) * pitch;
+            if (f === winRows - 1 && !isSpecimen) {
+              const q = usableW / 6;
+              windows += `<path d="M ${l + padX} ${ry.toFixed(1)} Q ${(l + padX + q * 0.5).toFixed(1)} ${(ry - 3).toFixed(1)} ${(l + padX + q).toFixed(1)} ${ry.toFixed(1)} T ${(l + padX + q * 2).toFixed(1)} ${ry.toFixed(1)} T ${(l + padX + q * 3).toFixed(1)} ${ry.toFixed(1)} T ${(l + padX + q * 4).toFixed(1)} ${ry.toFixed(1)} T ${(l + padX + q * 5).toFixed(1)} ${ry.toFixed(1)} T ${(l + padX + q * 6).toFixed(1)} ${ry.toFixed(1)}" fill="none" stroke="${winFill}" stroke-width="1.6" />`;
+            } else {
+              windows += `<line x1="${l + padX}" y1="${ry.toFixed(1)}" x2="${l + w - padX}" y2="${ry.toFixed(1)}" stroke="${winFill}" stroke-width="${isSpecimen ? 2 : 2.6}" stroke-dasharray="${isSpecimen ? '4 2.5' : '6 3'}" ${pulseWin ? `class="floor-pulse"` : ''} />`;
+            }
+          }
+        }
+        const sc = isSpecimen ? 4.5 : 6.5, sr = isSpecimen ? 1.4 : 2.1;
+        roofHardware = `
+          <circle cx="${l + sc}" cy="${t + sc}" r="${sr}" fill="none" stroke="var(--chrome)" stroke-width="1.1" />
+          <circle cx="${l + w - sc}" cy="${t + sc}" r="${sr}" fill="none" stroke="var(--chrome)" stroke-width="1.1" />
+          <circle cx="${l + sc}" cy="${t + h - sc}" r="${sr}" fill="none" stroke="var(--chrome)" stroke-width="1.1" />
+          <circle cx="${l + w - sc}" cy="${t + h - sc}" r="${sr}" fill="none" stroke="var(--chrome)" stroke-width="1.1" />
+          ${!isSpecimen ? `
+            <circle cx="${cx}" cy="${t + 4.5}" r="2.8" fill="${pal.roadDeck}" stroke="var(--chrome)" stroke-width="1.2" />
+            <circle cx="${cx}" cy="${t + h - 4.5}" r="2.8" fill="${pal.roadDeck}" stroke="var(--chrome)" stroke-width="1.2" />
+          ` : ''}`;
+        if (st === 'ready') foundation = `<rect x="${l + 6}" y="${frontBaseY - (isSpecimen ? 3.5 : 5.5)}" width="${w - 12}" height="${isSpecimen ? 2 : 2.8}" fill="${pal.amb2}" class="${isSpecimen ? '' : 'floor-pulse'}" />`;
+        if (st === 'zeroHearts') foundation = `<rect x="${l + 6}" y="${frontBaseY - (isSpecimen ? 3.5 : 5.5)}" width="${w - 12}" height="${isSpecimen ? 2 : 2.8}" fill="var(--bad)" />`;
+        break;
+      }
+
+      /* 5. VINYL-METRO — scalloped turntable platter console + strobe ticks + VU stacks */
+      case 'vinyl-metro': {
+        const rad = Math.min(isSpecimen ? 7 : 12, h * 0.32);
+        walls = `
+          <path d="M ${l + 2} ${t + h - rad * 0.5} L ${l + rad} ${t + h} L ${l + w - rad} ${t + h} L ${l + w - 2} ${t + h - rad * 0.5} L ${l + w - 3} ${frontBaseY - 3} Q ${cx} ${frontBaseY + 3} ${l + 3} ${frontBaseY - 3} Z" fill="${frontFill}" stroke="${sideFill}" stroke-width="1.2" />
+          <line x1="${l + rad}" y1="${t + h + 2.5}" x2="${l + w - rad}" y2="${t + h + 2.5}" stroke="var(--chrome-hi)" stroke-width="${isSpecimen ? 1.4 : 1.8}" stroke-dasharray="${isSpecimen ? '1.8 3.2' : '2.2 4.5'}" opacity="0.72" />`;
+        if (winRows > 0) {
+          const padX = isSpecimen ? 10 : 16;
+          const usableW = w - padX * 2;
+          const pitch = (ext - 4) / Math.max(1, winRows + 0.4);
+          for (let f = 0; f < winRows; f++) {
+            const ry = frontBaseY - 2 - (f + 0.6) * pitch;
+            const fillRatio = 0.52 + ((f * 17 + box * 11) % 45) / 100;
+            const barW = Math.min(usableW - 6, usableW * fillRatio);
+            windows += `<line x1="${l + padX}" y1="${ry.toFixed(1)}" x2="${(l + padX + barW).toFixed(1)}" y2="${ry.toFixed(1)}" stroke="${winFill}" stroke-width="${isSpecimen ? 1.9 : 2.5}" stroke-dasharray="${isSpecimen ? '4 2' : '6 2.5'}" ${pulseWin ? `class="floor-pulse"` : ''} />
+                        <rect x="${(l + padX + barW + 2.5).toFixed(1)}" y="${(ry - 1.2).toFixed(1)}" width="${isSpecimen ? 2.5 : 3.5}" height="${isSpecimen ? 2.4 : 2.6}" fill="${pal.amb2}" />`;
+          }
+        }
+        roofHardware = !isSpecimen ? `
+          <path d="M ${l + 6} ${t + 12} A 18 18 0 0 0 ${l + 6} ${t + h - 12}" fill="none" stroke="${pal.amb1}" stroke-width="1.2" opacity="0.58" />
+          <path d="M ${l + w - 6} ${t + 12} A 18 18 0 0 1 ${l + w - 6} ${t + h - 12}" fill="none" stroke="${pal.amb2}" stroke-width="1.2" opacity="0.58" />`
+          : `<line x1="${l + 8}" y1="${t + h - 2}" x2="${l + w - 8}" y2="${t + h - 2}" stroke="${pal.amb2}" stroke-width="1" stroke-dasharray="2 3" />`;
+        if (st === 'ready') foundation = `<line x1="${l + 10}" y1="${frontBaseY - 2.5}" x2="${l + w - 10}" y2="${frontBaseY - 2.5}" stroke="${pal.amb2}" stroke-width="${isSpecimen ? 2 : 3}" />`;
+        if (st === 'zeroHearts') foundation = `<line x1="${l + 10}" y1="${frontBaseY - 2.5}" x2="${l + w - 10}" y2="${frontBaseY - 2.5}" stroke="var(--bad)" stroke-width="${isSpecimen ? 2 : 3}" />`;
+        break;
+      }
+    }
+
+    return { walls, windows, roofHardware, foundation };
+  }
+
+  // Botanical Signature A (from reference foreground): big broad gracefully curving neon-outlined bromeliad/agave rosette petals!
+  function renderNeonRosette(x, y, angleDeg, len, fill, rimStroke) {
+    const w = len * 0.44;
+    const petal = (rot, s) => {
+      const L = len * s, W = w * s;
+      return `<g transform="rotate(${rot})">
+        <path d="M 0 0 C ${(L * 0.34).toFixed(1)} ${(-W * 0.92).toFixed(1)} ${(L * 0.78).toFixed(1)} ${(-W * 0.62).toFixed(1)} ${L.toFixed(1)} ${(-W * 0.12).toFixed(1)} C ${(L * 0.72).toFixed(1)} ${(W * 0.48).toFixed(1)} ${(L * 0.30).toFixed(1)} ${(W * 0.56).toFixed(1)} 0 0 Z" fill="${fill}" stroke="${rimStroke}" stroke-width="1.35" stroke-linejoin="round" />
+        <path d="M 2 0 Q ${(L * 0.48).toFixed(1)} ${(-W * 0.16).toFixed(1)} ${(L * 0.80).toFixed(1)} ${(-W * 0.08).toFixed(1)}" fill="none" stroke="${rimStroke}" stroke-width="0.75" opacity="0.55" stroke-linecap="round" />
+      </g>`;
+    };
+    return `<g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${angleDeg})">
+      ${petal(-28, 0.84)}
+      ${petal(26, 0.82)}
+      ${petal(0, 1.0)}
+    </g>`;
+  }
+
+  // Botanical Signature B (from reference upper canopy): long, sweeping, silhouetted drooping palm fronds with backlit neon rim sheen!
+  function renderDroopingPalmFan(x, y, dirX, len, fill, rimStroke) {
+    const frond = (dx, dy, droop, width) => {
+      const ex = dx * dirX, ey = dy;
+      const cx1 = ex * 0.48, cy1 = ey - droop;
+      const cx2 = ex * 0.56, cy2 = ey - droop + width;
+      return `
+        <path d="M 0 0 Q ${cx1.toFixed(1)} ${cy1.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)} Q ${cx2.toFixed(1)} ${cy2.toFixed(1)} 0 2.5 Z" fill="${fill}" stroke="${rimStroke}" stroke-width="0.95" stroke-linejoin="round" />
+        <path d="M 0 0 Q ${cx1.toFixed(1)} ${cy1.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${rimStroke}" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />`;
+    };
+    return `<g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
+      ${frond(len * 0.92, -len * 0.44, len * 0.28, len * 0.22)}
+      ${frond(len * 1.04, -len * 0.08, len * 0.24, len * 0.24)}
+      ${frond(len * 0.88, len * 0.30, len * 0.18, len * 0.20)}
+    </g>`;
+  }
+
+  function renderTreehouseSpillingLeaves(node, theme, pal, isSpecimen = false) {
+    if (theme.id !== 'jungle-canopy') return '';
+    const { l, t, w, h, ext, state: st, lane = 'dual' } = node;
+    const isDim = st === 'locked' || st === 'zeroHearts';
+    const op = isDim ? 0.48 : 0.96;
+    if (isSpecimen) {
+      return `<g opacity="${op}">
+        ${renderDroopingPalmFan(l + 4, t + 6, -1, 14, pal.leafFillViolet, pal.palmBacklit)}
+        ${renderDroopingPalmFan(l + w - 4, t + 6, 1, 14, pal.leafFillViolet, pal.palmBacklitCyan)}
+        ${renderNeonRosette(l + 6, t + h + 1, 152, 14, pal.leafFillDeep, pal.leafRimMagenta)}
+        ${renderNeonRosette(l + w - 6, t + h + 1, 28, 14, pal.leafFillMid, pal.leafRimViolet)}
+      </g>`;
+    }
+    const frontBaseY = t + h + ext;
+    const isLeftDual = lane !== 'single' && l < 100;
+    const isRightDual = lane !== 'single' && l > 120;
+    // Outer flanks get bold sweeping palm silhouettes & glowing rosettes; inner center gap stays safely clear of x=180
+    const leftPalmLen = isRightDual ? 13 : 22;
+    const rightPalmLen = isLeftDual ? 13 : 22;
+    const leftRosLen = isRightDual ? 13 : 22;
+    const rightRosLen = isLeftDual ? 13 : 22;
+    return `<g opacity="${op}">
+      <!-- Upper corners: long sweeping silhouetted drooping palm fronds with backlit neon sheen -->
+      ${renderDroopingPalmFan(l + 8, t + 10, -1, leftPalmLen, pal.leafFillViolet, pal.palmBacklit)}
+      ${renderDroopingPalmFan(l + w - 8, t + 10, 1, rightPalmLen, pal.leafFillViolet, pal.palmBacklitCyan)}
+      <!-- Lower corners/flanks: iconic broad curved glowing-rim neon-magenta & violet bromeliad rosettes -->
+      ${renderNeonRosette(l + 9, frontBaseY - 6, isRightDual ? 132 : 158, leftRosLen, pal.leafFillDeep, pal.leafRimMagenta)}
+      ${renderNeonRosette(l + w - 9, frontBaseY - 6, isLeftDual ? 48 : 22, rightRosLen, pal.leafFillMid, pal.leafRimViolet)}
+    </g>`;
+  }
+
+  function renderTower(node, theme, pal, uid, opts = {}) {
+    const { l, t, w, h, ext, cx, state: st, box, title, lane = 'dual', drilledToday = false, uplink = 0 } = node;
+    const frontBaseY = t + h + ext;
+    const isDual = lane !== 'single';
+    const dimmed = Boolean(opts.dimmed);
+    const inspected = Boolean(opts.inspected);
+    const accent = getStateAccent(st);
+    const border = getStateBorder(st);
+    const isDimWall = st === 'locked' || st === 'zeroHearts';
+
+    const sideFill = isDimWall ? pal.wallSideDim : pal.wallSide;
+    const frontFill = isDimWall ? pal.wallFrontDim : pal.wallFront;
+    const roofFill = isDimWall
+      ? pal.roofDim
+      : (st === 'ready' || st === 'due' || inspected) ? pal.roofHi : pal.roof;
+    const winFill = box >= 2 ? 'var(--good)' : 'var(--warn)';
+    const pipAccent = box >= 2 ? 'var(--good)' : 'var(--warn)';
+
+    const { walls, windows, roofHardware, foundation } = renderBespokeFacadeAndDetails(
+      node, theme, pal, { sideFill, frontFill, accent, winFill, isDimWall }, false
+    );
+
+    const pipW = isDual ? 9 : 14;
+    const pipH = isDual ? 5 : 6;
+    const pipGap = isDual ? 3 : 4;
+    const pipStartX = isDual ? l + 13 : l + 16;
+    const pipY = isDual ? t + 39 : t + 37;
+
+    let pipsSvg = '';
+    for (let i = 0; i < 5; i++) {
+      const filled = i < box;
+      pipsSvg += `<rect x="${pipStartX + i * (pipW + pipGap)}" y="${pipY}" width="${pipW}" height="${pipH}" rx="1" fill="${filled ? pipAccent : 'none'}" stroke="${filled ? pipAccent : 'var(--border-strong)'}" stroke-width="1" />`;
+    }
+
+    const badge = getTowerBadge(node, isDual);
+    const titleTxt = truncate(title, isDual ? 14 : 25);
+    const useGlow = pal.isDark && pal.glow > 0.04;
+    const glowOp = (0.22 * Math.min(1.5, pal.glow)).toFixed(2);
+    const readyBracketColor = theme.id === 'circuitry' ? 'var(--neon-magenta)' : (theme.id === 'jungle-canopy' ? pal.amb1 : pal.amb2);
+
+    const roofPath = getRoofShapePath(theme.id, l, t, w, h, 0);
+    const outerPath = getRoofShapePath(theme.id, l, t, w, h, 4);
+    const innerMasteredPath = getRoofShapePath(theme.id, l + 4.5, t + 4.5, w - 9, h - 9, 0);
+
+    const readyBeamSvg = !useGlow || st !== 'ready' ? ''
+      : `<polygon class="beacon-float" points="${l + 15},${t} ${l + w - 15},${t} ${l + w - 4},${Math.max(-44, t - 44)} ${l + 4},${Math.max(-44, t - 44)}" fill="url(#${uid}-beam-ready)" />`;
+
+    return `
+      <g opacity="${dimmed ? 0.24 : 1}" style="transition:opacity 180ms ease;">
+        <ellipse cx="${cx}" cy="${frontBaseY + 4}" rx="${(w * 0.52).toFixed(1)}" ry="${useGlow && st !== 'locked' ? 14 : 10}"
+          ${useGlow && (st === 'ready' || st === 'due') ? 'class="street-pulse"' : ''}
+          fill="${useGlow && st !== 'locked' ? accent : 'var(--road-shadow)'}"
+          opacity="${useGlow && st !== 'locked' ? glowOp : 0.65}"
+          ${useGlow && st !== 'locked' ? `filter="url(#${uid}-soft-glow)"` : ''} />
+
+        ${renderTreehouseSpillingLeaves(node, theme, pal, false)}
+        ${readyBeamSvg}
+        ${useGlow && st === 'due' ? `<polygon class="beacon-float" points="${l + 18},${t} ${l + w - 18},${t} ${l + w - 8},${Math.max(-38, t - 38)} ${l + 8},${Math.max(-38, t - 38)}" fill="url(#${uid}-beam-due)" />` : ''}
+
+        ${walls}
+        ${windows}
+        ${foundation}
+
+        ${st === 'due' ? `
+          <g class="due-radar" style="transform-box:fill-box;transform-origin:center;">
+            <path d="${outerPath}" fill="none" stroke="var(--good)" stroke-width="1.6" stroke-dasharray="8 4" opacity="0.88" />
+          </g>` : ''}
+
+        ${st === 'ready' ? `
+          <g fill="none" stroke="${readyBracketColor}" stroke-width="2.2" stroke-linecap="square">
+            <path d="M ${l - 5} ${t + 10} L ${l - 5} ${t - 5} L ${l + 10} ${t - 5}" />
+            <path d="M ${l + w - 10} ${t - 5} L ${l + w + 5} ${t - 5} L ${l + w + 5} ${t + 10}" />
+            <path d="M ${l - 5} ${t + h - 10} L ${l - 5} ${t + h + 5} L ${l + 10} ${t + h + 5}" />
+            <path d="M ${l + w - 10} ${t + h + 5} L ${l + w + 5} ${t + h + 5} L ${l + w + 5} ${t + h - 10}" />
+          </g>` : ''}
+
+        <path d="${roofPath}" fill="${roofFill}"
+          stroke="${inspected ? 'var(--neon-cyan)' : accent}"
+          stroke-width="${inspected ? Math.max(2.6, border.width) : border.width}"
+          ${border.dash ? `stroke-dasharray="${border.dash}"` : ''}
+          ${useGlow && (inspected || st === 'ready' || st === 'due' || st === 'mastered') ? `filter="url(#${uid}-neon-bloom)"` : ''} />
+
+        ${inspected ? `<path d="${outerPath}" fill="none" stroke="${pal.amb1}" stroke-width="1.4" opacity="0.88" />` : ''}
+        ${st === 'mastered' ? `<path d="${innerMasteredPath}" fill="none" stroke="var(--good)" stroke-width="1.15" opacity="0.52" />` : ''}
+        ${roofHardware}
+
+        ${isDual ? `
+          <text x="${l + 13}" y="${t + 23}" fill="${st === 'locked' ? 'var(--muted)' : 'var(--text)'}" font-size="12.5" font-weight="700">${titleTxt}</text>
+          <text x="${l + w - 12}" y="${t + 46}" text-anchor="end" fill="${st === 'locked' ? 'var(--muted)' : accent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">${badge}</text>
+        ` : `
+          <text x="${l + 16}" y="${t + 23}" fill="${st === 'locked' ? 'var(--muted)' : 'var(--text)'}" font-size="13.5" font-weight="700">${titleTxt}</text>
+          <text x="${l + w - 16}" y="${t + 23}" text-anchor="end" fill="${st === 'locked' ? 'var(--muted)' : accent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">${badge}</text>
+          <text x="${l + w - 16}" y="${t + 44}" text-anchor="end" fill="var(--muted)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">${getTowerSub(node)}</text>
+        `}
+
+        ${pipsSvg}
+
+        ${drilledToday ? `
+          <g>
+            <rect x="${l + 8}" y="${t - 15}" width="78" height="18" rx="4" fill="var(--bg)" stroke="var(--good)" stroke-width="1.2" />
+            <text x="${l + 47}" y="${t - 2}" text-anchor="middle" fill="var(--good)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">✓ drilled</text>
+          </g>` : ''}
+
+        ${uplink > 0 ? `
+          <g>
+            <rect x="${l + w - 54}" y="${t - 15}" width="48" height="18" rx="4" fill="var(--bg)" stroke="var(--neon-violet)" stroke-width="1.2" />
+            <text x="${l + w - 30}" y="${t - 2}" text-anchor="middle" fill="var(--neon-violet)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">+${uplink} ↗</text>
+          </g>` : ''}
+      </g>`;
+  }
+
+  /* =========================================================================
+     MINI-CITY SVG (360 x 236)
+     ========================================================================= */
+  function renderMiniCitySvg(theme) {
+    const pal = getResolvedPalette(theme);
+    const uid = `mini-${theme.id}`;
+    const lessons = theme.lessons;
+    const nodes = [
+      { id: 'm1', l: 22, t: 22, w: 148, h: 54, ext: 26, cx: 96, state: 'mastered', box: 5, title: lessons[0].title, lane: 'dual' },
+      { id: 'm2', l: 190, t: 22, w: 148, h: 54, ext: 20, cx: 264, state: 'due', box: 2, title: lessons[2].title, lane: 'dual' },
+      { id: 'm3', l: 22, t: 152, w: 148, h: 54, ext: 16, cx: 96, state: 'ready', box: 0, title: lessons[3].title, lane: 'dual' },
+      { id: 'm4', l: 190, t: 152, w: 148, h: 54, ext: 10, cx: 264, state: 'locked', box: 0, title: lessons[6].title, lane: 'dual' }
+    ];
+    const edges = [
+      { x1: 96, y1: 102, x2: 96, y2: 152, status: 'energized' },
+      { x1: 264, y1: 96, x2: 264, y2: 152, status: 'blocking' }
+    ];
+    const props = [
+      { x: 180, y: 124, s: 0.9 },
+      { x: 24, y: 126, s: 0.68 },
+      { x: 336, y: 126, s: 0.68 }
+    ];
+
+    return `
+      <svg class="mini-city-svg" viewBox="0 0 360 236" aria-hidden="true">
+        ${renderFloorDefs(theme, pal, uid)}
+        <rect width="360" height="236" fill="var(--bg)" />
+        <rect width="360" height="236" fill="url(#${uid}-pat-a)" />
+        <rect width="360" height="236" fill="url(#${uid}-pat-b)" />
+        <line x1="8" y1="12" x2="8" y2="224" stroke="${pal.gridMajor}" stroke-width="1" stroke-dasharray="3 6" />
+        <line x1="352" y1="12" x2="352" y2="224" stroke="${pal.gridMajor}" stroke-width="1" stroke-dasharray="3 6" />
+        ${renderCityProps(theme, pal, props)}
+        ${edges.map(e => renderRoad(e, theme, pal, false)).join('')}
+        ${nodes.map(n => renderTower(n, theme, pal, uid)).join('')}
+      </svg>`;
+  }
+
+  /* =========================================================================
+     ALL-STATES COLORBLIND VERIFICATION STRIP
+     ========================================================================= */
+  function renderVerifySpecimenTower(st, box, theme, pal) {
+    const l = 18, t = 8, w = 82, h = 20, cx = 59;
+    const extMap = { mastered: 13, solid: 10, due: 9, consolidating: 6, ready: 7, zeroHearts: 6, locked: 4 };
+    const ext = extMap[st] || 6;
+    const accent = getStateAccent(st);
+    const border = getStateBorder(st);
+    const isDim = st === 'locked' || st === 'zeroHearts';
+    const sideFill = isDim ? pal.wallSideDim : pal.wallSide;
+    const frontFill = isDim ? pal.wallFrontDim : pal.wallFront;
+    const roofFill = isDim ? pal.roofDim : (st === 'ready' || st === 'due' ? pal.roofHi : pal.roof);
+    const pipColor = box >= 2 ? 'var(--good)' : 'var(--warn)';
+    const readyCol = theme.id === 'circuitry' ? 'var(--neon-magenta)' : (theme.id === 'jungle-canopy' ? pal.amb1 : pal.amb2);
+
+    const specNode = { l, t, w, h, ext, cx, state: st, box, lane: 'dual' };
+    const { walls, windows, roofHardware, foundation } = renderBespokeFacadeAndDetails(
+      specNode, theme, pal, { sideFill, frontFill, accent, winFill: pipColor, isDimWall: isDim }, true
+    );
+
+    const roofPath = getRoofShapePath(theme.id, l, t, w, h, 0);
+    const duePath = getRoofShapePath(theme.id, l, t, w, h, 3);
+    const innerPath = getRoofShapePath(theme.id, l + 3.5, t + 3.5, w - 7, h - 7, 0);
+
+    let pips = '';
+    for (let i = 0; i < 5; i++) {
+      const f = i < box;
+      pips += `<rect x="${l + 11 + i * 12}" y="${t + 7.5}" width="9" height="4.5" rx="1" fill="${f ? pipColor : 'none'}" stroke="${f ? pipColor : 'var(--border-strong)'}" stroke-width="0.9" />`;
+    }
+
+    return `
+      <svg viewBox="0 0 118 46" aria-hidden="true">
+        ${renderTreehouseSpillingLeaves(specNode, theme, pal, true)}
+        ${walls}
+        ${windows}
+        ${foundation}
+        ${st === 'due' ? `<path d="${duePath}" fill="none" stroke="var(--good)" stroke-width="1.3" stroke-dasharray="5 3" />` : ''}
+        ${st === 'ready' ? `<g fill="none" stroke="${readyCol}" stroke-width="1.7"><path d="M ${l - 3} ${t + 6} L ${l - 3} ${t - 3} L ${l + 6} ${t - 3}" /><path d="M ${l + w - 6} ${t - 3} L ${l + w + 3} ${t - 3} L ${l + w + 3} ${t + 6}" /></g>` : ''}
+        <path d="${roofPath}" fill="${roofFill}" stroke="${accent}" stroke-width="${border.width}" ${border.dash ? `stroke-dasharray="${border.dash}"` : ''} />
+        ${st === 'mastered' ? `<path d="${innerPath}" fill="none" stroke="var(--good)" stroke-width="1" opacity="0.55" />` : ''}
+        ${roofHardware}
+        ${pips}
+      </svg>`;
+  }
+
+  function renderVerifySpecimenRoad(kind, theme, pal) {
+    return `
+      <svg viewBox="0 0 118 46" aria-hidden="true">
+        ${renderRoad({ x1: 8, y1: 23, x2: 110, y2: 23, status: kind }, theme, pal, false, { horizontal: true })}
+      </svg>`;
+  }
+
+  function renderVerifyStripHtml(theme) {
+    const pal = getResolvedPalette(theme);
+    const uid = `strip-${theme.id}`;
+    const specimens = [
+      { kind: 'tower', st: 'mastered', box: 5, label: '◆ 5/5', cls: 'g-good' },
+      { kind: 'tower', st: 'solid', box: 3, label: '✓ 3/5', cls: 'g-good' },
+      { kind: 'tower', st: 'due', box: 2, label: '● due', cls: 'g-good' },
+      { kind: 'tower', st: 'consolidating', box: 1, label: '◷ 4am', cls: 'g-warn' },
+      { kind: 'tower', st: 'ready', box: 0, label: '▶ run', cls: 'g-good' },
+      { kind: 'tower', st: 'zeroHearts', box: 0, label: '× 0♥', cls: 'g-bad' },
+      { kind: 'tower', st: 'locked', box: 0, label: '! locked', cls: 'g-muted' },
+      { kind: 'road', st: 'energized', label: '≡ energized', cls: 'g-good' },
+      { kind: 'road', st: 'blocking', label: '! box 2', cls: 'g-warn' }
+    ];
+
+    return `
+      <div class="verify-canvas">
+        <svg class="verify-floor-bg" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          ${renderFloorDefs(theme, pal, uid)}
+          <rect width="360" height="200" fill="var(--bg)" />
+          <rect width="360" height="200" fill="url(#${uid}-pat-a)" />
+          <rect width="360" height="200" fill="url(#${uid}-pat-b)" />
+        </svg>
+        <div class="verify-grid">
+          ${specimens.map(sp => `
+            <div class="verify-item">
+              ${sp.kind === 'tower'
+                ? renderVerifySpecimenTower(sp.st, sp.box, theme, pal)
+                : renderVerifySpecimenRoad(sp.st, theme, pal)}
+              <span class="verify-caption ${sp.cls}">${sp.label}</span>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  /* =========================================================================
+     FULL INTERACTIVE 411x816 CITY MAP MODEL & RENDERER
+     ========================================================================= */
+  function buildFullCityModel(theme) {
+    const L = theme.lessons;
+    const nodes = [
+      { id: 'n1', l: 48, t: 88, w: 264, h: 58, ext: 34, cx: 180, state: 'mastered', box: 5, title: L[0].title, summary: L[0].summary, lane: 'single', drilledToday: true, uplink: 1 },
+      { id: 'n2', l: 24, t: 226, w: 148, h: 56, ext: 24, cx: 98, state: 'solid', box: 3, title: L[1].title, summary: L[1].summary, lane: 'dual' },
+      { id: 'n3', l: 188, t: 226, w: 148, h: 56, ext: 22, cx: 262, state: 'due', box: 2, title: L[2].title, summary: L[2].summary, lane: 'dual' },
+      { id: 'n4', l: 24, t: 368, w: 148, h: 56, ext: 16, cx: 98, state: 'ready', box: 0, title: L[3].title, summary: L[3].summary, lane: 'dual' },
+      { id: 'n5', l: 188, t: 368, w: 148, h: 56, ext: 14, cx: 262, state: 'consolidating', box: 1, title: L[4].title, summary: L[4].summary, lane: 'dual' },
+      { id: 'n6', l: 24, t: 560, w: 148, h: 56, ext: 14, cx: 98, state: 'zeroHearts', box: 0, title: L[5].title, summary: L[5].summary, lane: 'dual', uplink: 1 },
+      { id: 'n7', l: 188, t: 560, w: 148, h: 56, ext: 10, cx: 262, state: 'locked', box: 0, title: L[6].title, summary: L[6].summary, lane: 'dual' }
+    ];
+    const edges = [
+      { id: 'e1', from: 'n1', to: 'n2', x1: 118, y1: 180, x2: 98, y2: 226, status: 'energized', kind: 'local' },
+      { id: 'e2', from: 'n1', to: 'n3', x1: 242, y1: 180, x2: 262, y2: 226, status: 'energized', kind: 'local' },
+      { id: 'e3', from: 'n2', to: 'n4', x1: 98, y1: 306, x2: 98, y2: 368, status: 'energized', kind: 'local' },
+      { id: 'e4', from: 'n3', to: 'n5', x1: 262, y1: 304, x2: 262, y2: 368, status: 'blocking', kind: 'local' },
+      { id: 'e5', from: 'n4', to: 'n6', x1: 98, y1: 440, x2: 98, y2: 560, status: 'unstarted', kind: 'local' },
+      { id: 'e6', from: 'n5', to: 'n7', x1: 262, y1: 438, x2: 262, y2: 560, status: 'unstarted', kind: 'local' },
+      { id: 'sr1', from: 'n1', to: 'n6', path: 'M 48 117 L 10 117 L 10 588 L 24 588', status: 'energized', kind: 'siderail' }
+    ];
+    const sectors = [
+      { num: '01', title: theme.sectors[0], y: 12, h: 42, ext: 10, done: 4, total: 5 },
+      { num: '02', title: theme.sectors[1], y: 480, h: 42, ext: 10, done: 0, total: 2 }
+    ];
+    const upcoming = { num: '03', title: theme.sectors[2], summary: 'upcoming district expansion · 4 lessons', y: 706, h: 68, ext: 10 };
+    return { viewBoxWidth: 360, viewBoxHeight: 808, topInset: 68, bottomInset: 178, nodes, edges, sectors, upcoming, focusId: 'n4' };
+  }
+
+  function renderFullCity(theme) {
+    const pal = getResolvedPalette(theme);
+    const model = buildFullCityModel(theme);
+    const totalH = model.viewBoxHeight + model.topInset + model.bottomInset;
+    const uid = `full-${theme.id}`;
+    const insp = state.inspectedLessonId;
+
+    let connectedNodes = null;
+    let connectedLocal = null;
+    let activeRails = [];
+    if (insp) {
+      connectedNodes = new Set([insp]);
+      connectedLocal = new Set();
+      for (const e of model.edges) {
+        if (e.from === insp || e.to === insp) {
+          connectedNodes.add(e.from);
+          connectedNodes.add(e.to);
+          if (e.kind === 'local') connectedLocal.add(e.id);
+          else activeRails.push(e);
+        }
+      }
+    }
+
+    const props = [
+      { x: 180, y: 202, s: 0.88 },
+      { x: 180, y: 338, s: 0.96 },
+      { x: 26, y: 124, s: 0.68 },
+      { x: 334, y: 124, s: 0.68 },
+      { x: 180, y: 540, s: 0.84 },
+      { x: 180, y: 644, s: 0.92 }
+    ];
+
+    const renderSectorHeader = (sec) => {
+      const l = 24, w = 312, h = sec.h, ext = sec.ext, t = sec.y;
+      const ratio = sec.total > 0 ? sec.done / sec.total : 0;
+      const progW = ratio > 0 ? Math.max(10, Math.round(284 * ratio)) : 0;
+      const hdrPath = getRoofShapePath(theme.id, l, t, w, h, 0);
+      return `
+        <g opacity="${insp ? 0.52 : 1}" style="transition:opacity 180ms ease;">
+          ${theme.id === 'jungle-canopy' ? `
+            ${renderDroopingPalmFan(l + 8, t + 12, -1, 18, pal.leafFillViolet, pal.palmBacklit)}
+            ${renderDroopingPalmFan(l + w - 8, t + 12, 1, 18, pal.leafFillViolet, pal.palmBacklitCyan)}
+          ` : ''}
+          <rect x="${l + 8}" y="${t + h - 2}" width="${w - 16}" height="${ext + 2}" rx="3" fill="${pal.wallFront}" stroke="${pal.wallSide}" stroke-width="1" />
+          <path d="${hdrPath}" fill="${pal.roofHi}" stroke="${pal.amb1}" stroke-width="1.5" />
+          <text x="${l + 14}" y="${t + 21}" fill="var(--text)" font-size="12" font-weight="700">${truncate(`sector ${sec.num} // ${sec.title}`, 34)}</text>
+          <text x="${l + w - 14}" y="${t + 21}" text-anchor="end" fill="var(--good)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">${sec.done}/${sec.total}</text>
+          <rect x="${l + 14}" y="${t + 30}" width="284" height="5.5" rx="2.75" fill="var(--border-subtle)" />
+          ${progW > 0 ? `<rect x="${l + 14}" y="${t + 30}" width="${progW}" height="5.5" rx="2.75" fill="var(--good)" />` : ''}
+        </g>`;
+    };
+
+    const up = model.upcoming;
+    const upPath = getRoofShapePath(theme.id, 24, up.y, 312, up.h, 0);
+    const upcomingSvg = `
+      <g opacity="${insp ? 0.35 : 1}">
+        <line x1="24" y1="680" x2="336" y2="680" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="6 4" />
+        <rect x="104" y="670" width="152" height="20" rx="4" fill="var(--bg)" />
+        <text x="180" y="684" text-anchor="middle" fill="var(--muted)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">upcoming districts</text>
+        <rect x="32" y="${up.y + up.h - 2}" width="296" height="${up.ext + 2}" rx="3" fill="${pal.wallFrontDim}" />
+        <path d="${upPath}" fill="${pal.roofDim}" stroke="var(--border)" stroke-width="1.3" stroke-dasharray="5 4" />
+        <text x="40" y="${up.y + 20}" fill="var(--muted)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">sector ${up.num} // upcoming</text>
+        <text x="320" y="${up.y + 20}" text-anchor="end" fill="var(--muted)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">4 lessons</text>
+        <text x="40" y="${up.y + 40}" fill="var(--text-muted)" font-size="13.5" font-weight="700">${up.title}</text>
+        <text x="40" y="${up.y + 57}" fill="var(--muted)" font-size="12">${up.summary}</text>
+      </g>`;
+
+    const sideRailsSvg = activeRails.map(r => `
+      <g>
+        <path d="${r.path}" fill="none" stroke="${pal.roadDeck}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="${r.path}" fill="none" stroke="var(--neon-violet)" stroke-width="3" stroke-dasharray="8 5" stroke-linejoin="round" ${pal.isDark && pal.glow > 0.04 ? `filter="url(#${uid}-neon-bloom)"` : ''} />
+        <path d="${r.path}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2" stroke-dasharray="16 124" stroke-linecap="round" opacity="0.92" />
+      </g>`).join('');
+
+    const svgHtml = `
+      <svg class="course-map-svg" viewBox="0 ${-model.topInset} ${model.viewBoxWidth} ${totalH}" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+        ${renderFloorDefs(theme, pal, uid)}
+        <rect y="${-model.topInset}" width="${model.viewBoxWidth}" height="${totalH}" fill="var(--bg)" />
+        <rect y="${-model.topInset}" width="${model.viewBoxWidth}" height="${totalH}" fill="url(#${uid}-pat-a)" />
+        <rect y="${-model.topInset}" width="${model.viewBoxWidth}" height="${totalH}" fill="url(#${uid}-pat-b)" />
+        <line x1="8" y1="12" x2="8" y2="652" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3 6" />
+        <line x1="352" y1="12" x2="352" y2="652" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3 6" />
+        ${renderCityProps(theme, pal, props)}
+        ${model.edges.filter(e => e.kind === 'local').map(e => renderRoad(e, theme, pal, connectedLocal !== null && !connectedLocal.has(e.id))).join('')}
+        ${sideRailsSvg}
+        ${model.sectors.map(renderSectorHeader).join('')}
+        ${upcomingSvg}
+        ${model.nodes.map(n => renderTower(n, theme, pal, uid, {
+          dimmed: connectedNodes !== null && !connectedNodes.has(n.id),
+          inspected: insp === n.id
+        })).join('')}
+      </svg>`;
+
+    const canvas = document.getElementById('phone-canvas');
+    canvas.style.aspectRatio = `${model.viewBoxWidth} / ${totalH}`;
+    document.getElementById('phone-svg-mount').innerHTML = svgHtml;
+
+    const hitLayer = document.getElementById('phone-hit-layer');
+    hitLayer.innerHTML = model.nodes.map(n => {
+      const leftPct = (n.l / model.viewBoxWidth) * 100;
+      const topPct = ((n.t + model.topInset) / totalH) * 100;
+      const widthPct = (n.w / model.viewBoxWidth) * 100;
+      const heightPct = ((n.h + n.ext) / totalH) * 100;
+      return `<button type="button" class="map-node-hit" data-node-id="${n.id}"
+        aria-label="${n.title}, ${n.state}, box ${n.box} of 5"
+        aria-pressed="${insp === n.id}"
+        style="left:${leftPct.toFixed(3)}%;top:${topPct.toFixed(3)}%;width:${widthPct.toFixed(3)}%;height:${heightPct.toFixed(3)}%;"></button>`;
+    }).join('');
+
+    hitLayer.querySelectorAll('.map-node-hit').forEach(btn => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const id = btn.getAttribute('data-node-id');
+        selectPhoneTower(id === state.inspectedLessonId ? null : id);
+      });
+    });
+
+    const readyNode = model.nodes.find(n => n.id === model.focusId);
+    document.getElementById('popover-city-label').textContent = `${theme.courseOrder} · ${theme.name}`;
+    document.getElementById('phone-cta-title').textContent = `next: ${readyNode.title}`;
+    document.getElementById('phone-cta-sub').textContent = `▶ ready · ${theme.name}`;
+
+    const inspectedNode = model.nodes.find(n => n.id === insp) || null;
+    const ctaBar = document.getElementById('phone-cta-bar');
+    const peekBar = document.getElementById('phone-peek-bar');
+    const thumbControls = document.getElementById('phone-thumb-controls');
+    const sectorDrawer = document.getElementById('phone-sector-drawer');
+
+    if (inspectedNode) {
+      ctaBar.hidden = true;
+      thumbControls.style.display = 'none';
+      sectorDrawer.hidden = true;
+      peekBar.hidden = false;
+      document.getElementById('peek-title').textContent = inspectedNode.title;
+      document.getElementById('peek-state-badge').textContent = getTowerBadge(inspectedNode, false);
+      document.getElementById('peek-state-badge').style.color = getStateAccent(inspectedNode.state);
+      const pipCls = inspectedNode.box >= 2 ? 'mini-pip-good' : 'mini-pip-warn';
+      document.getElementById('peek-pips').innerHTML = Array.from({ length: 5 }, (_, i) =>
+        `<span class="mini-pip ${i < inspectedNode.box ? pipCls : ''}"></span>`
+      ).join('');
+      document.getElementById('peek-summary').textContent = `${inspectedNode.summary} (${getTowerSub(inspectedNode)})`;
+      const actionBtn = document.getElementById('peek-action-btn');
+      const disabled = inspectedNode.state === 'locked' || inspectedNode.state === 'zeroHearts';
+      actionBtn.disabled = disabled;
+      actionBtn.textContent = inspectedNode.state === 'locked'
+        ? '! prereq box 2 needed'
+        : inspectedNode.state === 'zeroHearts'
+          ? '× refill hearts first'
+          : inspectedNode.state === 'due'
+            ? '● review now'
+            : '▶ start practice';
+      document.getElementById('peek-drawer').hidden = !state.peekDetailsOpen;
+      document.getElementById('peek-details-btn').setAttribute('aria-expanded', String(state.peekDetailsOpen));
+    } else {
+      peekBar.hidden = true;
+      ctaBar.hidden = false;
+      thumbControls.style.display = 'flex';
+      sectorDrawer.hidden = !state.sectorOpen;
+    }
+
+    updateScrollIndicators(model);
+  }
+
+  function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function scrollPhoneToNode(nodeId, fraction, smooth) {
+    if (!state.activeStudioThemeId) return;
+    const theme = getThemeById(state.activeStudioThemeId);
+    const model = buildFullCityModel(theme);
+    const node = model.nodes.find(n => n.id === nodeId);
+    const vp = document.getElementById('phone-viewport');
+    if (!node || !vp || vp.clientWidth === 0) return;
+    const scale = vp.clientWidth / model.viewBoxWidth;
+    const midPx = (node.t + (node.h + node.ext) / 2 + model.topInset) * scale;
+    const rawTop = midPx - vp.clientHeight * fraction;
+    const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    vp.scrollTo({
+      top: Math.max(0, Math.min(maxTop, rawTop)),
+      behavior: (!smooth || prefersReducedMotion()) ? 'auto' : 'smooth'
+    });
+  }
+
+  function updateScrollIndicators(model) {
+    const vp = document.getElementById('phone-viewport');
+    const recenterBtn = document.getElementById('phone-recenter-btn');
+    const secToggle = document.getElementById('phone-sector-toggle');
+    if (!vp || vp.clientWidth === 0 || !model) return;
+    const scale = vp.clientWidth / model.viewBoxWidth;
+    const probeY = (vp.scrollTop + vp.clientHeight * 0.36) / scale - model.topInset;
+    const secCode = probeY >= 690 ? '03' : probeY >= 470 ? '02' : '01';
+    secToggle.textContent = `sec ${secCode} ${state.sectorOpen ? '▴' : '▾'}`;
+
+    const focusNode = model.nodes.find(n => n.id === model.focusId);
+    if (!focusNode) return;
+    const nodeTop = (focusNode.t + model.topInset) * scale;
+    const nodeBot = (focusNode.t + focusNode.h + focusNode.ext + model.topInset) * scale;
+    const viewTop = vp.scrollTop + 56;
+    const viewBot = vp.scrollTop + vp.clientHeight - 110;
+    const vis = Math.min(nodeBot, viewBot) - Math.max(nodeTop, viewTop);
+    recenterBtn.hidden = vis >= Math.min(28, (nodeBot - nodeTop) * 0.5);
+  }
+
+  function selectPhoneTower(nodeId) {
+    state.inspectedLessonId = nodeId;
+    state.peekDetailsOpen = false;
+    state.sectorOpen = false;
+    state.statsOpen = false;
+    document.getElementById('phone-stats-popover').hidden = true;
+    document.getElementById('phone-stats-btn').setAttribute('aria-expanded', 'false');
+    if (state.activeStudioThemeId) {
+      renderFullCity(getThemeById(state.activeStudioThemeId));
+      if (nodeId) requestAnimationFrame(() => scrollPhoneToNode(nodeId, 0.35, true));
+    }
+  }
+
+  /* =========================================================================
+     GALLERY & JUMP STRIP RENDERING (5 LOCKED CITIES)
+     ========================================================================= */
+  function renderJumpStrip() {
+    const strip = document.getElementById('jump-strip');
+    strip.innerHTML = THEMES.map(t => {
+      const pal = getResolvedPalette(t);
+      return `<button type="button" class="jump-pill" data-jump="${t.id}">
+        <span class="swatch-dot" style="background:${pal.amb1};"></span>
+        <span>${t.courseOrder} · ${t.name}</span>
+      </button>`;
+    }).join('');
+    strip.querySelectorAll('[data-jump]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const card = document.getElementById(`card-${btn.getAttribute('data-jump')}`);
+        if (card) card.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      });
+    });
+  }
+
+  function renderThemeCardContent(theme) {
+    const pal = getResolvedPalette(theme);
+    return `
+      <div class="theme-card-head">
+        <div class="theme-card-meta">
+          <div class="theme-card-title-row">
+            <span class="course-order-tag">${theme.courseOrder}</span>
+            <h2 class="theme-card-name">${theme.name}</h2>
+            <span class="theme-badge-tag">${theme.badge}</span>
+          </div>
+          <p class="theme-card-desc">${theme.tagline}</p>
+          <div class="theme-swatches">
+            <span class="theme-swatch-chip"><span class="swatch-dot" style="background:${pal.amb1};"></span>${pal.amb1}</span>
+            <span class="theme-swatch-chip"><span class="swatch-dot" style="background:${pal.amb2};"></span>${pal.amb2}</span>
+            <span class="theme-swatch-chip"><span class="swatch-dot" style="background:${pal.amb3};"></span>${pal.amb3}</span>
+          </div>
+        </div>
+        <button type="button" class="expand-btn" data-expand="${theme.id}" aria-label="expand ${theme.name} in 411 by 816 preview">
+          <span>expand 411×816</span>
+        </button>
+      </div>
+      <div class="mini-city-wrap" data-expand="${theme.id}" role="button" tabindex="0" aria-label="open ${theme.name} full preview">
+        ${renderMiniCitySvg(theme)}
+        <span class="mini-city-hint">tap to explore ↗</span>
+      </div>
+      <div class="verify-strip-section">
+        <div class="verify-strip-label">
+          <span>all tower &amp; road states on ${theme.name}</span>
+          <span class="g-good">colorblind-safe ✓</span>
+        </div>
+        ${renderVerifyStripHtml(theme)}
+      </div>`;
+  }
+
+  function renderGallery() {
+    const grid = document.getElementById('theme-grid');
+    grid.innerHTML = THEMES.map(t => `<article class="theme-card" id="card-${t.id}">${renderThemeCardContent(t)}</article>`).join('');
+    bindGalleryExpandHandlers(grid);
+  }
+
+  function refreshSingleCard(themeId) {
+    const theme = getThemeById(themeId);
+    const card = document.getElementById(`card-${themeId}`);
+    if (card) {
+      card.innerHTML = renderThemeCardContent(theme);
+      bindGalleryExpandHandlers(card);
+    }
+    renderJumpStrip();
+  }
+
+  function bindGalleryExpandHandlers(root) {
+    root.querySelectorAll('[data-expand]').forEach(el => {
+      const open = () => openStudio(el.getAttribute('data-expand'));
+      el.addEventListener('click', open);
+      if (el.getAttribute('role') === 'button') {
+        el.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            open();
+          }
+        });
+      }
+    });
+  }
+
+  /* =========================================================================
+     STUDIO TWEAK CONTROLS (SHARED DESKTOP SIDEBAR + MOBILE SHEET)
+     ========================================================================= */
+  function buildTweakSlidersHtml(theme, prefix) {
+    const tw = state.tweaks[theme.id];
+    const pal = getResolvedPalette(theme);
+    return `
+      <span class="control-group-title">live accent tweaks (${theme.name})</span>
+      <div class="slider-row">
+        <div class="slider-row-head">
+          <label for="${prefix}-hue">accent hue shift</label>
+          <span class="lab-slider-val" id="${prefix}-hue-val">${tw.hue >= 0 ? '+' : ''}${tw.hue}°</span>
+        </div>
+        <input id="${prefix}-hue" type="range" min="-180" max="180" step="5" value="${tw.hue}" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-row-head">
+          <label for="${prefix}-sat">accent saturation</label>
+          <span class="lab-slider-val" id="${prefix}-sat-val">${tw.sat}%</span>
+        </div>
+        <input id="${prefix}-sat" type="range" min="20" max="150" step="5" value="${tw.sat}" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-row-head">
+          <label for="${prefix}-glow">glow intensity</label>
+          <span class="lab-slider-val" id="${prefix}-glow-val">${tw.glow}%</span>
+        </div>
+        <input id="${prefix}-glow" type="range" min="0" max="200" step="5" value="${tw.glow}" />
+      </div>
+      <div class="control-btn-row">
+        <button type="button" class="lab-btn" id="${prefix}-reset">↺ reset ${theme.name}</button>
+        ${prefix === 'mob' ? `<button type="button" class="lab-btn" id="${prefix}-next-city">next city →</button>` : ''}
+      </div>
+      ${prefix === 'mob' ? `
+        <div class="city-switcher-grid" id="mob-city-switcher">
+          ${THEMES.map(t => {
+            const tp = getResolvedPalette(t);
+            return `<button type="button" class="city-switch-btn ${t.id === theme.id ? 'active' : ''}" data-mob-switch="${t.id}">
+              <span class="swatch-dot" style="background:${tp.amb1};"></span>
+              <span>${t.shortLabel}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        <div class="token-readout">
+          amb1: ${pal.amb1} · amb2: ${pal.amb2}<br />
+          status locked: ◆ cyan · ● warn · × bad
+        </div>` : ''}`;
+  }
+
+  function bindTweakControls(theme, prefix) {
+    const hueEl = document.getElementById(`${prefix}-hue`);
+    const satEl = document.getElementById(`${prefix}-sat`);
+    const glowEl = document.getElementById(`${prefix}-glow`);
+    const resetEl = document.getElementById(`${prefix}-reset`);
+    const nextEl = document.getElementById(`${prefix}-next-city`);
+    if (!hueEl) return;
+
+    const onUpdate = () => {
+      const tw = state.tweaks[theme.id];
+      tw.hue = Number(hueEl.value);
+      tw.sat = Number(satEl.value);
+      tw.glow = Number(glowEl.value);
+      syncTweakReadouts(theme);
+      renderFullCity(theme);
+      refreshSingleCard(theme.id);
+    };
+
+    hueEl.addEventListener('input', onUpdate);
+    satEl.addEventListener('input', onUpdate);
+    glowEl.addEventListener('input', onUpdate);
+
+    resetEl.addEventListener('click', () => {
+      state.tweaks[theme.id] = { hue: 0, sat: 100, glow: 100 };
+      renderStudioControls(theme);
+      renderFullCity(theme);
+      refreshSingleCard(theme.id);
+    });
+
+    if (nextEl) {
+      nextEl.addEventListener('click', () => {
+        const idx = THEMES.findIndex(t => t.id === theme.id);
+        const next = THEMES[(idx + 1) % THEMES.length];
+        openStudio(next.id, false);
+      });
+    }
+
+    const mobSwitcher = document.getElementById('mob-city-switcher');
+    if (mobSwitcher) {
+      mobSwitcher.querySelectorAll('[data-mob-switch]').forEach(btn => {
+        btn.addEventListener('click', () => openStudio(btn.getAttribute('data-mob-switch'), false));
+      });
+    }
+  }
+
+  function syncTweakReadouts(theme) {
+    const tw = state.tweaks[theme.id];
+    const pal = getResolvedPalette(theme);
+    ['desk', 'mob'].forEach(prefix => {
+      const h = document.getElementById(`${prefix}-hue`);
+      const s = document.getElementById(`${prefix}-sat`);
+      const g = document.getElementById(`${prefix}-glow`);
+      if (h) {
+        h.value = tw.hue;
+        document.getElementById(`${prefix}-hue-val`).textContent = `${tw.hue >= 0 ? '+' : ''}${tw.hue}°`;
+      }
+      if (s) {
+        s.value = tw.sat;
+        document.getElementById(`${prefix}-sat-val`).textContent = `${tw.sat}%`;
+      }
+      if (g) {
+        g.value = tw.glow;
+        document.getElementById(`${prefix}-glow-val`).textContent = `${tw.glow}%`;
+      }
+    });
+    const readout = document.getElementById('studio-token-readout');
+    if (readout) {
+      readout.innerHTML =
+        `amb1: ${pal.amb1} &nbsp;|&nbsp; amb2: ${pal.amb2} &nbsp;|&nbsp; amb3: ${pal.amb3}<br />` +
+        `rooftop: ${pal.roof} &nbsp;|&nbsp; road: ${pal.roadDeck}<br />` +
+        `status locked: <span class="g-good">◆ good</span> · <span class="g-warn">◷ warn</span> · <span class="g-bad">× bad</span>`;
+    }
+  }
+
+  function renderStudioControls(theme) {
+    document.getElementById('studio-theme-name').textContent = `${theme.courseOrder} · ${theme.name}`;
+    document.getElementById('studio-theme-desc').textContent = theme.tagline;
+    document.getElementById('mobile-tweak-title').textContent = `tweak // ${theme.name}`;
+
+    const deskMount = document.getElementById('desktop-sliders-mount');
+    deskMount.innerHTML = buildTweakSlidersHtml(theme, 'desk');
+    bindTweakControls(theme, 'desk');
+
+    const mobMount = document.getElementById('mobile-tweak-body');
+    mobMount.innerHTML = buildTweakSlidersHtml(theme, 'mob');
+    bindTweakControls(theme, 'mob');
+
+    const switcher = document.getElementById('studio-city-switcher');
+    switcher.innerHTML = THEMES.map(t => {
+      const pal = getResolvedPalette(t);
+      return `<button type="button" class="city-switch-btn ${t.id === theme.id ? 'active' : ''}" data-switch="${t.id}">
+        <span class="swatch-dot" style="background:${pal.amb1};"></span>
+        <span>${t.shortLabel}</span>
+      </button>`;
+    }).join('');
+    switcher.querySelectorAll('[data-switch]').forEach(btn => {
+      btn.addEventListener('click', () => openStudio(btn.getAttribute('data-switch'), false));
+    });
+
+    syncTweakReadouts(theme);
+  }
+
+  /* =========================================================================
+     OPEN / CLOSE EXPANDED 411x816 STUDIO
+     ========================================================================= */
+  function openStudio(themeId, resetScroll = true) {
+    const theme = getThemeById(themeId);
+    state.activeStudioThemeId = theme.id;
+    state.inspectedLessonId = null;
+    state.peekDetailsOpen = false;
+    state.sectorOpen = false;
+    state.statsOpen = false;
+    document.getElementById('phone-stats-popover').hidden = true;
+    document.getElementById('phone-stats-btn').setAttribute('aria-expanded', 'false');
+
+    const backdrop = document.getElementById('studio-backdrop');
+    backdrop.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    renderStudioControls(theme);
+    renderFullCity(theme);
+
+    if (resetScroll) {
+      requestAnimationFrame(() => scrollPhoneToNode('n4', 0.44, false));
+    }
+  }
+
+  function closeStudio() {
+    state.activeStudioThemeId = null;
+    state.inspectedLessonId = null;
+    state.mobileTweakOpen = false;
+    document.getElementById('mobile-tweak-sheet').classList.remove('open');
+    document.getElementById('studio-backdrop').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  /* =========================================================================
+     DARK / LIGHT MODE & GLOBAL GLOW
+     ========================================================================= */
+  function setMode(nextMode) {
+    state.mode = nextMode;
+    document.documentElement.setAttribute('data-theme', nextMode);
+    const isLight = nextMode === 'light';
+    document.getElementById('btn-mode-toggle').setAttribute('aria-pressed', String(isLight));
+    document.getElementById('mode-toggle-label').textContent = isLight ? 'oled dark' : 'light mode';
+    document.getElementById('btn-studio-mode').textContent = isLight ? '◑ dark' : '◑ light';
+    document.getElementById('nav-mode-text').textContent = isLight ? 'dark' : 'light';
+    renderJumpStrip();
+    renderGallery();
+    if (state.activeStudioThemeId) {
+      const theme = getThemeById(state.activeStudioThemeId);
+      renderStudioControls(theme);
+      renderFullCity(theme);
+    }
+  }
+
+  function setPreviewWidth(width) {
+    state.previewWidth = width;
+    const frame = document.getElementById('phone-frame');
+    frame.classList.toggle('width-360', width === 360);
+    document.getElementById('btn-w-411').classList.toggle('lab-btn-active', width === 411);
+    document.getElementById('btn-w-360').classList.toggle('lab-btn-active', width === 360);
+  }
+
+  /* =========================================================================
+     EVENT WIRING
+     ========================================================================= */
+  document.getElementById('btn-mode-toggle').addEventListener('click', () => setMode(state.mode === 'dark' ? 'light' : 'dark'));
+  document.getElementById('btn-studio-mode').addEventListener('click', () => setMode(state.mode === 'dark' ? 'light' : 'dark'));
+  document.getElementById('nav-mode-btn').addEventListener('click', () => setMode(state.mode === 'dark' ? 'light' : 'dark'));
+
+  document.getElementById('global-glow').addEventListener('input', (ev) => {
+    state.globalGlow = Number(ev.target.value);
+    document.getElementById('global-glow-val').textContent = `${state.globalGlow}%`;
+    renderGallery();
+    if (state.activeStudioThemeId) renderFullCity(getThemeById(state.activeStudioThemeId));
+  });
+
+  document.getElementById('studio-close-btn').addEventListener('click', closeStudio);
+  document.getElementById('nav-back-btn').addEventListener('click', closeStudio);
+  document.getElementById('studio-backdrop').addEventListener('click', (ev) => {
+    if (ev.target === ev.currentTarget) closeStudio();
+  });
+
+  document.getElementById('btn-w-411').addEventListener('click', () => setPreviewWidth(411));
+  document.getElementById('btn-w-360').addEventListener('click', () => setPreviewWidth(360));
+
+  document.getElementById('nav-tweak-btn').addEventListener('click', () => {
+    state.mobileTweakOpen = !state.mobileTweakOpen;
+    document.getElementById('mobile-tweak-sheet').classList.toggle('open', state.mobileTweakOpen);
+    document.getElementById('nav-tweak-btn').classList.toggle('active', state.mobileTweakOpen);
+    document.getElementById('nav-map-btn').classList.toggle('active', !state.mobileTweakOpen);
+  });
+
+  document.getElementById('mobile-tweak-close').addEventListener('click', () => {
+    state.mobileTweakOpen = false;
+    document.getElementById('mobile-tweak-sheet').classList.remove('open');
+    document.getElementById('nav-tweak-btn').classList.remove('active');
+    document.getElementById('nav-map-btn').classList.add('active');
+  });
+
+  document.getElementById('nav-map-btn').addEventListener('click', () => {
+    state.mobileTweakOpen = false;
+    document.getElementById('mobile-tweak-sheet').classList.remove('open');
+    document.getElementById('nav-tweak-btn').classList.remove('active');
+    document.getElementById('nav-map-btn').classList.add('active');
+  });
+
+  document.getElementById('phone-canvas').addEventListener('click', () => {
+    state.sectorOpen = false;
+    state.statsOpen = false;
+    document.getElementById('phone-stats-popover').hidden = true;
+    document.getElementById('phone-stats-btn').setAttribute('aria-expanded', 'false');
+    if (state.inspectedLessonId) selectPhoneTower(null);
+    else document.getElementById('phone-sector-drawer').hidden = true;
+  });
+
+  document.getElementById('phone-stats-btn').addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    state.statsOpen = !state.statsOpen;
+    document.getElementById('phone-stats-popover').hidden = !state.statsOpen;
+    document.getElementById('phone-stats-btn').setAttribute('aria-expanded', String(state.statsOpen));
+  });
+
+  document.getElementById('phone-due-btn').addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    selectPhoneTower('n3');
+  });
+
+  document.getElementById('phone-cta-run').addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    selectPhoneTower('n4');
+    state.peekDetailsOpen = true;
+    if (state.activeStudioThemeId) renderFullCity(getThemeById(state.activeStudioThemeId));
+  });
+
+  document.getElementById('peek-details-btn').addEventListener('click', () => {
+    state.peekDetailsOpen = !state.peekDetailsOpen;
+    document.getElementById('peek-drawer').hidden = !state.peekDetailsOpen;
+    document.getElementById('peek-details-btn').setAttribute('aria-expanded', String(state.peekDetailsOpen));
+  });
+
+  document.getElementById('peek-close-btn').addEventListener('click', () => selectPhoneTower(null));
+
+  document.getElementById('peek-action-btn').addEventListener('click', () => {
+    const btn = document.getElementById('peek-action-btn');
+    const prev = btn.textContent;
+    btn.textContent = '✓ preview action ok';
+    setTimeout(() => { btn.textContent = prev; }, 1100);
+  });
+
+  document.getElementById('phone-sector-toggle').addEventListener('click', () => {
+    state.sectorOpen = !state.sectorOpen;
+    document.getElementById('phone-sector-drawer').hidden = !state.sectorOpen;
+    document.getElementById('phone-sector-toggle').setAttribute('aria-expanded', String(state.sectorOpen));
+    if (state.activeStudioThemeId) updateScrollIndicators(buildFullCityModel(getThemeById(state.activeStudioThemeId)));
+  });
+
+  document.querySelectorAll('#phone-sector-drawer [data-sector-y]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!state.activeStudioThemeId) return;
+      const model = buildFullCityModel(getThemeById(state.activeStudioThemeId));
+      const vp = document.getElementById('phone-viewport');
+      const secY = Number(btn.getAttribute('data-sector-y'));
+      const scale = vp.clientWidth / model.viewBoxWidth;
+      const rawTop = (secY + model.topInset) * scale - 68;
+      vp.scrollTo({ top: Math.max(0, rawTop), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      state.sectorOpen = false;
+      document.getElementById('phone-sector-drawer').hidden = true;
+    });
+  });
+
+  document.getElementById('phone-recenter-btn').addEventListener('click', () => scrollPhoneToNode('n4', 0.44, true));
+
+  document.getElementById('phone-viewport').addEventListener('scroll', () => {
+    if (state.activeStudioThemeId) updateScrollIndicators(buildFullCityModel(getThemeById(state.activeStudioThemeId)));
+  }, { passive: true });
+
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      if (state.inspectedLessonId) selectPhoneTower(null);
+      else if (state.activeStudioThemeId) closeStudio();
+    }
+  });
+
+  /* =========================================================================
+     INITIAL BOOT + URL PARAMS (?clean=1&theme=circuitry|jungle-outpost|neon-zen-creek|eurorack|vinyl-metro)
+     ========================================================================= */
+  renderJumpStrip();
+  renderGallery();
+
+  const paramMode = params.get('mode');
+  if (paramMode === 'light') setMode('light');
+
+  const paramTheme = params.get('theme');
+  if (paramTheme) {
+    const resolved = getThemeById(paramTheme);
+    if (resolved) openStudio(resolved.id, true);
+  }
+})();
+</script>
+</body>
+</html>

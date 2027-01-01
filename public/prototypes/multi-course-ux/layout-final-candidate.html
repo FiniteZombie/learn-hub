@@ -1,0 +1,3960 @@
+<!doctype html>
+<!-- learn-hub interactive artifact: layout-final-candidate (synthwave neon-palm jungle) -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>learn-hub · final locked layout candidate</title>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS (colorblind-safe baseline from src/app/styles.css)
+       ============================================================ */
+    :root,
+    [data-theme='dark'] {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #0b0d14;
+      --surface-elevated: #141826;
+      --surface-alt: #05070c;
+      --border: #2a3142;
+      --border-subtle: #1c2230;
+      --border-strong: #424d66;
+      --text: #f8fafc;
+      --text-muted: #cbd5e1;
+      --muted: #94a3b8;
+      /* Locked colorblind-safe status grammar */
+      --good: #00e5ff;
+      --good-strong: #0099c8;
+      --good-bg: rgba(0, 229, 255, 0.14);
+      --good-bg-solid: #042530;
+      --good-ink: #00131a;
+      --bad: #ff5c72;
+      --bad-strong: #d92646;
+      --bad-bg: rgba(255, 92, 114, 0.15);
+      --bad-bg-solid: #2f0812;
+      --bad-ink: #ffffff;
+      --warn: #ffd13b;
+      --warn-strong: #d99b00;
+      --warn-bg: rgba(255, 209, 59, 0.14);
+      --warn-bg-solid: #2b1d02;
+      --warn-ink: #1a1000;
+      --neon-cyan: #00f0ff;
+      --neon-blue: #3b82f6;
+      --neon-magenta: #ff2ebd;
+      --neon-amber: #ffd000;
+      --neon-violet: #a855f7;
+      --map-rooftop: #0c1324;
+      --map-rooftop-hi: #111b33;
+      --map-rooftop-dim: #070b14;
+      --map-wall-front: #0a1328;
+      --map-wall-front-dim: #060a14;
+      --map-wall-side: #050a18;
+      --map-wall-side-dim: #04070e;
+      --map-subblock: #060a14;
+      --map-subblock-edge: #17233f;
+      --map-road-deck: #090f1d;
+      --map-road-shadow: rgba(0, 0, 0, 0.78);
+      --map-iso-line: rgba(59, 130, 246, 0.16);
+      --map-iso-major: rgba(0, 229, 255, 0.13);
+      --glass-bg: rgba(7, 11, 20, 0.80);
+      --glass-bg-strong: rgba(8, 13, 24, 0.94);
+      --glass-border: rgba(0, 229, 255, 0.30);
+      --glass-border-muted: rgba(148, 163, 184, 0.28);
+      --glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(0, 229, 255, 0.08) inset;
+      --vignette-top: linear-gradient(to bottom, rgba(0, 0, 0, 0.80) 0%, rgba(0, 0, 0, 0.34) 56%, rgba(0, 0, 0, 0) 100%);
+      --vignette-bottom: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.40) 58%, rgba(0, 0, 0, 0) 100%);
+      --map-ring-glow: drop-shadow(0 0 3px rgba(0, 229, 255, 0.7));
+      --studio-bg: #05070d;
+      --studio-card: #0e1320;
+      --studio-border: #243047;
+      --bezel-bg: #111622;
+      --bezel-border: #2b364d;
+    }
+
+    [data-theme='light'] {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-elevated: #f1f5f9;
+      --surface-alt: #eef2f6;
+      --border: #cbd5e1;
+      --border-subtle: #e2e8f0;
+      --border-strong: #64748b;
+      --text: #0f172a;
+      --text-muted: #334155;
+      --muted: #475569;
+      --good: #0369a1;
+      --good-strong: #026aa2;
+      --good-bg: rgba(2, 132, 199, 0.12);
+      --good-bg-solid: #e0f2fe;
+      --good-ink: #ffffff;
+      --bad: #be123c;
+      --bad-strong: #be123c;
+      --bad-bg: rgba(225, 29, 72, 0.10);
+      --bad-bg-solid: #ffe4e6;
+      --bad-ink: #ffffff;
+      --warn: #92400e;
+      --warn-strong: #b45309;
+      --warn-bg: rgba(217, 119, 6, 0.14);
+      --warn-bg-solid: #fef3c7;
+      --warn-ink: #ffffff;
+      --neon-cyan: #0e7490;
+      --neon-blue: #2563eb;
+      --neon-magenta: #be185d;
+      --neon-amber: #b45309;
+      --neon-violet: #7c3aed;
+      --map-rooftop: #ffffff;
+      --map-rooftop-hi: #f5faff;
+      --map-rooftop-dim: #f1f5f9;
+      --map-wall-front: #d6e4f4;
+      --map-wall-front-dim: #e2e8f0;
+      --map-wall-side: #b6cbe3;
+      --map-wall-side-dim: #cbd5e1;
+      --map-subblock: #e6eef7;
+      --map-subblock-edge: #cbd5e1;
+      --map-road-deck: #d3deec;
+      --map-road-shadow: rgba(15, 23, 42, 0.15);
+      --map-iso-line: rgba(37, 99, 235, 0.10);
+      --map-iso-major: rgba(3, 105, 161, 0.12);
+      --glass-bg: rgba(255, 255, 255, 0.86);
+      --glass-bg-strong: rgba(255, 255, 255, 0.96);
+      --glass-border: rgba(3, 105, 161, 0.36);
+      --glass-border-muted: rgba(100, 116, 139, 0.32);
+      --glass-shadow: 0 10px 24px rgba(15, 23, 42, 0.14), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+      --vignette-top: linear-gradient(to bottom, rgba(248, 250, 252, 0.86) 0%, rgba(248, 250, 252, 0.36) 58%, rgba(248, 250, 252, 0) 100%);
+      --vignette-bottom: linear-gradient(to top, rgba(248, 250, 252, 0.90) 0%, rgba(248, 250, 252, 0.36) 60%, rgba(248, 250, 252, 0) 100%);
+      --map-ring-glow: none;
+      --studio-bg: #e2e8f0;
+      --studio-card: #ffffff;
+      --studio-border: #cbd5e1;
+      --bezel-bg: #1e293b;
+      --bezel-border: #475569;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background: var(--studio-bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    select,
+    a {
+      font-family: inherit;
+      text-transform: lowercase;
+    }
+
+    button {
+      touch-action: manipulation;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    /* ============================================================
+       DESKTOP STUDIO CHROME (> 480px and not ?clean=1)
+       ============================================================ */
+    .studio-shell {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 16px 24px;
+      gap: 14px;
+    }
+
+    .studio-toolbar {
+      width: 100%;
+      max-width: 1040px;
+      background: var(--studio-card);
+      border: 1px solid var(--studio-border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .toolbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .toolbar-brand-tag {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--good);
+      background: var(--good-bg);
+      color: var(--good);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .toolbar-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    .tb-btn {
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tb-btn:hover {
+      color: var(--text);
+      background: var(--surface-elevated);
+    }
+
+    .tb-btn.active {
+      border-color: var(--good);
+      background: var(--good-bg);
+      color: var(--good);
+    }
+
+    .tb-select {
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .phone-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .phone-bezel {
+      background: var(--bezel-bg);
+      border: 2px solid var(--bezel-border);
+      border-radius: 34px;
+      padding: 10px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    }
+
+    .phone-frame {
+      width: 411px;
+      height: 816px;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      isolation: isolate;
+    }
+
+    .phone-frame[data-viewport='360'] {
+      width: 360px;
+      height: 800px;
+    }
+
+    body.clean-mode {
+      background: var(--bg);
+    }
+
+    body.clean-mode .studio-shell {
+      padding: 0;
+      gap: 0;
+      min-height: 100dvh;
+      height: 100dvh;
+    }
+
+    body.clean-mode .studio-toolbar {
+      display: none !important;
+    }
+
+    body.clean-mode .phone-stage,
+    body.clean-mode .phone-bezel,
+    body.clean-mode .phone-frame,
+    body.clean-mode .phone-frame[data-viewport='360'] {
+      width: 100%;
+      height: 100dvh;
+      background: var(--bg);
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      box-shadow: none;
+    }
+
+    @media (max-width: 480px) {
+      html,
+      body {
+        background: var(--bg);
+      }
+      .studio-shell {
+        padding: 0;
+        gap: 0;
+        min-height: 100dvh;
+        height: 100dvh;
+      }
+      .studio-toolbar {
+        display: none !important;
+      }
+      .phone-stage,
+      .phone-bezel,
+      .phone-frame,
+      .phone-frame[data-viewport='360'] {
+        width: 100%;
+        height: 100dvh;
+        background: var(--bg);
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* ============================================================
+       PHONE UI STRICT ERGONOMICS (>= 48px touch, >= 12px text)
+       ============================================================ */
+    .phone-frame button,
+    .phone-frame a,
+    .phone-frame select,
+    .phone-frame [role='button'] {
+      min-height: 48px;
+      min-width: 48px;
+    }
+
+    .phone-frame button:focus-visible,
+    .phone-frame select:focus-visible {
+      outline: 2.5px solid var(--good);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ============================================================
+       HORIZONTAL SWIPE LANES STAGE
+       ============================================================ */
+    .course-map-stage {
+      position: relative;
+      flex: 1 1 0%;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+    }
+
+    .city-lanes-track {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: row;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+
+    .city-lanes-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .city-lane {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      scrollbar-width: none;
+      background-color: var(--skin-floor-bg, var(--bg));
+    }
+
+    .city-lane::-webkit-scrollbar {
+      display: none;
+    }
+
+    .course-map-canvas {
+      position: relative;
+      width: 100%;
+    }
+
+    .course-map-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+
+    .course-map-hit-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .map-node-hit,
+    .map-portal-hit {
+      position: absolute;
+      pointer-events: auto;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      border-radius: 10px;
+      min-width: 48px;
+      min-height: 48px;
+      touch-action: pan-x pan-y;
+    }
+
+    .map-edge-vignette-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      background: var(--vignette-top);
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .map-edge-vignette-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 136px;
+      background: var(--vignette-bottom);
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .map-glass {
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border-muted);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .map-glass-strong {
+      background: var(--glass-bg-strong);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      border: 1.5px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    /* ============================================================
+       TOP CORNER PILLS ONLY
+       ============================================================ */
+    .map-overlay-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 24;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .map-top-corners {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .map-corner-stats-pill {
+      pointer-events: auto;
+      padding: 0 11px 0 7px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    .map-ring-wrap {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .map-ring-arc {
+      filter: var(--map-ring-glow);
+    }
+
+    .map-stat-good { color: var(--good); }
+    .map-stat-sep { color: var(--border-strong); font-weight: 400; }
+
+    .map-right-pill {
+      pointer-events: auto;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .map-right-pill-due {
+      border: 1.5px solid var(--good);
+      background: var(--good-strong);
+      color: var(--good-ink);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .map-right-pill-caught {
+      border: 1.5px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+
+    .map-popover {
+      pointer-events: auto;
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .map-popover-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .map-popover-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .map-popover-meta {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .icon-close-btn {
+      padding: 0;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .review-scope-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .review-scope-btn {
+      padding: 0 8px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .review-scope-btn.active {
+      border-color: var(--good);
+      background: var(--good-bg);
+      color: var(--good);
+    }
+
+    .review-queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 186px;
+      overflow-y: auto;
+    }
+
+    .review-queue-item {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .review-queue-left {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .review-queue-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .review-queue-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--good);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .inline-skin-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .inline-skin-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .inline-skin-select {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* ============================================================
+       ULTRA-THIN SIDEWAYS-TEXT IDE VERTICAL SECTOR SCROLL RAIL
+       ============================================================ */
+    .sector-rail-v {
+      position: absolute;
+      top: 68px;
+      bottom: 126px;
+      right: 0;
+      width: 48px;
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      pointer-events: none;
+    }
+
+    .sector-rail-btn {
+      pointer-events: auto;
+      width: 48px;
+      min-width: 48px;
+      min-height: 48px;
+      flex: 0 0 48px;
+      padding: 0 4px 0 0;
+      margin: 0;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: stretch;
+      justify-content: flex-end;
+    }
+
+    .sector-rail-btn.is-active {
+      flex: 1 1 auto;
+      max-height: 176px;
+      min-height: 112px;
+    }
+
+    .sector-rail-pill {
+      width: 22px;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border-muted);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px 0;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+
+    .sector-rail-btn.is-active .sector-rail-pill {
+      background: var(--glass-bg-strong);
+      border: 1.5px solid var(--good);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.24), var(--glass-shadow);
+    }
+
+    .sector-rail-btn.is-upcoming .sector-rail-pill {
+      border-style: dashed;
+      border-color: var(--border-strong);
+      opacity: 0.78;
+    }
+
+    .sector-rail-prog-track {
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .sector-rail-prog-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--good);
+    }
+
+    .sector-rail-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-height: calc(100% - 14px);
+    }
+
+    .sector-rail-btn.is-active .sector-rail-text { color: var(--good); }
+    .sector-rail-btn.is-upcoming .sector-rail-text { color: var(--muted); }
+
+    .sector-rail-due {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--good);
+      flex: 0 0 auto;
+    }
+
+    /* ============================================================
+       BOTTOM THUMB-ZONE DOCK + ULTRA-SLIM 29px VISUAL CITY SPLIT BAR
+       ============================================================ */
+    .map-thumb-dock {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      z-index: 24;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+    }
+
+    .floating-util-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .map-recenter-btn {
+      pointer-events: auto;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--good);
+      color: var(--good);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .return-ticket-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .return-ticket-btn {
+      pointer-events: auto;
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--warn);
+      background: var(--warn-bg-solid);
+      color: var(--warn);
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--glass-shadow);
+    }
+
+    .return-ticket-btn.ready-return {
+      border-color: var(--good);
+      background: var(--good-bg-solid);
+      color: var(--good);
+    }
+
+    .return-ticket-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .return-ticket-dismiss {
+      pointer-events: auto;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--glass-bg-strong);
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 800;
+      flex: 0 0 auto;
+    }
+
+    /* Ultra-slim 29px visual city split bar with 48px transparent upward tap zones */
+    .ide-city-bar {
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      width: 100%;
+      padding: 0;
+    }
+
+    .ide-city-bar.is-resting {
+      margin-top: -16px;
+    }
+
+    .ide-city-seg {
+      pointer-events: auto;
+      flex: 0 0 48px;
+      min-width: 48px;
+      min-height: 48px;
+      height: 48px;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: flex-end;
+      justify-content: stretch;
+      transition: flex-grow 180ms ease;
+    }
+
+    .ide-city-seg.is-active {
+      flex: 1 1 0%;
+      min-width: 112px;
+    }
+
+    /* The visually slim 29px glass strip nested at bottom of each 48px button */
+    .city-seg-visual {
+      position: relative;
+      width: 100%;
+      height: 29px;
+      border-radius: 9px;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border-muted);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.52);
+      color: var(--text-muted);
+      padding: 0 4px 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+
+    .ide-city-seg.is-active .city-seg-visual {
+      background: var(--good-bg-solid);
+      border: 1.5px solid var(--good);
+      color: var(--text);
+      padding: 0 8px 3px;
+      justify-content: space-between;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.20), var(--glass-shadow);
+    }
+
+    .ide-city-seg.is-blocked:not(.is-active) .city-seg-visual {
+      border-style: dashed;
+      border-color: var(--warn);
+    }
+
+    .ide-seg-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .ide-seg-motif {
+      font-size: 13px;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+
+    .ide-seg-name {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ide-seg-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+
+    .ide-seg-compact-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .ide-pip-good { color: var(--good); font-size: 12px; font-weight: 800; line-height: 1; }
+    .ide-pip-warn { color: var(--warn); font-size: 12px; font-weight: 800; line-height: 1; }
+
+    .ide-seg-prog-track {
+      position: absolute;
+      left: 5px;
+      right: 5px;
+      bottom: 2px;
+      height: 2.5px;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .ide-seg-prog-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* ============================================================
+       LOCKED METRO DAG TRANSIT MINI-MAP DRAWER (NO 3-TAB SWITCHER)
+       ============================================================ */
+    .minimap-drawer {
+      pointer-events: auto;
+      border-radius: 18px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 58vh;
+      overflow-y: auto;
+    }
+
+    .minimap-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .minimap-title-wrap {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .minimap-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text);
+    }
+
+    .minimap-sub {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .minimap-svg-stage {
+      position: relative;
+      width: 100%;
+      border-radius: 13px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .minimap-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+
+    .minimap-hit-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .minimap-hit-btn {
+      position: absolute;
+      pointer-events: auto;
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      border-radius: 10px;
+      min-width: 48px;
+      min-height: 48px;
+    }
+
+    /* Resting CTA Bar & Peek Bar */
+    .map-cta-bar {
+      pointer-events: auto;
+      border-radius: 16px;
+      padding: 6px 6px 6px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .map-cta-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .map-cta-meta {
+      min-width: 0;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .map-cta-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+
+    .map-cta-sub {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--muted);
+    }
+
+    .map-cta-sub-good { color: var(--good); }
+    .map-cta-sub-warn { color: var(--warn); }
+
+    .btn-primary {
+      border: 1.5px solid var(--good);
+      background: var(--good-strong);
+      color: var(--good-ink);
+      border-radius: 12px;
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      flex: 0 0 auto;
+    }
+
+    .btn-primary.btn-warn {
+      border-color: var(--warn);
+      border-style: dashed;
+      background: var(--warn-bg-solid);
+      color: var(--warn);
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 0 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .map-peek-bar {
+      pointer-events: auto;
+      border-radius: 16px;
+      padding: 8px 8px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .map-peek-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .map-peek-title-wrap {
+      min-width: 0;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .map-peek-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+
+    .map-peek-pips-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .mini-pips { display: inline-flex; align-items: center; gap: 3px; }
+    .mini-pip { width: 9px; height: 5px; border-radius: 1px; border: 1px solid var(--border-strong); background: transparent; }
+    .mini-pip-good { background: var(--good); border-color: var(--good); }
+    .mini-pip-warn { background: var(--warn); border-color: var(--warn); }
+
+    .map-peek-controls { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+    .map-peek-btn { padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+    .map-peek-drawer {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border-subtle);
+      max-height: 36vh;
+      overflow-y: auto;
+    }
+
+    .map-peek-summary { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+    .map-peek-prereqs { display: flex; flex-direction: column; gap: 6px; }
+
+    .map-prereq-chip {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .map-prereq-chip-good { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+    .map-prereq-chip-warn { border-style: dashed; border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+    .map-prereq-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .map-prereq-chip-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; white-space: nowrap; flex: 0 0 auto; }
+
+    .stage-toast {
+      position: absolute;
+      top: 66px;
+      left: 12px;
+      right: 36px;
+      z-index: 30;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--good);
+      background: var(--glass-bg-strong);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: var(--glass-shadow);
+    }
+
+    .alt-tab-screen {
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 14px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .alt-card {
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alt-card h2 { margin: 0; font-size: 15px; font-weight: 800; color: var(--text); }
+    .alt-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+    .bottom-nav {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 2px 4px env(safe-area-inset-bottom, 4px);
+      z-index: 26;
+    }
+
+    .bottom-nav-btn {
+      min-height: 54px;
+      min-width: 48px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+      font-size: 12px;
+      font-weight: 700;
+      position: relative;
+      white-space: nowrap;
+    }
+
+    .bottom-nav-btn.active { color: var(--good); }
+    .bottom-nav-btn.active::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 16%;
+      right: 16%;
+      height: 2.5px;
+      border-radius: 999px;
+      background: var(--good);
+    }
+    .bottom-nav-icon { font-size: 16px; line-height: 1; }
+
+    /* ============================================================
+       AMBIENT ~124 BPM CITY ANIMATIONS + REDUCED MOTION
+       ============================================================ */
+    .floor-pulse { animation: floorPulse 968ms ease-in-out infinite; }
+    .traffic-a { animation: trafficRunA 1.4s linear infinite; }
+    .traffic-b { animation: trafficRunB 1.65s linear infinite; }
+    .barrier-flow { animation: barrierScroll 1.15s linear infinite; }
+    .beacon-float { animation: beaconFloat 1.45s ease-in-out infinite; }
+    .due-radar { animation: dueRadar 1.45s ease-in-out infinite; }
+    .street-pulse { animation: streetPulse 1.93s ease-in-out infinite; }
+
+    @keyframes floorPulse { 0% { opacity: 0.68; } 50% { opacity: 1; } 100% { opacity: 0.82; } }
+    @keyframes trafficRunA { from { stroke-dashoffset: 140; } to { stroke-dashoffset: 0; } }
+    @keyframes trafficRunB { from { stroke-dashoffset: 168; } to { stroke-dashoffset: 0; } }
+    @keyframes barrierScroll { to { stroke-dashoffset: -24; } }
+    @keyframes beaconFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    @keyframes dueRadar { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.03); opacity: 0.52; } }
+    @keyframes streetPulse { 0%, 100% { opacity: 0.18; } 50% { opacity: 0.42; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .floor-pulse, .traffic-a, .traffic-b, .barrier-flow, .beacon-float, .due-radar, .street-pulse {
+        animation: none !important;
+        transform: none !important;
+      }
+      *, *::before, *::after {
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- External Desktop Toolbar (hidden <= 480px or ?clean=1) -->
+    <header class="studio-toolbar" aria-label="prototype controls">
+      <div class="toolbar-brand">
+        <span class="toolbar-brand-tag">final candidate</span>
+        <span>swipe lanes · slim ide split bar · sideways sector rail · metro dag</span>
+      </div>
+
+      <div class="toolbar-controls">
+        <div class="toolbar-group" role="group" aria-label="viewport size">
+          <span class="toolbar-label">size</span>
+          <button type="button" class="tb-btn active" id="tb-vp-411" data-vp="411">411×816</button>
+          <button type="button" class="tb-btn" id="tb-vp-360" data-vp="360">360×800</button>
+        </div>
+
+        <div class="toolbar-group" role="group" aria-label="scenario preset">
+          <span class="toolbar-label">scenario</span>
+          <select id="tb-scenario" class="tb-select" aria-label="scenario preset">
+            <option value="parallel">parallel mid-study</option>
+            <option value="blocked">cross-course box&lt;2 blocked</option>
+            <option value="reviews">global/per-course reviews due</option>
+            <option value="fresh">fresh wave 1</option>
+          </select>
+        </div>
+
+        <div class="toolbar-group" role="group" aria-label="theme skin">
+          <span class="toolbar-label">skin</span>
+          <select id="tb-skin" class="tb-select" aria-label="city theme skin">
+            <option value="baseline">locked 5-city (final)</option>
+            <option value="circuitry">circuitry (drums)</option>
+            <option value="jungle-canopy">jungle-canopy (keys)</option>
+            <option value="neon-zen-creek">neon-zen creek (chords)</option>
+            <option value="eurorack">eurorack (melody)</option>
+            <option value="vinyl-metro">vinyl-metro (arrange)</option>
+          </select>
+        </div>
+
+        <div class="toolbar-group" role="group" aria-label="color mode">
+          <button type="button" class="tb-btn active" id="tb-theme-dark" data-theme-set="dark">dark oled</button>
+          <button type="button" class="tb-btn" id="tb-theme-light" data-theme-set="light">light</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Phone Device Frame -->
+    <main class="phone-stage">
+      <div class="phone-bezel">
+        <div class="phone-frame" id="phone-frame" data-viewport="411">
+          <div id="phone-content" style="display:flex;flex-direction:column;flex:1 1 0%;min-height:0;position:relative;"></div>
+
+          <!-- Untouched 4-Tab Bottom Navigation -->
+          <nav class="bottom-nav" aria-label="primary navigation" id="bottom-nav">
+            <button type="button" class="bottom-nav-btn active" data-tab="home" aria-current="page">
+              <span class="bottom-nav-icon" aria-hidden="true">⌂</span>
+              <span>home</span>
+            </button>
+            <button type="button" class="bottom-nav-btn" data-tab="sandbox">
+              <span class="bottom-nav-icon" aria-hidden="true">▤</span>
+              <span>sandbox</span>
+            </button>
+            <button type="button" class="bottom-nav-btn" data-tab="whats-new">
+              <span class="bottom-nav-icon" aria-hidden="true">✦</span>
+              <span>what's new</span>
+            </button>
+            <button type="button" class="bottom-nav-btn" data-tab="settings">
+              <span class="bottom-nav-icon" aria-hidden="true">⚙</span>
+              <span>settings</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('clean') === '1') {
+        document.body.classList.add('clean-mode');
+      }
+
+      /* ============================================================
+         LOCKED 5-CITY FINAL THEME LINEUP (BESPOKE NODES, ROADS & FLOORS)
+         ============================================================ */
+      const SKINS = {
+        circuitry: {
+          id: 'circuitry', label: 'circuitry',
+          dark: { accent: '#00e5ff', accent2: '#3b82f6', floorBg: '#000000', lineA: 'rgba(59, 130, 246, 0.17)', lineB: 'rgba(0, 229, 255, 0.14)', roof: '#0c1324', roofHi: '#111b33', wallFront: '#0a1328', wallSide: '#050a18', roadDeck: '#090f1d' },
+          light: { accent: '#0369a1', accent2: '#2563eb', floorBg: '#f8fafc', lineA: 'rgba(37, 99, 235, 0.11)', lineB: 'rgba(3, 105, 161, 0.14)', roof: '#ffffff', roofHi: '#f0f9ff', wallFront: '#d6e4f4', wallSide: '#b6cbe3', roadDeck: '#d3deec' },
+        },
+        'jungle-canopy': {
+          id: 'jungle-canopy', label: 'jungle-canopy',
+          dark: { accent: '#ff2ebd', accent2: '#a855f7', accent3: '#00f0ff', floorBg: '#000000', lineA: 'rgba(0, 240, 255, 0.11)', lineB: 'rgba(255, 46, 189, 0.11)', roof: '#0d071c', roofHi: '#150b2b', wallFront: '#110824', wallSide: '#080414', roadDeck: '#090514' },
+          light: { accent: '#be185d', accent2: '#7e22ce', accent3: '#0369a1', floorBg: '#faf7fc', lineA: 'rgba(3, 105, 161, 0.10)', lineB: 'rgba(190, 24, 93, 0.10)', roof: '#ffffff', roofHi: '#fdf2f8', wallFront: '#f3e8ff', wallSide: '#e9d5ff', roadDeck: '#ede9f6' },
+        },
+        'neon-zen-creek': {
+          id: 'neon-zen-creek', label: 'neon-zen creek',
+          dark: { accent: '#38bdf8', accent2: '#c084fc', accent3: '#7dd3fc', floorBg: '#02040a', lineA: 'rgba(56, 189, 248, 0.13)', lineB: 'rgba(192, 132, 252, 0.12)', roof: '#0f1224', roofHi: '#181b38', wallFront: '#11152c', wallSide: '#080b1a', roadDeck: '#091424' },
+          light: { accent: '#0284c7', accent2: '#7c3aed', accent3: '#0369a1', floorBg: '#f7f8fc', lineA: 'rgba(2, 132, 199, 0.10)', lineB: 'rgba(124, 58, 237, 0.10)', roof: '#ffffff', roofHi: '#f5f3ff', wallFront: '#ddd6fe', wallSide: '#c4b5fd', roadDeck: '#d6e9f8' },
+        },
+        eurorack: {
+          id: 'eurorack', label: 'eurorack',
+          dark: { accent: '#22d3ee', accent2: '#f59e0b', accent3: '#a855f7', floorBg: '#020608', lineA: 'rgba(34, 211, 238, 0.14)', lineB: 'rgba(245, 158, 11, 0.13)', roof: '#0e171d', roofHi: '#15232c', wallFront: '#101b22', wallSide: '#081014', roadDeck: '#091217' },
+          light: { accent: '#0e7490', accent2: '#b45309', accent3: '#7e22ce', floorBg: '#f4f9fa', lineA: 'rgba(14, 116, 144, 0.11)', lineB: 'rgba(180, 83, 9, 0.11)', roof: '#ffffff', roofHi: '#ecfeff', wallFront: '#cffafe', wallSide: '#a5f3fc', roadDeck: '#d4e4e8' },
+        },
+        'vinyl-metro': {
+          id: 'vinyl-metro', label: 'vinyl-metro',
+          dark: { accent: '#60a5fa', accent2: '#fb7185', accent3: '#38bdf8', floorBg: '#030407', lineA: 'rgba(96, 165, 250, 0.15)', lineB: 'rgba(251, 113, 133, 0.13)', roof: '#111521', roofHi: '#1a2033', wallFront: '#131826', wallSide: '#090c14', roadDeck: '#0c101a' },
+          light: { accent: '#1d4ed8', accent2: '#be123c', accent3: '#0284c7', floorBg: '#f6f8fb', lineA: 'rgba(29, 78, 216, 0.10)', lineB: 'rgba(190, 18, 60, 0.10)', roof: '#ffffff', roofHi: '#eff6ff', wallFront: '#dbeafe', wallSide: '#bfdbfe', roadDeck: '#d5dfec' },
+        },
+      };
+
+      /* ============================================================
+         LOCKED 5-CITY BASELINE SPEC
+         1. drums -> circuitry
+         2. keys -> jungle-canopy (treetop treehouses & suspension bridges)
+         3. chords -> neon-zen-creek
+         4. melody -> eurorack
+         5. arrange -> vinyl-metro
+         ============================================================ */
+      const COURSES = [
+        {
+          id: 'drum-sequencing',
+          lineNum: 1,
+          shortName: 'drums',
+          title: 'drum sequencing',
+          wave: 'live',
+          motif: '◈',
+          defaultSkin: 'circuitry',
+          units: [
+            {
+              id: 'drums-u1', num: 1, shortTitle: 'pulse', title: 'pulse & grid',
+              lessons: [
+                { id: 'd-pulse', title: 'pulse & grid', lane: 'single', mins: 4, summary: 'anchor steady quarter-note subdivisions on a 16-step grid.', localPrereqs: [] },
+                { id: 'd-backbeat', title: 'backbeat gravity', lane: 'single', mins: 4, summary: 'feel how snare placement gives a bar directional weight.', localPrereqs: ['d-pulse'] },
+                { id: 'd-pocket', title: 'pocket & offbeats', lane: 'left', mins: 5, summary: 'balance syncopated accents against steady subdivisions.', localPrereqs: ['d-backbeat'] },
+                { id: 'd-tempo', title: 'tempo feel framing', lane: 'right', mins: 4, summary: 'contrast half-time and double-time energy at the same bpm.', localPrereqs: ['d-backbeat'] },
+              ],
+            },
+            {
+              id: 'drums-u2', num: 2, shortTitle: 'groove', title: 'micro-groove',
+              lessons: [
+                { id: 'd-ghost', title: 'ghost note pocket', lane: 'single', mins: 5, summary: 'layer low-velocity phrasing for human rhythmic motion.', localPrereqs: ['d-pocket', 'd-tempo'] },
+                { id: 'd-swing', title: '16th swing feel', lane: 'left', mins: 5, summary: 'shift off-grid subdivisions to dial in loose bounce.', localPrereqs: ['d-ghost'] },
+                { id: 'd-tresillo', title: 'tresillo 3+3+2', lane: 'right', mins: 5, summary: 'build asymmetric pulse groupings that drive forward.', localPrereqs: ['d-ghost'] },
+              ],
+            },
+            {
+              id: 'drums-u3', num: 3, shortTitle: 'phrase', title: 'phrase dynamics',
+              lessons: [
+                { id: 'd-call', title: 'call & response', lane: 'single', mins: 5, summary: 'vary bar-to-bar endings so loops breathe like phrases.', localPrereqs: ['d-swing', 'd-tresillo'] },
+                { id: 'd-dropout', title: 'beat-4 dropouts', lane: 'left', mins: 4, summary: 'carve brief silence before downbeats to amplify impact.', localPrereqs: ['d-call'] },
+                { id: 'd-fills', title: 'bar-2 fills', lane: 'right', mins: 5, summary: 'shape short turnaround accents that link sections smoothly.', localPrereqs: ['d-call'] },
+              ],
+            },
+          ],
+          upcoming: [
+            { id: 'drums-u4', num: 4, shortTitle: 'poly', title: 'polyrhythmic layers', lessons: 3, summary: 'interlock 3-over-4 accents across percussion voices.' },
+            { id: 'drums-u5', num: 5, shortTitle: 'kit', title: 'kit orchestration', lessons: 3, summary: 'sculpt stereo contrast and dynamic fills across full kits.' },
+          ],
+        },
+        {
+          id: 'keys-scales-and-ear',
+          lineNum: 2,
+          shortName: 'keys',
+          title: 'keys, scales & ear',
+          wave: 'wave 1',
+          motif: '❖',
+          defaultSkin: 'jungle-canopy',
+          units: [
+            {
+              id: 'keys-u1', num: 1, shortTitle: 'tonic', title: 'tonal home',
+              lessons: [
+                { id: 'k-tonic', title: 'find the tonic', lane: 'single', mins: 4, summary: 'hear and locate the resting pitch center by ear.', localPrereqs: [] },
+                { id: 'k-anchors', title: '1 & 5 anchors', lane: 'single', mins: 4, summary: 'use open fifth stability to orient your hand on the keyboard.', localPrereqs: ['k-tonic'] },
+                { id: 'k-thirds', title: 'major vs minor 3rd', lane: 'single', mins: 5, summary: 'distinguish bright and dark color intervals instantly.', localPrereqs: ['k-anchors'] },
+              ],
+            },
+            {
+              id: 'keys-u2', num: 2, shortTitle: 'scales', title: 'scale geometry',
+              lessons: [
+                { id: 'k-penta', title: 'pentatonic landmarks', lane: 'single', mins: 5, summary: 'map five-note shapes for effortless melodic navigation.', localPrereqs: ['k-thirds'] },
+                { id: 'k-black', title: 'black-key clusters', lane: 'left', mins: 4, summary: 'use 2-group and 3-group tactile landmarks without looking.', localPrereqs: ['k-penta'] },
+                { id: 'k-degrees', title: 'scale degree ear', lane: 'right', mins: 5, summary: 'recognize pull and resolution of scale tones over a drone.', localPrereqs: ['k-penta'] },
+              ],
+            },
+          ],
+          upcoming: [
+            { id: 'keys-u3', num: 3, shortTitle: 'modes', title: 'modes & color', lessons: 3, summary: 'shift single degrees to paint dorian and mixolydian moods.' },
+            { id: 'keys-u4', num: 4, shortTitle: 'ear', title: 'interval reflexes', lessons: 3, summary: 'connect ear recognition directly to two-hand spacing.' },
+          ],
+        },
+        {
+          id: 'chords-and-progressions',
+          lineNum: 3,
+          shortName: 'chords',
+          title: 'chords & progressions',
+          wave: 'wave 1',
+          motif: '⛩',
+          defaultSkin: 'neon-zen-creek',
+          units: [
+            {
+              id: 'chords-u1', num: 1, shortTitle: 'triads', title: 'chord pillars',
+              lessons: [
+                {
+                  id: 'c-triads', title: 'triad shapes', lane: 'single', mins: 5,
+                  summary: 'stack root, third, and fifth into movable keyboard grips.',
+                  localPrereqs: [],
+                  crossPrereqs: [{ courseId: 'keys-scales-and-ear', lessonId: 'k-thirds', minBox: 2 }],
+                },
+                { id: 'c-sus', title: 'sus2 & sus4 release', lane: 'left', mins: 4, summary: 'create gentle harmonic lift and resolve back to home.', localPrereqs: ['c-triads'] },
+                { id: 'c-power', title: 'power & slash bass', lane: 'right', mins: 5, summary: 'anchor progressions with smooth bass-note voice motion.', localPrereqs: ['c-triads'] },
+              ],
+            },
+            {
+              id: 'chords-u2', num: 2, shortTitle: 'motion', title: 'harmonic motion',
+              lessons: [
+                { id: 'c-inversions', title: 'lazy-hand inversions', lane: 'single', mins: 5, summary: 'move between chords using minimal finger travel.', localPrereqs: ['c-sus', 'c-power'] },
+                { id: 'c-color', title: '7th & add9 color', lane: 'left', mins: 5, summary: 'add lush extensions without muddying the low register.', localPrereqs: ['c-inversions'] },
+                { id: 'c-gravity', title: '4-bar gravity loops', lane: 'right', mins: 5, summary: 'build cycling chord progressions with tension and return.', localPrereqs: ['c-inversions'] },
+              ],
+            },
+          ],
+          upcoming: [
+            { id: 'chords-u3', num: 3, shortTitle: 'modal', title: 'modal interchange', lessons: 3, summary: 'borrow dramatic chords from parallel tonalities.' },
+            { id: 'chords-u4', num: 4, shortTitle: 'cadence', title: 'cadence tension', lessons: 3, summary: 'guide listeners cleanly between chorus and verse lifts.' },
+          ],
+        },
+        {
+          id: 'melody-and-lead',
+          lineNum: 4,
+          shortName: 'melody',
+          title: 'melody & lead',
+          wave: 'wave 1',
+          motif: '⊞',
+          defaultSkin: 'eurorack',
+          units: [
+            {
+              id: 'melody-u1', num: 1, shortTitle: 'hooks', title: 'melodic hooks',
+              lessons: [
+                {
+                  id: 'm-motifs', title: '1-note rhythm motifs', lane: 'single', mins: 5,
+                  summary: 'craft memorable hooks using rhythm before adding pitch.',
+                  localPrereqs: [],
+                  crossPrereqs: [
+                    { courseId: 'drum-sequencing', lessonId: 'd-pocket', minBox: 2 },
+                    { courseId: 'keys-scales-and-ear', lessonId: 'k-penta', minBox: 2 },
+                    { courseId: 'chords-and-progressions', lessonId: 'c-triads', minBox: 2 },
+                  ],
+                },
+                { id: 'm-targets', title: 'chord-tone targets', lane: 'left', mins: 5, summary: 'land key phrase beats on strong harmonic pillars.', localPrereqs: ['m-motifs'] },
+                { id: 'm-safety', title: 'pentatonic safety net', lane: 'right', mins: 4, summary: 'improvise expressive runs that stay locked in key.', localPrereqs: ['m-motifs'] },
+              ],
+            },
+            {
+              id: 'melody-u2', num: 2, shortTitle: 'lead', title: 'lead phrasing',
+              lessons: [
+                { id: 'm-call', title: '2-bar call & answer', lane: 'single', mins: 5, summary: 'pair open-ended questions with grounded melodic answers.', localPrereqs: ['m-targets', 'm-safety'] },
+                { id: 'm-register', title: 'bass vs lead register', lane: 'single', mins: 4, summary: 'carve clear octave lanes so bass and lead never clash.', localPrereqs: ['m-call'] },
+              ],
+            },
+          ],
+          upcoming: [
+            { id: 'melody-u3', num: 3, shortTitle: 'solo', title: 'synth solo arcs', lessons: 3, summary: 'shape contour, space, and peak register across 8 bars.' },
+          ],
+        },
+        {
+          id: 'loop-to-track-arrangement',
+          lineNum: 5,
+          shortName: 'arrange',
+          title: 'loop-to-track arrangement',
+          wave: 'wave 2',
+          motif: '◎',
+          defaultSkin: 'vinyl-metro',
+          units: [
+            {
+              id: 'arrange-u1', num: 1, shortTitle: 'carve', title: 'energy carving',
+              lessons: [
+                {
+                  id: 'a-carving', title: '4-stem loop carving', lane: 'single', mins: 6,
+                  summary: 'mute and layer core stems to map a full track skeleton.',
+                  localPrereqs: [],
+                  crossPrereqs: [
+                    { courseId: 'drum-sequencing', lessonId: 'd-dropout', minBox: 2 },
+                    { courseId: 'chords-and-progressions', lessonId: 'c-gravity', minBox: 2 },
+                    { courseId: 'melody-and-lead', lessonId: 'm-call', minBox: 2 },
+                  ],
+                },
+                { id: 'a-trans', title: 'beat-4 transitions', lane: 'left', mins: 5, summary: 'signal upcoming section shifts with crisp bar-end cues.', localPrereqs: ['a-carving'] },
+                { id: 'a-reroot', title: 'harmonic re-rooting', lane: 'right', mins: 5, summary: 'recontextualize a repeating hook by shifting bass roots.', localPrereqs: ['a-carving'] },
+              ],
+            },
+          ],
+          upcoming: [
+            { id: 'arrange-u2', num: 2, shortTitle: 'arcs', title: 'intro & breakdown arcs', lessons: 3, summary: 'pace listener tension from sparse open to full drop.' },
+            { id: 'arrange-u3', num: 3, shortTitle: 'mix', title: 'final mixdown passes', lessons: 3, summary: 'balance dynamic headroom and transition polish end-to-end.' },
+          ],
+        },
+      ];
+
+      const courseById = new Map(COURSES.map((c) => [c.id, c]));
+      const courseIdxById = new Map(COURSES.map((c, idx) => [c.id, idx]));
+      const lessonMetaById = new Map();
+      for (const course of COURSES) {
+        for (const unit of course.units) {
+          for (const lesson of unit.lessons) {
+            lessonMetaById.set(lesson.id, { ...lesson, courseId: course.id, unitId: unit.id });
+          }
+        }
+      }
+
+      /* ============================================================
+         4 SCENARIO PRESETS
+         ============================================================ */
+      function buildScenarioProgress(scenarioId) {
+        const progress = {};
+        for (const id of lessonMetaById.keys()) {
+          progress[id] = { box: 0, dueNow: false, drilledToday: false, dueLabel: '' };
+        }
+        const set = (id, box, dueNow = false, drilledToday = false, dueLabel = '') => {
+          progress[id] = { box, dueNow, drilledToday, dueLabel };
+        };
+
+        if (scenarioId === 'parallel') {
+          set('d-pulse', 5, false, false, 'in 14d');
+          set('d-backbeat', 4, false, true, 'in 7d');
+          set('d-pocket', 3, false, false, 'in 3d');
+          set('d-tempo', 2, true, false, 'due now');
+          set('d-ghost', 1, false, true, 'tomorrow 4am');
+
+          set('k-tonic', 4, false, false, 'in 6d');
+          set('k-anchors', 3, false, false, 'in 3d');
+          set('k-thirds', 2, true, false, 'due now');
+          set('k-penta', 2, true, false, 'due now');
+
+          set('c-triads', 3, false, true, 'in 3d');
+          set('c-sus', 2, false, false, 'in 2d');
+
+          return { defaultCourse: 'drum-sequencing', streak: 8, hearts: 5, xp: 1480, progress };
+        }
+
+        if (scenarioId === 'blocked') {
+          set('d-pulse', 5, false, false, 'in 12d');
+          set('d-backbeat', 4, false, false, 'in 5d');
+          set('d-pocket', 3, false, false, 'in 2d');
+          set('d-tempo', 2, false, false, 'in 2d');
+
+          set('k-tonic', 3, false, false, 'in 4d');
+          set('k-anchors', 2, false, false, 'in 2d');
+          set('k-thirds', 1, true, false, 'box 1 · due now');
+          set('k-penta', 1, false, false, 'tomorrow 4am');
+
+          set('c-triads', 2, false, false, 'prereq < box 2');
+
+          return { defaultCourse: 'chords-and-progressions', streak: 5, hearts: 5, xp: 920, progress };
+        }
+
+        if (scenarioId === 'reviews') {
+          set('d-pulse', 4, true, false, 'due now');
+          set('d-backbeat', 4, false, false, 'in 4d');
+          set('d-pocket', 3, true, false, 'due now');
+          set('d-tempo', 3, false, false, 'in 2d');
+          set('d-ghost', 2, true, false, 'due now');
+
+          set('k-tonic', 4, false, false, 'in 6d');
+          set('k-anchors', 3, true, false, 'due now');
+          set('k-thirds', 3, false, false, 'in 3d');
+          set('k-penta', 2, true, false, 'due now');
+
+          set('c-triads', 3, true, false, 'due now');
+          set('c-sus', 2, true, false, 'due now');
+
+          set('m-motifs', 2, true, false, 'due now');
+
+          return { defaultCourse: 'drum-sequencing', streak: 14, hearts: 5, xp: 2340, progress };
+        }
+
+        return { defaultCourse: 'drum-sequencing', streak: 1, hearts: 5, xp: 120, progress };
+      }
+
+      /* ============================================================
+         APP STATE (Metro DAG locked — no multi-mode minimap tabs)
+         ============================================================ */
+      const state = {
+        viewport: '411',
+        theme: 'dark',
+        scenario: 'parallel',
+        skinOverride: 'baseline',
+        minimapOpen: false,
+        activeTab: 'home',
+        activeCourseId: 'drum-sequencing',
+        inspectedLessonId: null,
+        peekExpanded: false,
+        statsPopoverOpen: false,
+        reviewPopoverOpen: false,
+        reviewScope: 'global',
+        activeSectorByCourse: {},
+        showRecenterByCourse: {},
+        returnTicket: null,
+        toast: null,
+        streak: 8,
+        hearts: 5,
+        xp: 1480,
+        progress: {},
+      };
+
+      let toastTimer = null;
+      let laneModels = new Map();
+      let scrollTopByCourse = new Map();
+      let suppressTrackScroll = false;
+      let suppressTrackTimer = null;
+
+      function prefersReducedMotion() {
+        return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+
+      function evaluateLessonState(lessonId) {
+        const meta = lessonMetaById.get(lessonId);
+        const prog = state.progress[lessonId] || { box: 0, dueNow: false, drilledToday: false, dueLabel: '' };
+        const localPrereqs = (meta.localPrereqs || []).map((pid) => {
+          const p = state.progress[pid] || { box: 0 };
+          return { lessonId: pid, courseId: meta.courseId, met: p.box >= 1, box: p.box, minBox: 1, cross: false };
+        });
+        const crossPrereqs = (meta.crossPrereqs || []).map((cp) => {
+          const p = state.progress[cp.lessonId] || { box: 0 };
+          return { lessonId: cp.lessonId, courseId: cp.courseId, met: p.box >= cp.minBox, box: p.box, minBox: cp.minBox, cross: true };
+        });
+        const allPrereqs = [...crossPrereqs, ...localPrereqs];
+        const crossBlocked = crossPrereqs.some((p) => !p.met);
+        const localBlocked = localPrereqs.some((p) => !p.met);
+        const anyBlocked = crossBlocked || localBlocked;
+
+        let towerState = 'locked';
+        if (anyBlocked) towerState = prog.box > 0 ? 'relocked' : 'locked';
+        else if (prog.box === 0) towerState = 'ready';
+        else if (prog.dueNow) towerState = 'due';
+        else if (prog.box >= 5) towerState = 'mastered';
+        else if (prog.box === 1) towerState = 'consolidating';
+        else towerState = 'solid';
+
+        return { ...meta, ...prog, state: towerState, localPrereqs, crossPrereqs, allPrereqs, crossBlocked, anyBlocked };
+      }
+
+      function computeCourseStats(course) {
+        let total = 0, completed = 0, dueCount = 0, crossBlockedCount = 0;
+        let firstReadyId = null, firstDueId = null, firstBlockedCrossId = null;
+        for (const unit of course.units) {
+          for (const lesson of unit.lessons) {
+            total++;
+            const ev = evaluateLessonState(lesson.id);
+            if (ev.box >= 1) completed++;
+            if (ev.dueNow && !ev.anyBlocked) {
+              dueCount++;
+              if (!firstDueId) firstDueId = lesson.id;
+            }
+            if (ev.crossBlocked) {
+              crossBlockedCount++;
+              if (!firstBlockedCrossId) firstBlockedCrossId = lesson.id;
+            }
+            if (ev.state === 'ready' && !firstReadyId) firstReadyId = lesson.id;
+          }
+        }
+        const focusLessonId = firstDueId || firstReadyId || firstBlockedCrossId || course.units[0].lessons[0].id;
+        return { total, completed, dueCount, crossBlockedCount, focusLessonId };
+      }
+
+      function getGlobalDueList(scopeCourseId = null) {
+        const list = [];
+        for (const course of COURSES) {
+          if (scopeCourseId && course.id !== scopeCourseId) continue;
+          for (const unit of course.units) {
+            for (const lesson of unit.lessons) {
+              const ev = evaluateLessonState(lesson.id);
+              if (ev.dueNow && !ev.anyBlocked) {
+                list.push({
+                  courseId: course.id,
+                  courseShort: course.shortName,
+                  motif: course.motif,
+                  lessonId: lesson.id,
+                  title: lesson.title,
+                  box: ev.box,
+                });
+              }
+            }
+          }
+        }
+        return list;
+      }
+
+      function getUnmetCrossPrereq(courseId) {
+        const course = courseById.get(courseId);
+        const first = course.units[0].lessons[0];
+        const ev = evaluateLessonState(first.id);
+        if (!ev.crossBlocked) return null;
+        const unmet = ev.crossPrereqs.find((p) => !p.met);
+        if (!unmet) return null;
+        return {
+          originCourseId: courseId,
+          originLessonId: first.id,
+          targetCourseId: unmet.courseId,
+          targetLessonId: unmet.lessonId,
+          box: unmet.box,
+          minBox: unmet.minBox,
+        };
+      }
+
+      function getSkinForCourse(courseId) {
+        const course = courseById.get(courseId);
+        const key = state.skinOverride === 'baseline' ? course.defaultSkin : state.skinOverride;
+        return SKINS[key] || SKINS.circuitry;
+      }
+
+      function skinInlineVars(skin) {
+        const p = state.theme === 'dark' ? skin.dark : skin.light;
+        return [
+          `--skin-accent:${p.accent}`,
+          `--skin-accent-2:${p.accent2}`,
+          `--skin-floor-bg:${p.floorBg}`,
+          `--map-iso-line:${p.lineA}`,
+          `--map-iso-major:${p.lineB}`,
+          `--map-rooftop:${p.roof}`,
+          `--map-rooftop-hi:${p.roofHi}`,
+          `--map-wall-front:${p.wallFront}`,
+          `--map-wall-side:${p.wallSide}`,
+          `--map-road-deck:${p.roadDeck}`,
+        ].join(';');
+      }
+
+      /* ============================================================
+         GEOMETRY HELPERS + BESPOKE ROAD & NODE RENDERERS
+         ============================================================ */
+      function roofPoints(l, t, w, h, c) {
+        return `${l + c},${t} ${l + w - c},${t} ${l + w},${t + c} ${l + w},${t + h - c} ${l + w - c},${t + h} ${l + c},${t + h} ${l},${t + h - c} ${l},${t + c}`;
+      }
+
+      function truncateText(text, maxChars) {
+        const lower = String(text).toLowerCase();
+        if (lower.length <= maxChars) return lower;
+        return lower.slice(0, Math.max(1, maxChars - 1)).trimEnd() + '…';
+      }
+
+      function fmtSec(num) {
+        return String(num).padStart(2, '0');
+      }
+
+      function offsetPolyline(pts, d) {
+        if (pts.length < 2) return '';
+        const segs = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x1, y1] = pts[i];
+          const [x2, y2] = pts[i + 1];
+          const dx = x2 - x1, dy = y2 - y1;
+          const len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len, uy = dy / len;
+          const nx = -uy, ny = ux;
+          segs.push({ p1: [x1 + nx * d, y1 + ny * d], p2: [x2 + nx * d, y2 + ny * d], u: [ux, uy] });
+        }
+        const out = [segs[0].p1];
+        for (let i = 0; i < segs.length - 1; i++) {
+          const a = segs[i], b = segs[i + 1];
+          const det = a.u[0] * b.u[1] - a.u[1] * b.u[0];
+          if (Math.abs(det) < 1e-4) out.push(a.p2);
+          else {
+            const rx = b.p1[0] - a.p1[0], ry = b.p1[1] - a.p1[1];
+            const t = (rx * b.u[1] - ry * b.u[0]) / det;
+            out.push([a.p1[0] + t * a.u[0], a.p1[1] + t * a.u[1]]);
+          }
+        }
+        out.push(segs[segs.length - 1].p2);
+        return out.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+      }
+
+      function build45RoadPaths(x1, y1, x2, y2) {
+        const dx = x2 - x1, dy = y2 - y1;
+        let pts;
+        if (Math.abs(dx) < 2) {
+          pts = [[x1, y1], [x2, y2]];
+        } else {
+          const maxDiag = Math.max(12, dy - 16);
+          const diag = Math.min(Math.abs(dx), maxDiag);
+          const sign = dx > 0 ? 1 : -1;
+          if (Math.abs(dx) <= diag + 0.5) {
+            const stem1 = Math.max(8, (dy - diag) * 0.5);
+            pts = [[x1, y1], [x1, y1 + stem1], [x2, y1 + stem1 + diag], [x2, y2]];
+          } else {
+            const midDiag = Math.min(20, dy * 0.28);
+            const midY = y1 + (dy - midDiag) / 2;
+            pts = [[x1, y1], [x1, midY], [x1 + sign * midDiag, midY + midDiag], [x2 - sign * midDiag, midY + midDiag], [x2, midY + midDiag], [x2, y2]];
+          }
+        }
+        return {
+          pts,
+          center: offsetPolyline(pts, 0),
+          curbL: offsetPolyline(pts, -13),
+          curbR: offsetPolyline(pts, 13),
+          laneL: offsetPolyline(pts, -6),
+          laneR: offsetPolyline(pts, 6),
+        };
+      }
+
+      function buildCityModel(course) {
+        const viewBoxWidth = 360;
+        const sectors = [];
+        const nodes = [];
+        const nodeMap = new Map();
+        const edges = [];
+        const subBlocks = [];
+        let arrivalPlatform = null;
+        let cursorY = 18;
+
+        for (const unit of course.units) {
+          const unitLessons = unit.lessons.map((l) => evaluateLessonState(l.id));
+          const completedCount = unitLessons.filter((l) => l.box >= 1).length;
+          const dueCount = unitLessons.filter((l) => l.dueNow && !l.anyBlocked).length;
+          sectors.push({
+            unitId: unit.id,
+            sectorNumber: unit.num,
+            shortTitle: unit.shortTitle,
+            title: unit.title,
+            y: cursorY,
+            h: 44,
+            ext: 10,
+            completedCount,
+            totalCount: unitLessons.length,
+            dueCount,
+            upcoming: false,
+          });
+          cursorY += 74;
+
+          let idx = 0;
+          while (idx < unitLessons.length) {
+            const cur = unitLessons[idx];
+            if (unit.num === 1 && idx === 0 && cur.crossPrereqs.length > 0) {
+              const isMulti = cur.crossPrereqs.length > 1;
+              const platH = isMulti ? 106 : 74;
+              const platExt = 12;
+              const platY = cursorY + 12;
+              const allMet = cur.crossPrereqs.every((p) => p.met);
+              const gates = cur.crossPrereqs.map((cp, gIdx) => {
+                const cObj = courseById.get(cp.courseId);
+                const lObj = lessonMetaById.get(cp.lessonId);
+                if (!isMulti) {
+                  return { ...cp, courseShort: cObj.shortName, lineNum: cObj.lineNum, motif: cObj.motif, lessonTitle: lObj.title, x: 24, y: platY, w: 306, h: platH };
+                }
+                const gw = 96, gap = 6, gx = 27 + gIdx * (gw + gap);
+                return { ...cp, courseShort: cObj.shortName, lineNum: cObj.lineNum, motif: cObj.motif, lessonTitle: lObj.title, x: gx, y: platY + 32, w: gw, h: 64 };
+              });
+              arrivalPlatform = { targetLessonId: cur.id, l: 24, t: platY, w: 306, h: platH, ext: platExt, allMet, isMulti, gates };
+              cursorY = platY + platH + platExt + 54;
+            }
+
+            const makeNode = (ev, lane) => {
+              const isDual = lane !== 'single';
+              const w = isDual ? 148 : 292;
+              const l = lane === 'single' ? 30 : lane === 'left' ? 20 : 184;
+              const h = 56;
+              const ext = ev.state === 'locked' ? 14 : ev.state === 'ready' ? 18 : 18 + Math.min(5, ev.box) * 7;
+              return { ...ev, lane, l, t: cursorY, w, h, ext, cx: l + w / 2 };
+            };
+
+            if (cur.lane === 'left' && unitLessons[idx + 1] && unitLessons[idx + 1].lane === 'right') {
+              const leftNode = makeNode(cur, 'left');
+              const rightNode = makeNode(unitLessons[idx + 1], 'right');
+              nodes.push(leftNode, rightNode);
+              nodeMap.set(leftNode.id, leftNode);
+              nodeMap.set(rightNode.id, rightNode);
+              const maxBottom = Math.max(leftNode.t + leftNode.h + leftNode.ext, rightNode.t + rightNode.h + rightNode.ext);
+              subBlocks.push({ cx: 176, cy: maxBottom + 18, rx: 56, ry: 22, h: 12 });
+              cursorY = maxBottom + 58;
+              idx += 2;
+            } else {
+              const singleNode = makeNode(cur, 'single');
+              nodes.push(singleNode);
+              nodeMap.set(singleNode.id, singleNode);
+              const bottom = singleNode.t + singleNode.h + singleNode.ext;
+              subBlocks.push({ cx: idx % 2 === 0 ? 74 : 276, cy: bottom + 14, rx: 46, ry: 18, h: 10 });
+              cursorY = bottom + 58;
+              idx += 1;
+            }
+          }
+          cursorY += 16;
+        }
+
+        if (arrivalPlatform) {
+          const targetNode = nodeMap.get(arrivalPlatform.targetLessonId);
+          if (targetNode) {
+            const startX = targetNode.cx;
+            const startY = arrivalPlatform.t + arrivalPlatform.h + arrivalPlatform.ext;
+            edges.push({
+              id: `portal-${targetNode.id}`,
+              idx: 0,
+              fromLessonId: 'arrival-platform',
+              toLessonId: targetNode.id,
+              status: arrivalPlatform.allMet ? 'energized' : 'blocking',
+              startX, startY, endX: targetNode.cx, endY: targetNode.t,
+              ...build45RoadPaths(startX, startY, targetNode.cx, targetNode.t),
+            });
+          }
+        }
+
+        // Clean symmetric 129 / 223 split/merge anchor ports
+        let edgeCounter = 1;
+        for (const node of nodes) {
+          for (const lp of node.localPrereqs) {
+            const fromNode = nodeMap.get(lp.lessonId);
+            if (!fromNode) continue;
+            const startX =
+              fromNode.lane === 'single' && node.lane === 'left' ? 129
+                : fromNode.lane === 'single' && node.lane === 'right' ? 223
+                  : fromNode.cx;
+            const startY = fromNode.t + fromNode.h + fromNode.ext;
+            const endX =
+              node.lane === 'single' && fromNode.lane === 'left' ? 129
+                : node.lane === 'single' && fromNode.lane === 'right' ? 223
+                  : node.cx;
+            const endY = node.t;
+            let status = 'unstarted';
+            if (fromNode.box >= 1) status = 'energized';
+            else if (node.state === 'relocked') status = 'blocking';
+            edges.push({
+              id: `${fromNode.id}->${node.id}`,
+              idx: edgeCounter++,
+              fromLessonId: fromNode.id,
+              toLessonId: node.id,
+              status,
+              startX, startY, endX, endY,
+              ...build45RoadPaths(startX, startY, endX, endY),
+            });
+          }
+        }
+
+        const upcomingDividerY = cursorY + 8;
+        cursorY += 34;
+        const upcomingSectors = [];
+        for (const up of course.upcoming) {
+          upcomingSectors.push({
+            unitId: up.id,
+            sectorNumber: up.num,
+            shortTitle: up.shortTitle,
+            title: up.title,
+            lessonCount: up.lessons,
+            summary: up.summary,
+            y: cursorY,
+            h: 72,
+            ext: 10,
+            completedCount: 0,
+            totalCount: up.lessons,
+            dueCount: 0,
+            upcoming: true,
+          });
+          cursorY += 98;
+        }
+
+        return {
+          viewBoxWidth,
+          viewBoxHeight: cursorY + 24,
+          sectors,
+          upcomingDividerY,
+          upcomingSectors,
+          allSectors: [...sectors, ...upcomingSectors],
+          nodes,
+          nodeMap,
+          edges,
+          subBlocks,
+          arrivalPlatform,
+        };
+      }
+
+      /* ============================================================
+         BESPOKE PER-THEME FLOOR PATTERNS, ROADS, & TOWER ARCHITECTURES
+         ============================================================ */
+      function getStateAccent(st) {
+        if (st === 'mastered' || st === 'solid' || st === 'due' || st === 'ready') return 'var(--good)';
+        if (st === 'consolidating' || st === 'relocked') return 'var(--warn)';
+        if (st === 'zeroHearts') return 'var(--bad)';
+        return 'var(--border)';
+      }
+
+      function getBorderStyle(st) {
+        if (st === 'mastered' || st === 'due' || st === 'ready') return { width: 2.2, dash: '' };
+        if (st === 'solid') return { width: 1.5, dash: '' };
+        if (st === 'consolidating' || st === 'relocked' || st === 'zeroHearts') return { width: 1.6, dash: '6 3' };
+        return { width: 1.5, dash: '3 3' };
+      }
+
+      function getTowerBadge(node, isDual) {
+        switch (node.state) {
+          case 'mastered': return '◆ 5/5';
+          case 'solid': return `✓ ${node.box}/5`;
+          case 'due': return '● due';
+          case 'consolidating': return isDual ? '◷ b1' : '◷ box 1/5';
+          case 'ready': return '▶ run';
+          case 'relocked': return isDual ? `! b${node.box}` : `! box ${node.box}/5`;
+          default: return '! lock';
+        }
+      }
+
+      function getTowerSub(node) {
+        switch (node.state) {
+          case 'mastered':
+          case 'solid': return node.dueLabel ? `◷ ${node.dueLabel}` : `box ${node.box}/5`;
+          case 'due': return '● due now';
+          case 'consolidating': return node.dueLabel ? `◷ ${node.dueLabel}` : '◷ tomorrow 4am';
+          case 'ready': return `${node.mins} min`;
+          case 'relocked': return 'prereq < box 2';
+          default: return node.crossBlocked ? 'line gate < box 2' : 'prereq needed';
+        }
+      }
+
+      function renderSkinFloorDefs(prefix, skin, pal) {
+        const id = skin.id;
+        if (id === 'jungle-canopy') {
+          const isDark = state.theme === 'dark';
+          const laserCyan = isDark ? 'rgba(0, 240, 255, 0.11)' : 'rgba(3, 105, 161, 0.10)';
+          const laserMag = isDark ? 'rgba(255, 46, 189, 0.11)' : 'rgba(190, 24, 93, 0.09)';
+          const starDot = isDark ? 'rgba(226, 232, 240, 0.22)' : 'rgba(126, 34, 206, 0.12)';
+          return `
+            <pattern id="${prefix}-pat-a" width="72" height="48" patternUnits="userSpaceOnUse">
+              <!-- Clean sparse synthwave laser grid (calm density echoing the reference sky) -->
+              <line x1="0" y1="24" x2="72" y2="24" stroke="${laserCyan}" stroke-width="1"/>
+              <line x1="36" y1="0" x2="36" y2="48" stroke="${laserMag}" stroke-width="1"/>
+              <circle cx="14" cy="10" r="0.8" fill="${starDot}"/>
+              <circle cx="58" cy="38" r="0.8" fill="${starDot}"/>
+            </pattern>
+            <pattern id="${prefix}-pat-b" width="144" height="96" patternUnits="userSpaceOnUse">
+              <!-- Subtle angled synthwave perspective laser beams -->
+              <path d="M 0 96 L 72 0 L 144 96" fill="none" stroke="${laserCyan}" stroke-width="0.9" opacity="0.65"/>
+              <path d="M 0 0 L 144 96" fill="none" stroke="${laserMag}" stroke-width="0.85" opacity="0.55"/>
+            </pattern>
+            <radialGradient id="${prefix}-mist" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="${isDark ? '#ff2ebd' : '#c084fc'}" stop-opacity="${isDark ? '0.16' : '0.10'}"/>
+              <stop offset="52%" stop-color="${isDark ? '#a855f7' : '#a855f7'}" stop-opacity="${isDark ? '0.09' : '0.05'}"/>
+              <stop offset="100%" stop-color="${pal.floorBg}" stop-opacity="0"/>
+            </radialGradient>`;
+        }
+        if (id === 'neon-zen-creek') {
+          return `
+            <pattern id="${prefix}-pat-a" width="96" height="48" patternUnits="userSpaceOnUse">
+              <path d="M 0 12 Q 24 4 48 12 T 96 12 M 0 24 Q 24 16 48 24 T 96 24 M 0 36 Q 24 28 48 36 T 96 36" fill="none" stroke="${pal.lineA}" stroke-width="1"/>
+            </pattern>
+            <pattern id="${prefix}-pat-b" width="128" height="128" patternUnits="userSpaceOnUse">
+              <circle cx="64" cy="64" r="28" fill="none" stroke="${pal.lineB}" stroke-width="1" stroke-dasharray="5 7"/>
+              <circle cx="64" cy="64" r="14" fill="none" stroke="${pal.lineA}" stroke-width="0.9"/>
+            </pattern>`;
+        }
+        if (id === 'eurorack') {
+          return `
+            <pattern id="${prefix}-pat-a" width="44" height="44" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="6" x2="44" y2="6" stroke="${pal.lineA}" stroke-width="1.2"/>
+              <line x1="0" y1="38" x2="44" y2="38" stroke="${pal.lineA}" stroke-width="1.2"/>
+              <circle cx="12" cy="22" r="3" fill="none" stroke="${pal.lineB}" stroke-width="1"/>
+              <circle cx="32" cy="22" r="3" fill="none" stroke="${pal.lineB}" stroke-width="1"/>
+            </pattern>
+            <pattern id="${prefix}-pat-b" width="132" height="88" patternUnits="userSpaceOnUse">
+              <line x1="66" y1="0" x2="66" y2="88" stroke="${pal.lineA}" stroke-width="0.9" stroke-dasharray="3 6"/>
+            </pattern>`;
+        }
+        if (id === 'vinyl-metro') {
+          return `
+            <pattern id="${prefix}-pat-a" width="76" height="76" patternUnits="userSpaceOnUse">
+              <circle cx="38" cy="38" r="14" fill="none" stroke="${pal.lineA}" stroke-width="1"/>
+              <circle cx="38" cy="38" r="25" fill="none" stroke="${pal.lineA}" stroke-width="1"/>
+              <circle cx="38" cy="38" r="35" fill="none" stroke="${pal.lineB}" stroke-width="1.1"/>
+            </pattern>
+            <pattern id="${prefix}-pat-b" width="152" height="76" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="38" x2="152" y2="38" stroke="${pal.lineB}" stroke-width="1" stroke-dasharray="6 8"/>
+            </pattern>`;
+        }
+        // circuitry
+        return `
+          <pattern id="${prefix}-pat-a" width="64" height="32" patternUnits="userSpaceOnUse">
+            <path d="M 0 16 L 32 0 L 64 16 L 32 32 Z" fill="none" stroke="${pal.lineA}" stroke-width="1"/>
+          </pattern>
+          <pattern id="${prefix}-pat-b" width="128" height="64" patternUnits="userSpaceOnUse">
+            <path d="M 0 32 L 64 0 L 128 32 L 64 64 Z" fill="none" stroke="${pal.lineB}" stroke-width="1.2"/>
+          </pattern>`;
+      }
+
+      /* Sample a cubic Bezier curve at parameter t in [0,1] */
+      function cubicPt(p0, p1, p2, p3, t) {
+        const u = 1 - t;
+        const x = u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0];
+        const y = u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1];
+        const dx = 3*u*u*(p1[0]-p0[0]) + 6*u*t*(p2[0]-p1[0]) + 3*t*t*(p3[0]-p2[0]);
+        const dy = 3*u*u*(p1[1]-p0[1]) + 6*u*t*(p2[1]-p1[1]) + 3*t*t*(p3[1]-p2[1]);
+        const len = Math.hypot(dx, dy) || 1;
+        return { x, y, nx: -dy / len, ny: dx / len };
+      }
+
+      function renderBespokeRoad(e, skin, pal, dimmed) {
+        const isEn = e.status === 'energized';
+        const isBlk = e.status === 'blocking';
+        const stroke = isEn ? 'var(--good)' : isBlk ? 'var(--warn)' : 'var(--border)';
+        const midX = (e.startX + e.endX) / 2;
+        const midY = (e.startY + e.endY) / 2;
+        const dx = e.endX - e.startX;
+        const dy = e.endY - e.startY;
+        const sway = Math.abs(dx) < 3 ? (e.idx % 2 === 0 ? 14 : -14) : 0;
+
+        // 1. NEON-ZEN SMALL ORGANIC GARDEN CREEKS (~13px meandering stream + dark round zen river stones!)
+        if (skin.id === 'neon-zen-creek') {
+          const p0 = [e.startX, e.startY];
+          const p1 = [e.startX + sway, e.startY + dy * 0.36];
+          const p2 = [e.endX - sway * 0.9, e.startY + dy * 0.66];
+          const p3 = [e.endX, e.endY];
+          const d = `M ${p0[0].toFixed(1)} ${p0[1].toFixed(1)} C ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}, ${p3[0].toFixed(1)} ${p3[1].toFixed(1)}`;
+          const cMid = cubicPt(p0, p1, p2, p3, 0.5);
+          // 3 organic round zen river-stones tucked along banks & stepping across creek
+          const stoneTs = [0.24, 0.54, 0.78];
+          const stonesSvg = stoneTs
+            .map((t, i) => {
+              const pt = cubicPt(p0, p1, p2, p3, t);
+              const side = i % 2 === 0 ? 1 : -1;
+              const sx = pt.x + pt.nx * (side * (i === 1 ? 3 : 10.5));
+              const sy = pt.y + pt.ny * (side * (i === 1 ? 3 : 10.5));
+              const rx = i === 1 ? 5.2 : 6.2;
+              const ry = i === 1 ? 3.8 : 4.4;
+              return `<ellipse cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" rx="${rx}" ry="${ry}" fill="var(--map-wall-front)" stroke="${stroke}" stroke-width="1.1" opacity="0.92"/>`;
+            })
+            .join('');
+
+          return `
+            <g opacity="${dimmed ? 0.24 : 1}">
+              <!-- Soft raked-sand bank halo -->
+              <path d="${d}" fill="none" stroke="${pal.lineA}" stroke-width="22" stroke-linecap="round"/>
+              <!-- Narrow organic garden creek (~13px luminous stream) -->
+              <path d="${d}" fill="none" stroke="var(--map-road-deck)" stroke-width="14" stroke-linecap="round"/>
+              <path d="${d}" fill="none" stroke="${stroke}" stroke-width="11" stroke-linecap="round" opacity="${isEn ? 0.28 : isBlk ? 0.22 : 0.14}"/>
+              <path d="${d}" fill="none" stroke="${stroke}" stroke-width="2.2" ${isBlk ? 'stroke-dasharray="6 4"' : ''} stroke-linecap="round" opacity="${e.status === 'unstarted' ? 0.5 : 0.92}"/>
+              ${isEn ? `<path d="${d}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="10 56" opacity="0.9"/>` : ''}
+              ${stonesSvg}
+              ${
+                isBlk
+                  ? `<g transform="translate(${cMid.x.toFixed(1)}, ${cMid.y.toFixed(1)})">
+                       <!-- Miniature bamboo / torii footbridge gate -->
+                       <line x1="-26" y1="-11" x2="26" y2="-11" stroke="var(--warn)" stroke-width="3" stroke-linecap="round"/>
+                       <line x1="-22" y1="-11" x2="-22" y2="11" stroke="var(--warn)" stroke-width="2.2"/>
+                       <line x1="22" y1="-11" x2="22" y2="11" stroke="var(--warn)" stroke-width="2.2"/>
+                       <rect x="-28" y="-8" width="56" height="18" rx="4" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.5"/>
+                       <text x="0" y="5" text-anchor="middle" fill="var(--warn)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">! box 2</text>
+                     </g>`
+                  : ''
+              }
+            </g>`;
+        }
+
+        // 2. JUNGLE-CANOPY: SWEEPING S-CURVED TWIN PARALLEL KNOBBY TIRE-TREAD TRACKS + STRIPED CHECKPOINT BOOM-GATE
+        if (skin.id === 'jungle-canopy') {
+          const p0 = [e.startX, e.startY];
+          const p1 = [e.startX + sway * 0.85, e.startY + dy * 0.35];
+          const p2 = [e.endX - sway * 0.85, e.startY + dy * 0.65];
+          const p3 = [e.endX, e.endY];
+          const dCenter = `M ${p0[0].toFixed(1)} ${p0[1].toFixed(1)} C ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}, ${p3[0].toFixed(1)} ${p3[1].toFixed(1)}`;
+          const dL = `M ${(p0[0]-7).toFixed(1)} ${p0[1].toFixed(1)} C ${(p1[0]-7).toFixed(1)} ${p1[1].toFixed(1)}, ${(p2[0]-7).toFixed(1)} ${p2[1].toFixed(1)}, ${(p3[0]-7).toFixed(1)} ${p3[1].toFixed(1)}`;
+          const dR = `M ${(p0[0]+7).toFixed(1)} ${p0[1].toFixed(1)} C ${(p1[0]+7).toFixed(1)} ${p1[1].toFixed(1)}, ${(p2[0]+7).toFixed(1)} ${p2[1].toFixed(1)}, ${(p3[0]+7).toFixed(1)} ${p3[1].toFixed(1)}`;
+          const cMid = cubicPt(p0, p1, p2, p3, 0.5);
+          return `
+            <g opacity="${dimmed ? 0.24 : 1}">
+              <!-- Subtle dark trail bed beneath the twin tracks -->
+              <path d="${dCenter}" fill="none" stroke="var(--map-road-deck)" stroke-width="24" stroke-linecap="round" opacity="0.72"/>
+              <!-- Crisp twin parallel knobby tire-tread tracks -->
+              <path d="${dL}" fill="none" stroke="${stroke}" stroke-width="4.2" stroke-dasharray="3.5 3.5" opacity="${e.status === 'unstarted' ? 0.45 : 0.94}"/>
+              <path d="${dR}" fill="none" stroke="${stroke}" stroke-width="4.2" stroke-dasharray="3.5 3.5" opacity="${e.status === 'unstarted' ? 0.45 : 0.94}"/>
+              <path d="${dL}" fill="none" stroke="${stroke}" stroke-width="1.1" opacity="0.45"/>
+              <path d="${dR}" fill="none" stroke="${stroke}" stroke-width="1.1" opacity="0.45"/>
+              ${
+                isEn
+                  ? `<path d="${dL}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2" stroke-dasharray="14 112" stroke-linecap="round" opacity="0.92"/>
+                     <path d="${dR}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2" stroke-dasharray="14 112" stroke-linecap="round" opacity="0.92"/>`
+                  : ''
+              }
+              ${
+                isBlk
+                  ? `<g transform="translate(${cMid.x.toFixed(1)}, ${cMid.y.toFixed(1)})">
+                       <!-- Striped safari checkpoint boom-gate -->
+                       <line x1="-26" y1="-12" x2="-26" y2="12" stroke="var(--warn)" stroke-width="2.4" stroke-linecap="round"/>
+                       <line x1="26" y1="-12" x2="26" y2="12" stroke="var(--warn)" stroke-width="2.4" stroke-linecap="round"/>
+                       <line x1="-26" y1="-10" x2="26" y2="-10" stroke="var(--warn)" stroke-width="3" stroke-dasharray="7 5" class="barrier-flow"/>
+                       <rect x="-30" y="-8" width="60" height="19" rx="3" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.6" stroke-dasharray="6 3"/>
+                       <text x="0" y="5" text-anchor="middle" fill="var(--warn)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">! box 2</text>
+                     </g>`
+                  : ''
+              }
+            </g>`;
+        }
+
+        // 5. EURORACK CATENARY GLOWING CV PATCH CORDS
+        if (skin.id === 'eurorack') {
+          const sag = Math.max(16, dy * 0.28);
+          const ctrlX = midX + (e.idx % 2 === 0 ? 22 : -22);
+          const d = `M ${e.startX} ${e.startY + 3} Q ${ctrlX.toFixed(1)} ${(midY + sag * 0.45).toFixed(1)}, ${e.endX} ${e.endY - 3}`;
+          return `
+            <g opacity="${dimmed ? 0.24 : 1}">
+              <path d="${d}" transform="translate(0,4)" fill="none" stroke="var(--map-road-shadow)" stroke-width="8" stroke-linecap="round"/>
+              <path d="${d}" fill="none" stroke="var(--map-road-deck)" stroke-width="7" stroke-linecap="round"/>
+              <path d="${d}" fill="none" stroke="${stroke}" stroke-width="3.2" ${isBlk ? 'stroke-dasharray="6 4"' : ''} stroke-linecap="round" opacity="${e.status === 'unstarted' ? 0.5 : 0.95}"/>
+              ${isEn ? `<path d="${d}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-dasharray="12 100" stroke-linecap="round"/>` : ''}
+              <!-- Hex-nut jack sockets at cable ends -->
+              <circle cx="${e.startX}" cy="${e.startY + 3}" r="5.5" fill="var(--map-wall-front)" stroke="${stroke}" stroke-width="1.6"/>
+              <circle cx="${e.startX}" cy="${e.startY + 3}" r="2.2" fill="var(--bg)"/>
+              <circle cx="${e.endX}" cy="${e.endY - 3}" r="5.5" fill="var(--map-wall-front)" stroke="${stroke}" stroke-width="1.6"/>
+              <circle cx="${e.endX}" cy="${e.endY - 3}" r="2.2" fill="var(--bg)"/>
+              ${
+                isBlk
+                  ? `<g transform="translate(${((midX + ctrlX)/2).toFixed(1)}, ${midY.toFixed(1)})">
+                       <rect x="-29" y="-10" width="58" height="20" rx="2" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.6"/>
+                       <text x="0" y="4" text-anchor="middle" fill="var(--warn)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">! box 2</text>
+                     </g>`
+                  : ''
+              }
+            </g>`;
+        }
+
+        // 6. VINYL-METRO MAGNETIC TAPE RIBBONS WRAPPING AROUND CHROME CAPSTAN ROLLERS
+        if (skin.id === 'vinyl-metro') {
+          const rollers = e.pts
+            .slice(1, -1)
+            .map(
+              (pt) => `
+              <circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="7.5" fill="var(--map-wall-front)" stroke="var(--text-muted)" stroke-width="1.8"/>
+              <circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="2.5" fill="${stroke}"/>`
+            )
+            .join('');
+          return `
+            <g opacity="${dimmed ? 0.24 : 1}">
+              <path d="${e.center}" transform="translate(0,4)" fill="none" stroke="var(--map-road-shadow)" stroke-width="18"/>
+              <path d="${e.center}" fill="none" stroke="var(--map-road-deck)" stroke-width="14"/>
+              <path d="${e.laneL}" fill="none" stroke="${stroke}" stroke-width="1.8" ${isBlk ? 'stroke-dasharray="5 4"' : ''} opacity="${e.status === 'unstarted' ? 0.5 : 0.92}"/>
+              <path d="${e.laneR}" fill="none" stroke="${stroke}" stroke-width="1.8" ${isBlk ? 'stroke-dasharray="5 4"' : ''} opacity="${e.status === 'unstarted' ? 0.5 : 0.92}"/>
+              <path d="${e.center}" fill="none" stroke="${pal.accent2}" stroke-width="1.3" opacity="0.75"/>
+              ${isEn ? `<path d="${e.center}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2" stroke-dasharray="14 100" stroke-linecap="round"/>` : ''}
+              ${rollers}
+              ${
+                isBlk
+                  ? `<g transform="translate(${midX}, ${midY})">
+                       <rect x="-29" y="-10" width="58" height="20" rx="10" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.6"/>
+                       <text x="0" y="4" text-anchor="middle" fill="var(--warn)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">! box 2</text>
+                     </g>`
+                  : ''
+              }
+            </g>`;
+        }
+
+        // 7. CIRCUITRY BASELINE: 26px 45°-MITERED PCB MULTI-LANE EXPRESSWAY
+        return `
+          <g opacity="${dimmed ? 0.24 : 1}">
+            <path d="${e.center}" transform="translate(0,4)" fill="none" stroke="var(--map-road-shadow)" stroke-width="30"/>
+            <path d="${e.center}" fill="none" stroke="var(--map-road-deck)" stroke-width="26"/>
+            <path d="${e.curbL}" fill="none" stroke="${stroke}" stroke-width="${isEn ? 1.4 : 1.2}" ${isBlk ? 'stroke-dasharray="6 4"' : ''} opacity="${e.status === 'unstarted' ? 0.55 : 0.92}"/>
+            <path d="${e.curbR}" fill="none" stroke="${stroke}" stroke-width="${isEn ? 1.4 : 1.2}" ${isBlk ? 'stroke-dasharray="6 4"' : ''} opacity="${e.status === 'unstarted' ? 0.55 : 0.92}"/>
+            <path d="${e.laneL}" fill="none" stroke="${stroke}" stroke-width="${isEn ? 2.2 : 1.8}" ${isEn ? '' : isBlk ? 'stroke-dasharray="6 4"' : 'stroke-dasharray="4 6"'} opacity="${e.status === 'unstarted' ? 0.45 : 0.92}"/>
+            <path d="${e.laneR}" fill="none" stroke="${stroke}" stroke-width="${isEn ? 2.2 : 1.8}" ${isEn ? '' : isBlk ? 'stroke-dasharray="6 4"' : 'stroke-dasharray="4 6"'} opacity="${e.status === 'unstarted' ? 0.45 : 0.92}"/>
+            <path d="${e.center}" fill="none" stroke="${e.status === 'unstarted' ? 'var(--border)' : pal.accent2}" stroke-width="1.2" stroke-dasharray="4 6" opacity="0.6"/>
+            ${[-6, 0, 6]
+              .map((off) => {
+                const pw = off === 0 ? 3 : 4;
+                return `<rect x="${e.startX + off - pw / 2}" y="${e.startY - 0.5}" width="${pw}" height="5" rx="1" fill="${stroke}" opacity="0.9"/>
+                        <rect x="${e.endX + off - pw / 2}" y="${e.endY - 4.5}" width="${pw}" height="5" rx="1" fill="${stroke}" opacity="0.9"/>`;
+              })
+              .join('')}
+            ${
+              isEn
+                ? `<path d="${e.laneL}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="16 124" opacity="0.92"/>
+                   <path d="${e.laneR}" class="traffic-b" fill="none" stroke="var(--text)" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="16 152" style="animation-delay:-0.7s" opacity="0.86"/>`
+                : ''
+            }
+            ${
+              isBlk
+                ? `<path d="${e.laneL}" class="barrier-flow" fill="none" stroke="var(--warn)" stroke-width="2.4" stroke-dasharray="6 6"/>
+                   <path d="${e.laneR}" class="barrier-flow" fill="none" stroke="var(--warn)" stroke-width="2.4" stroke-dasharray="6 6"/>
+                   <g transform="translate(${midX}, ${midY})">
+                     <polygon points="-28,-11 28,-11 33,-6 33,6 28,11 -28,11 -33,6 -33,-6" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.6"/>
+                     <text x="0" y="4" text-anchor="middle" fill="var(--warn)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">! box 2</text>
+                   </g>`
+                : ''
+            }
+          </g>`;
+      }
+
+      function renderBespokeTower(node, skin, pal, prefix, isDark, dimmed, inspected) {
+        const { l, t, w, h, ext, cx } = node;
+        const fb = t + h + ext;
+        const isDual = node.lane !== 'single';
+        const accent = getStateAccent(node.state);
+        const border = getBorderStyle(node.state);
+        const isDimWall = node.state === 'locked';
+        const sideFill = isDimWall ? 'var(--map-wall-side-dim)' : 'var(--map-wall-side)';
+        const frontFill = isDimWall ? 'var(--map-wall-front-dim)' : 'var(--map-wall-front)';
+        const roofFill = isDimWall
+          ? 'var(--map-rooftop-dim)'
+          : node.state === 'ready' || node.state === 'due' || inspected
+            ? 'var(--map-rooftop-hi)'
+            : 'var(--map-rooftop)';
+
+        const showWins = node.box >= 1 && node.state !== 'locked';
+        const winRows = showWins ? Math.min(5, node.box) : 0;
+        const winFill = node.box >= 2 && node.state !== 'relocked' ? 'var(--good)' : 'var(--warn)';
+        const bloomAttr = isDark && (inspected || node.state === 'ready' || node.state === 'due' || node.state === 'mastered') ? `filter="url(#${prefix}-bloom)"` : '';
+
+        // Bespoke geometry per skin (rooftop shell + facade windows/details)
+        let shellSvg = '';
+        let facadeDetailSvg = '';
+        let trimSvg = '';
+
+        if (skin.id === 'neon-zen-creek') {
+          // Swept-eave pagoda pavilion + shoji lattice glowing windows
+          const eaveOut = 7;
+          const roofPath = `M ${l - eaveOut} ${t + 6} Q ${l + 10} ${t} ${l + 20} ${t} L ${l + w - 20} ${t} Q ${l + w - 10} ${t} ${l + w + eaveOut} ${t + 6} L ${l + w} ${t + h - 5} Q ${l + w - 4} ${t + h} ${l + w - 10} ${t + h} L ${l + 10} ${t + h} Q ${l + 4} ${t + h} ${l} ${t + h - 5} Z`;
+          shellSvg = `
+            <rect x="${l + 6}" y="${t + h - 2}" width="${w - 12}" height="${ext + 2}" rx="3" fill="${frontFill}"/>
+            <line x1="${l + 2}" y1="${fb}" x2="${l + w - 2}" y2="${fb}" stroke="${pal.accent2}" stroke-width="2.5" opacity="0.65"/>
+            <path d="${roofPath}" fill="${roofFill}" stroke="${inspected ? 'var(--neon-cyan)' : accent}" stroke-width="${inspected ? 2.6 : border.width}" ${border.dash ? `stroke-dasharray="${border.dash}"` : ''} ${bloomAttr}/>`;
+          // Shoji screen vertical + horizontal mullions
+          if (winRows > 0) {
+            const cols = isDual ? 4 : 8;
+            const padX = 14;
+            const usableW = w - padX * 2;
+            const cellW = usableW / cols;
+            const rowH = Math.max(3, (ext - 6) / Math.max(1, winRows));
+            for (let r = 0; r < winRows; r++) {
+              const ry = fb - (r + 1) * rowH - 2;
+              facadeDetailSvg += `<rect x="${l + padX}" y="${ry.toFixed(1)}" width="${usableW}" height="${Math.max(2, rowH - 2).toFixed(1)}" rx="1" fill="${winFill}" opacity="0.72"/>`;
+            }
+            for (let k = 1; k < cols; k++) {
+              const mx = l + padX + k * cellW;
+              facadeDetailSvg += `<line x1="${mx.toFixed(1)}" y1="${t + h + 2}" x2="${mx.toFixed(1)}" y2="${fb - 2}" stroke="${frontFill}" stroke-width="1.6"/>`;
+            }
+          }
+        } else if (skin.id === 'jungle-canopy') {
+          // Reference-aligned Synthwave Night Jungle: obsidian-violet treehouse on glowing neon-magenta/violet rim-lit palm pilings,
+          // flanked by (A) broad glowing-rim neon tropical rosette petals (lower corners) & (B) smooth drooping silhouetted palm crowns (upper corners)
+          const petalFill = isDark ? '#090416' : '#f5e8ff';
+          const palmFill = isDark ? '#080414' : '#e7d9f8';
+          const rimMag = isDark ? '#ff2ebd' : '#be185d';
+          const rimVio = isDark ? '#a855f7' : '#7e22ce';
+          const rimCyan = isDark ? '#00f0ff' : '#0369a1';
+          const sc = isDual ? 0.62 : 0.92;
+
+          // Signature A: Broad gracefully curving glowing-rim tropical bromeliad/agave rosette (3 fanning smooth petals)
+          const neonRosette = (x, y, rotDeg, scaleMul, strokeCol) => {
+            const s = (sc * scaleMul).toFixed(2);
+            return `
+              <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rotDeg}) scale(${s})">
+                <!-- Left broad curving petal -->
+                <path d="M 0 0 C -8 -10, -18 -14, -22 -4 C -15 -1, -7 3, 0 0 Z" fill="${petalFill}" stroke="${strokeCol}" stroke-width="1.45" stroke-linejoin="round"/>
+                <!-- Center tallest curving petal -->
+                <path d="M 0 0 C -4 -14, 2 -24, 12 -24 C 12 -14, 8 -5, 0 0 Z" fill="${petalFill}" stroke="${strokeCol}" stroke-width="1.55" stroke-linejoin="round"/>
+                <!-- Right broad curving petal -->
+                <path d="M 0 0 C 8 -10, 20 -12, 24 -2 C 16 2, 7 4, 0 0 Z" fill="${petalFill}" stroke="${strokeCol}" stroke-width="1.45" stroke-linejoin="round"/>
+              </g>`;
+          };
+
+          // Signature B: Smooth silhouetted drooping palm-crown fronds arching gently from behind upper corners (zero jagged fishbones)
+          const palmCrown = (x, y, flipX, scaleMul, sheenCol) => {
+            const sx = flipX ? `-${(sc * scaleMul).toFixed(2)}` : (sc * scaleMul).toFixed(2);
+            const sy = (sc * scaleMul).toFixed(2);
+            return `
+              <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${sx}, ${sy})">
+                <!-- High arching drooping frond -->
+                <path d="M 0 0 C 6 -16, 20 -20, 28 -10 C 20 -13, 10 -10, 0 0 Z" fill="${palmFill}" stroke="${sheenCol}" stroke-width="1.05" stroke-linejoin="round"/>
+                <!-- Wide sweeping side palm frond -->
+                <path d="M 0 0 C 12 -8, 26 -6, 32 6 C 22 0, 12 0, 0 0 Z" fill="${palmFill}" stroke="${sheenCol}" stroke-width="1.15" stroke-linejoin="round"/>
+                <!-- Lower drooping palm frond -->
+                <path d="M 0 0 C 10 2, 20 8, 22 18 C 15 11, 8 6, 0 0 Z" fill="${palmFill}" stroke="${sheenCol}" stroke-width="1" stroke-linejoin="round"/>
+              </g>`;
+          };
+
+          const spillingLeavesSvg = `
+            <g opacity="${node.state === 'locked' ? 0.48 : 0.96}">
+              <!-- Upper silhouetted drooping palm crowns with backlit neon sheen -->
+              ${palmCrown(l + 8, t + 10, true, 0.95, rimVio)}
+              ${palmCrown(l + w - 8, t + 10, false, 0.95, rimMag)}
+              <!-- Lower broad glowing-rim tropical rosettes (matching foreground bromeliads in reference!) -->
+              ${neonRosette(l + 8, t + h + 8, -118, 0.92, rimMag)}
+              ${neonRosette(l + w - 8, t + h + 8, 118, 0.92, rimCyan)}
+            </g>`;
+
+          shellSvg = `
+            ${spillingLeavesSvg}
+            <!-- Obsidian-violet extruded treehouse cabin wall -->
+            <rect x="${l + 8}" y="${t + h - 2}" width="${w - 16}" height="${ext + 2}" rx="6" fill="${frontFill}"/>
+            <!-- Glowing neon-magenta & ultraviolet rim-lit palm-trunk pilings (echoing reference trunks!) -->
+            <line x1="${l + 13}" y1="${t + h}" x2="${l + 13}" y2="${fb}" stroke="${rimMag}" stroke-width="3.2" opacity="0.92" ${isDark ? `filter="url(#${prefix}-bloom)"` : ''}/>
+            <line x1="${l + w - 13}" y1="${t + h}" x2="${l + w - 13}" y2="${fb}" stroke="${rimVio}" stroke-width="3.2" opacity="0.92" ${isDark ? `filter="url(#${prefix}-bloom)"` : ''}/>
+            ${!isDual ? `<line x1="${cx}" y1="${t + h}" x2="${cx}" y2="${fb}" stroke="${rimCyan}" stroke-width="1.8" opacity="0.45"/>` : ''}
+            <!-- Rounded obsidian-violet treehouse observation deck -->
+            <rect x="${l}" y="${t}" width="${w}" height="${h}" rx="13" fill="${roofFill}" stroke="${inspected ? 'var(--neon-cyan)' : accent}" stroke-width="${inspected ? 2.6 : border.width}" ${border.dash ? `stroke-dasharray="${border.dash}"` : ''} ${bloomAttr}/>`;
+          trimSvg = `
+            <circle cx="${l + 7}" cy="${t + 7}" r="2" fill="${rimMag}" opacity="0.8"/>
+            <circle cx="${l + w - 7}" cy="${t + 7}" r="2" fill="${rimCyan}" opacity="0.8"/>`;
+          // Crisp horizontal Leitner light-slat tiers encoding Box 1-5 progress height
+          if (winRows > 0) {
+            const pitch = ext / Math.max(1, winRows + 0.7);
+            for (let f = 0; f < winRows; f++) {
+              const ry = fb - (f + 0.85) * pitch;
+              facadeDetailSvg += `<line x1="${l + 22}" y1="${ry.toFixed(1)}" x2="${l + w - 22}" y2="${ry.toFixed(1)}" stroke="${winFill}" stroke-width="2.6" stroke-dasharray="10 6" stroke-linecap="round" ${node.box >= 2 ? 'class="floor-pulse"' : ''} opacity="0.92"/>`;
+            }
+          }
+        } else if (skin.id === 'eurorack') {
+          // Precision brushed-aluminum 3U synth faceplate (2px corners, 4 mount screws, LED bargraph meter)
+          shellSvg = `
+            <rect x="${l}" y="${t + h}" width="${w}" height="${ext}" rx="2" fill="${frontFill}" stroke="var(--border-subtle)" stroke-width="1"/>
+            <rect x="${l}" y="${t}" width="${w}" height="${h}" rx="2" fill="${roofFill}" stroke="${inspected ? 'var(--neon-cyan)' : accent}" stroke-width="${inspected ? 2.6 : border.width}" ${border.dash ? `stroke-dasharray="${border.dash}"` : ''} ${bloomAttr}/>`;
+          // 4 corner mount screw holes
+          trimSvg = `
+            <circle cx="${l + 6}" cy="${t + 6}" r="2.2" fill="none" stroke="var(--muted)" stroke-width="1.1"/>
+            <circle cx="${l + w - 6}" cy="${t + 6}" r="2.2" fill="none" stroke="var(--muted)" stroke-width="1.1"/>
+            <circle cx="${l + 6}" cy="${t + h - 6}" r="2.2" fill="none" stroke="var(--muted)" stroke-width="1.1"/>
+            <circle cx="${l + w - 6}" cy="${t + h - 6}" r="2.2" fill="none" stroke="var(--muted)" stroke-width="1.1"/>`;
+          // LED oscilloscope / bargraph meter on front extruded panel
+          if (winRows > 0) {
+            const segs = isDual ? 8 : 16;
+            const padX = 12;
+            const sw = (w - padX * 2 - (segs - 1) * 3) / segs;
+            const pitch = ext / Math.max(1, winRows + 0.7);
+            for (let f = 0; f < winRows; f++) {
+              const ry = fb - (f + 0.85) * pitch;
+              for (let s = 0; s < segs; s++) {
+                facadeDetailSvg += `<rect x="${(l + padX + s * (sw + 3)).toFixed(1)}" y="${ry.toFixed(1)}" width="${sw.toFixed(1)}" height="2.8" fill="${s >= segs - 2 ? pal.accent2 : winFill}" opacity="0.9"/>`;
+              }
+            }
+          }
+        } else if (skin.id === 'vinyl-metro') {
+          // Scalloped platter deck + strobe-dot skirt ticks + analog VU stack bars
+          shellSvg = `
+            <rect x="${l + 4}" y="${t + h - 2}" width="${w - 8}" height="${ext + 2}" rx="8" fill="${frontFill}"/>
+            <rect x="${l}" y="${t}" width="${w}" height="${h}" rx="18" fill="${roofFill}" stroke="${inspected ? 'var(--neon-cyan)' : accent}" stroke-width="${inspected ? 2.6 : border.width}" ${border.dash ? `stroke-dasharray="${border.dash}"` : ''} ${bloomAttr}/>`;
+          // Strobe-dot rim ticks along bottom skirt of platter
+          trimSvg = `<line x1="${l + 20}" y1="${t + h - 1}" x2="${l + w - 20}" y2="${t + h - 1}" stroke="${pal.accent2}" stroke-width="2" stroke-dasharray="2 5" opacity="0.85"/>`;
+          if (winRows > 0) {
+            const pitch = ext / Math.max(1, winRows + 0.7);
+            for (let f = 0; f < winRows; f++) {
+              const ry = fb - (f + 0.85) * pitch;
+              const barW = (w - 36) * (0.55 + ((f + 1) / 5) * 0.45);
+              facadeDetailSvg += `<rect x="${l + 18}" y="${ry.toFixed(1)}" width="${barW.toFixed(1)}" height="3" rx="1.5" fill="${winFill}" class="floor-pulse" opacity="0.9"/>`;
+            }
+          }
+        } else {
+          // CIRCUITRY: Symmetric 3-facet 45°-chamfered skyscraper
+          const c = 9;
+          shellSvg = `
+            <polygon points="${l},${t + h - c} ${l + c},${t + h} ${l + c},${fb} ${l},${fb - c}" fill="${sideFill}"/>
+            <polygon points="${l + w - c},${t + h} ${l + w},${t + h - c} ${l + w},${fb - c} ${l + w - c},${fb}" fill="${sideFill}"/>
+            <polygon points="${l + c},${t + h} ${l + w - c},${t + h} ${l + w - c},${fb} ${l + c},${fb}" fill="${frontFill}"/>
+            ${(node.box >= 1 || node.state === 'ready') && node.state !== 'locked' ? `
+              <line x1="${l + c}" y1="${t + h}" x2="${l + c}" y2="${fb}" stroke="${node.state === 'ready' ? pal.accent : accent}" stroke-width="1.8" opacity="0.9"/>
+              <line x1="${l + w - c}" y1="${t + h}" x2="${l + w - c}" y2="${fb}" stroke="${node.state === 'ready' ? pal.accent : accent}" stroke-width="1.8" opacity="0.9"/>` : ''}
+            <polygon points="${roofPoints(l, t, w, h, c)}" fill="${roofFill}" stroke="${inspected ? 'var(--neon-cyan)' : accent}" stroke-width="${inspected ? Math.max(2.6, border.width) : border.width}" ${border.dash ? `stroke-dasharray="${border.dash}"` : ''} ${bloomAttr}/>`;
+          if (winRows > 0) {
+            const cols = isDual ? 3 : 6;
+            const padX = c + 8, segGap = 6;
+            const segW = Math.max(8, (w - padX * 2 - segGap * (cols - 1)) / cols);
+            const rowPitch = ext / Math.max(1, winRows + 0.8);
+            const segH = Math.max(2.4, Math.min(3.6, rowPitch * 0.56));
+            for (let f = 0; f < winRows; f++) {
+              const ry = fb - (f + 0.9) * rowPitch;
+              for (let col = 0; col < cols; col++) {
+                const delay = (f * 130 + col * 80) % 968;
+                facadeDetailSvg += `<rect x="${(l + padX + col * (segW + segGap)).toFixed(1)}" y="${ry.toFixed(1)}" width="${segW.toFixed(1)}" height="${segH.toFixed(1)}" rx="0.8" fill="${winFill}" ${node.box >= 2 ? `class="floor-pulse" style="animation-delay:${delay}ms"` : ''} opacity="0.9"/>`;
+              }
+            }
+          }
+        }
+
+        const pipW = isDual ? 9 : 14, pipH = isDual ? 5 : 6, pipGap = isDual ? 3 : 4;
+        const pipStartX = isDual ? l + 12 : l + 14, pipY = isDual ? t + 41 : t + 37;
+        const pipAccent = node.box >= 2 && node.state !== 'relocked' ? 'var(--good)' : 'var(--warn)';
+        let pipsSvg = '';
+        for (let i = 0; i < 5; i++) {
+          const filled = i < node.box;
+          pipsSvg += `<rect x="${pipStartX + i * (pipW + pipGap)}" y="${pipY}" width="${pipW}" height="${pipH}" rx="1" fill="${filled ? pipAccent : 'none'}" stroke="${filled ? pipAccent : 'var(--border-strong)'}" stroke-width="1"/>`;
+        }
+
+        const badge = getTowerBadge(node, isDual);
+        const titleText = truncateText(node.title, isDual ? 14 : 24);
+
+        return `
+          <g opacity="${dimmed ? 0.24 : 1}">
+            <ellipse cx="${cx}" cy="${fb + 4}" rx="${w * 0.52}" ry="${isDark && node.state !== 'locked' ? 14 : 10}" class="${isDark && (node.state === 'ready' || node.state === 'due') ? 'street-pulse' : ''}" fill="${isDark && node.state !== 'locked' ? accent : 'var(--map-road-shadow)'}" opacity="${isDark && node.state !== 'locked' ? 0.20 : 0.65}" ${isDark && node.state !== 'locked' ? `filter="url(#${prefix}-soft)"` : ''}/>
+            ${isDark && node.state === 'ready' ? `<polygon class="beacon-float" points="${l + 15},${t} ${l + w - 15},${t} ${l + w},${Math.max(0, t - 42)} ${l},${Math.max(0, t - 42)}" fill="url(#${prefix}-beam-ready)"/>` : ''}
+            ${isDark && node.state === 'due' ? `<polygon class="beacon-float" points="${l + 18},${t} ${l + w - 18},${t} ${l + w - 4},${Math.max(0, t - 36)} ${l + 4},${Math.max(0, t - 36)}" fill="url(#${prefix}-beam-due)"/>` : ''}
+            ${shellSvg}
+            ${facadeDetailSvg}
+            ${trimSvg}
+            ${node.state === 'ready' ? `<rect x="${l + 16}" y="${fb - 6}" width="${w - 32}" height="3.2" rx="1.5" fill="var(--neon-magenta)" class="floor-pulse"/>` : ''}
+            ${node.state === 'due' ? `
+              <g class="due-radar" style="transform-box:fill-box;transform-origin:center;">
+                <rect x="${l - 4}" y="${t - 4}" width="${w + 8}" height="${h + 8}" rx="12" fill="none" stroke="var(--good)" stroke-width="1.6" stroke-dasharray="8 4" opacity="0.88"/>
+              </g>` : ''}
+            ${inspected ? `<rect x="${l - 4}" y="${t - 4}" width="${w + 8}" height="${h + 8}" rx="12" fill="none" stroke="var(--neon-violet)" stroke-width="1.6" opacity="0.9"/>` : ''}
+            ${
+              isDual
+                ? `<text x="${l + 12}" y="${t + 24}" fill="${node.state === 'locked' ? 'var(--muted)' : 'var(--text)'}" font-size="13" font-weight="700">${titleText}</text>
+                   <text x="${l + w - 10}" y="${t + 47}" text-anchor="end" fill="${node.state === 'locked' ? 'var(--muted)' : accent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">${badge}</text>`
+                : `<text x="${l + 14}" y="${t + 23}" fill="${node.state === 'locked' ? 'var(--muted)' : 'var(--text)'}" font-size="13.5" font-weight="700">${titleText}</text>
+                   <text x="${l + w - 14}" y="${t + 23}" text-anchor="end" fill="${node.state === 'locked' ? 'var(--muted)' : accent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">${badge}</text>
+                   <text x="${l + w - 14}" y="${t + 44}" text-anchor="end" fill="var(--muted)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">${getTowerSub(node)}</text>`
+            }
+            ${pipsSvg}
+            ${node.drilledToday ? `
+              <g>
+                <rect x="${l + 6}" y="${t - 14}" width="78" height="19" rx="4" fill="var(--bg)" stroke="var(--good)" stroke-width="1.2"/>
+                <text x="${l + 45}" y="${t}" text-anchor="middle" fill="var(--good)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">✓ drilled</text>
+              </g>` : ''}
+          </g>`;
+      }
+
+      function renderArrivalPlatformSvg(prefix, platform, isDark) {
+        if (!platform) return '';
+        const { l, t, w, h, ext, allMet, isMulti, gates } = platform;
+        const c = 10, fb = t + h + ext;
+        const accent = allMet ? 'var(--good)' : 'var(--warn)';
+        const dash = allMet ? '' : '6 3';
+
+        const incomingRails = gates
+          .map((g) => {
+            const gx = g.x + g.w / 2;
+            const gStroke = g.met ? 'var(--good)' : 'var(--warn)';
+            return `
+              <line x1="${gx - 5}" y1="${t - 24}" x2="${gx - 5}" y2="${t + 2}" stroke="${gStroke}" stroke-width="2" ${g.met ? '' : 'stroke-dasharray="4 3"'} opacity="0.9"/>
+              <line x1="${gx + 5}" y1="${t - 24}" x2="${gx + 5}" y2="${t + 2}" stroke="${gStroke}" stroke-width="2" ${g.met ? '' : 'stroke-dasharray="4 3"'} opacity="0.9"/>
+              <polygon points="${gx - 4},${t - 6} ${gx + 4},${t - 6} ${gx},${t + 1}" fill="${gStroke}"/>`;
+          })
+          .join('');
+
+        let innerContent = '';
+        if (!isMulti) {
+          const g = gates[0];
+          const gStroke = g.met ? 'var(--good)' : 'var(--warn)';
+          const statusTxt = g.met ? `✓ box ${g.box}/5` : `! box ${g.box}/${g.minBox}`;
+          innerContent = `
+            <text x="${l + 14}" y="${t + 22}" fill="${accent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">arrival // line ${g.lineNum} transfer</text>
+            <text x="${l + w - 14}" y="${t + 22}" text-anchor="end" fill="${gStroke}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">${statusTxt}</text>
+            <text x="${l + 14}" y="${t + 46}" fill="var(--text)" font-size="13.5" font-weight="800">${truncateText(`${g.motif} ${g.courseShort}: ${g.lessonTitle}`, 28)}</text>
+            <text x="${l + w - 14}" y="${t + 46}" text-anchor="end" fill="${gStroke}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">go ↗</text>
+            <text x="${l + 14}" y="${t + 64}" fill="var(--muted)" font-size="12">${g.met ? 'transfer energized · tap to visit' : 'tap for 1-tap express transfer'}</text>`;
+        } else {
+          const headerTxt = allMet ? 'arrival // 3 lines energized ✓' : 'arrival // cross-line gate (! box 2)';
+          const cards = gates
+            .map((g) => {
+              const gStroke = g.met ? 'var(--good)' : 'var(--warn)';
+              const gBg = g.met ? 'var(--good-bg)' : 'var(--warn-bg)';
+              const boxTxt = g.met ? `✓ b${g.box}` : `! b${g.box}/${g.minBox}`;
+              return `
+                <g>
+                  <rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="7" fill="${gBg}" stroke="${gStroke}" stroke-width="1.4" ${g.met ? '' : 'stroke-dasharray="5 3"'}/>
+                  <text x="${g.x + 7}" y="${g.y + 18}" fill="var(--text)" font-size="12" font-weight="800">${g.motif} ${g.courseShort}</text>
+                  <text x="${g.x + 7}" y="${g.y + 36}" fill="var(--text-muted)" font-size="12">${truncateText(g.lessonTitle, 11)}</text>
+                  <text x="${g.x + 7}" y="${g.y + 54}" fill="${gStroke}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">${boxTxt} ↗</text>
+                </g>`;
+            })
+            .join('');
+          innerContent = `<text x="${l + 12}" y="${t + 21}" fill="${accent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">${headerTxt}</text>${cards}`;
+        }
+
+        return `
+          <g>
+            ${incomingRails}
+            <polygon points="${l},${t + h - c} ${l + c},${t + h} ${l + c},${fb} ${l},${fb - c}" fill="var(--map-wall-side)"/>
+            <polygon points="${l + w - c},${t + h} ${l + w},${t + h - c} ${l + w},${fb - c} ${l + w - c},${fb}" fill="var(--map-wall-side)"/>
+            <polygon points="${l + c},${t + h} ${l + w - c},${t + h} ${l + w - c},${fb} ${l + c},${fb}" fill="var(--map-wall-front)"/>
+            <line x1="${l + c + 8}" y1="${fb - 5}" x2="${l + w - c - 8}" y2="${fb - 5}" stroke="${accent}" stroke-width="2.5" ${allMet ? '' : 'class="barrier-flow" stroke-dasharray="8 6"'}/>
+            <polygon points="${roofPoints(l, t, w, h, c)}" fill="var(--map-rooftop-hi)" stroke="${accent}" stroke-width="2" ${dash ? `stroke-dasharray="${dash}"` : ''} ${isDark ? `filter="url(#${prefix}-bloom)"` : ''}/>
+            ${innerContent}
+          </g>`;
+      }
+
+      function renderCitySvg(courseIdx, course, model, skin) {
+        const prefix = `c${courseIdx}`;
+        const isDark = state.theme === 'dark';
+        const pal = isDark ? skin.dark : skin.light;
+        const topInset = 72;
+        const bottomInset = 196;
+        const totalH = model.viewBoxHeight + topInset + bottomInset;
+        const inspectedId = state.inspectedLessonId;
+        const isInspectInThisCourse = inspectedId && model.nodeMap.has(inspectedId);
+
+        const connectedNodes = isInspectInThisCourse ? new Set([inspectedId]) : null;
+        const connectedEdges = isInspectInThisCourse ? new Set() : null;
+        if (isInspectInThisCourse) {
+          for (const e of model.edges) {
+            if (e.fromLessonId === inspectedId || e.toLessonId === inspectedId) {
+              connectedNodes.add(e.fromLessonId);
+              connectedNodes.add(e.toLessonId);
+              connectedEdges.add(e.id);
+            }
+          }
+        }
+
+        // Soft violet/magenta mist glows + subtle silhouetted palm crowns tucked into open plaza gaps on jungle-canopy
+        const canopyBackdropSvg =
+          skin.id === 'jungle-canopy'
+            ? model.subBlocks
+                .map((b, idx) => {
+                  const rimCol = idx % 2 === 0 ? (isDark ? 'rgba(255, 46, 189, 0.24)' : 'rgba(190, 24, 93, 0.16)') : (isDark ? 'rgba(0, 240, 255, 0.22)' : 'rgba(3, 105, 161, 0.16)');
+                  const silFill = isDark ? '#070312' : '#ebe2f8';
+                  return `
+                    <g>
+                      <ellipse cx="${b.cx}" cy="${b.cy}" rx="86" ry="44" fill="url(#${prefix}-mist)"/>
+                      <g transform="translate(${b.cx}, ${b.cy})" opacity="0.72">
+                        <path d="M 0 0 C -10 -12, -22 -12, -26 -2 C -17 -5, -8 -3, 0 0 Z" fill="${silFill}" stroke="${rimCol}" stroke-width="0.9"/>
+                        <path d="M 0 0 C 10 -12, 22 -12, 26 -2 C 17 -5, 8 -3, 0 0 Z" fill="${silFill}" stroke="${rimCol}" stroke-width="0.9"/>
+                        <path d="M 0 0 C -4 -14, 4 -18, 12 -14 C 6 -9, 2 -4, 0 0 Z" fill="${silFill}" stroke="${rimCol}" stroke-width="0.9"/>
+                        <path d="M 0 0 C -12 2, -20 8, -20 15 C -13 9, -6 5, 0 0 Z" fill="${silFill}" stroke="${rimCol}" stroke-width="0.8"/>
+                        <path d="M 0 0 C 12 2, 20 8, 20 15 C 13 9, 6 5, 0 0 Z" fill="${silFill}" stroke="${rimCol}" stroke-width="0.8"/>
+                      </g>
+                    </g>`;
+                })
+                .join('')
+            : '';
+
+        const subBlocksSvg =
+          skin.id === 'circuitry'
+            ? model.subBlocks
+                .map(
+                  (b) => `
+                  <g opacity="0.54">
+                    <polygon points="${b.cx - b.rx},${b.cy} ${b.cx},${b.cy + b.ry} ${b.cx},${b.cy + b.ry + b.h} ${b.cx - b.rx},${b.cy + b.h}" fill="var(--map-wall-side-dim)"/>
+                    <polygon points="${b.cx},${b.cy + b.ry} ${b.cx + b.rx},${b.cy} ${b.cx + b.rx},${b.cy + b.h} ${b.cx},${b.cy + b.ry + b.h}" fill="var(--map-wall-front-dim)"/>
+                    <polygon points="${b.cx},${b.cy - b.ry} ${b.cx + b.rx},${b.cy} ${b.cx},${b.cy + b.ry} ${b.cx - b.rx},${b.cy}" fill="var(--map-subblock)" stroke="var(--map-subblock-edge)" stroke-width="1"/>
+                  </g>`
+                )
+                .join('')
+            : '';
+
+        const roadsSvg = model.edges
+          .map((e) => renderBespokeRoad(e, skin, pal, Boolean(connectedEdges && !connectedEdges.has(e.id))))
+          .join('');
+
+        const sectorsSvg = model.sectors
+          .map((sec) => {
+            const l = 22, w = 308, h = sec.h, ext = sec.ext, c = 8, t = sec.y, fb = t + h + ext;
+            const ratio = sec.totalCount > 0 ? Math.min(1, sec.completedCount / sec.totalCount) : 0;
+            const progW = ratio > 0 ? Math.max(10, Math.round(284 * ratio)) : 0;
+            return `
+              <g opacity="${isInspectInThisCourse ? 0.5 : 1}">
+                <polygon points="${l},${t + h - c} ${l + c},${t + h} ${l + c},${fb} ${l},${fb - c}" fill="var(--map-wall-side)"/>
+                <polygon points="${l + w - c},${t + h} ${l + w},${t + h - c} ${l + w},${fb - c} ${l + w - c},${fb}" fill="var(--map-wall-side)"/>
+                <polygon points="${l + c},${t + h} ${l + w - c},${t + h} ${l + w - c},${fb} ${l + c},${fb}" fill="var(--map-wall-front)"/>
+                <polygon points="${roofPoints(l, t, w, h, c)}" fill="var(--map-rooftop-hi)" stroke="${pal.accent}" stroke-width="1.6"/>
+                <text x="${l + 12}" y="${t + 21}" fill="var(--text)" font-size="12" font-weight="700">${truncateText(`${course.motif} sec ${fmtSec(sec.sectorNumber)} // ${sec.title}`, 33)}</text>
+                <text x="${l + w - 12}" y="${t + 21}" text-anchor="end" fill="var(--good)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">${sec.completedCount}/${sec.totalCount}</text>
+                <rect x="${l + 12}" y="${t + 30}" width="284" height="5.5" rx="2.75" fill="var(--border-subtle)"/>
+                ${progW > 0 ? `<rect x="${l + 12}" y="${t + 30}" width="${progW}" height="5.5" rx="2.75" fill="${pal.accent}"/>` : ''}
+              </g>`;
+          })
+          .join('');
+
+        const upcomingSvg = `
+          <g opacity="${isInspectInThisCourse ? 0.35 : 1}">
+            <line x1="22" y1="${model.upcomingDividerY}" x2="330" y2="${model.upcomingDividerY}" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="6 4"/>
+            <rect x="98" y="${model.upcomingDividerY - 10}" width="156" height="20" rx="4" fill="${pal.floorBg}"/>
+            <text x="176" y="${model.upcomingDividerY + 4}" text-anchor="middle" fill="var(--muted)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">upcoming districts</text>
+            ${model.upcomingSectors
+              .map((sec) => {
+                const l = 22, w = 308, h = sec.h, ext = sec.ext, c = 8, t = sec.y, fb = t + h + ext;
+                return `
+                  <g>
+                    <polygon points="${l},${t + h - c} ${l + c},${t + h} ${l + c},${fb} ${l},${fb - c}" fill="var(--map-wall-side-dim)"/>
+                    <polygon points="${l + w - c},${t + h} ${l + w},${t + h - c} ${l + w},${fb - c} ${l + w - c},${fb}" fill="var(--map-wall-side-dim)"/>
+                    <polygon points="${l + c},${t + h} ${l + w - c},${t + h} ${l + w - c},${fb} ${l + c},${fb}" fill="var(--map-wall-front-dim)"/>
+                    <polygon points="${roofPoints(l, t, w, h, c)}" fill="var(--map-rooftop-dim)" stroke="var(--border)" stroke-width="1.3" stroke-dasharray="5 4"/>
+                    <text x="${l + 14}" y="${t + 20}" fill="var(--muted)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">sector ${fmtSec(sec.sectorNumber)} // upcoming</text>
+                    <text x="${l + w - 14}" y="${t + 20}" text-anchor="end" fill="var(--muted)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">${sec.lessonCount} lessons</text>
+                    <text x="${l + 14}" y="${t + 40}" fill="var(--text-muted)" font-size="13.5" font-weight="700">${truncateText(sec.title, 31)}</text>
+                    <text x="${l + 14}" y="${t + 59}" fill="var(--muted)" font-size="12">${truncateText(sec.summary, 36)}</text>
+                  </g>`;
+              })
+              .join('')}
+          </g>`;
+
+        const towersSvg = model.nodes
+          .map((node) =>
+            renderBespokeTower(node, skin, pal, prefix, isDark, Boolean(connectedNodes && !connectedNodes.has(node.id)), inspectedId === node.id)
+          )
+          .join('');
+
+        return {
+          topInset,
+          totalH,
+          svg: `
+            <svg aria-hidden="true" class="course-map-svg" viewBox="0 ${-topInset} ${model.viewBoxWidth} ${totalH}" preserveAspectRatio="xMidYMin meet">
+              <defs>
+                ${renderSkinFloorDefs(prefix, skin, pal)}
+                <filter id="${prefix}-soft" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="5" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <filter id="${prefix}-bloom" x="-35%" y="-35%" width="170%" height="170%">
+                  <feGaussianBlur stdDeviation="2.4" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <linearGradient id="${prefix}-beam-ready" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stop-color="var(--neon-magenta)" stop-opacity="0.32"/>
+                  <stop offset="45%" stop-color="${pal.accent}" stop-opacity="0.16"/>
+                  <stop offset="100%" stop-color="${pal.accent}" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="${prefix}-beam-due" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stop-color="var(--good)" stop-opacity="0.30"/>
+                  <stop offset="100%" stop-color="var(--good)" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <rect y="${-topInset}" width="${model.viewBoxWidth}" height="${totalH}" fill="${pal.floorBg}"/>
+              <rect y="${-topInset}" width="${model.viewBoxWidth}" height="${totalH}" fill="url(#${prefix}-pat-a)"/>
+              <rect y="${-topInset}" width="${model.viewBoxWidth}" height="${totalH}" fill="url(#${prefix}-pat-b)"/>
+              ${canopyBackdropSvg}
+              ${subBlocksSvg}
+              ${roadsSvg}
+              ${sectorsSvg}
+              ${renderArrivalPlatformSvg(prefix, model.arrivalPlatform, isDark)}
+              ${towersSvg}
+              ${upcomingSvg}
+            </svg>`,
+        };
+      }
+
+      /* ============================================================
+         LOCKED METRO DAG TRANSIT MINI-MAP (NO CENTRAL HUB, NO 3-TAB SWITCHER)
+         ============================================================ */
+      function renderMetroDagMinimap() {
+        const W = 328, H = 236;
+        const stations = [
+          { id: 'drum-sequencing', x: 10, y: 12, w: 126, h: 48 },
+          { id: 'keys-scales-and-ear', x: 192, y: 12, w: 126, h: 48 },
+          { id: 'chords-and-progressions', x: 192, y: 92, w: 126, h: 48 },
+          { id: 'melody-and-lead', x: 14, y: 108, w: 126, h: 48 },
+          { id: 'loop-to-track-arrangement', x: 98, y: 178, w: 134, h: 48 },
+        ];
+
+        const cBlocked = getUnmetCrossPrereq('chords-and-progressions');
+        const mBlocked = getUnmetCrossPrereq('melody-and-lead');
+        const aBlocked = getUnmetCrossPrereq('loop-to-track-arrangement');
+
+        const edges = [
+          { d: 'M 255 60 L 255 92', met: !cBlocked, gate: cBlocked, gx: 255, gy: 76 },
+          { d: 'M 73 60 L 73 108', met: evaluateLessonState('d-pocket').box >= 2 },
+          { d: 'M 192 42 L 154 80 L 154 120 L 140 120', met: evaluateLessonState('k-penta').box >= 2 },
+          { d: 'M 192 124 L 140 124', met: !mBlocked, gate: mBlocked, gx: 166, gy: 124 },
+          { d: 'M 32 60 L 32 168 L 66 202 L 98 202', met: evaluateLessonState('d-dropout').box >= 2 },
+          { d: 'M 77 156 L 112 191', met: !aBlocked, gate: aBlocked, gx: 95, gy: 174 },
+          { d: 'M 255 140 L 255 180 L 232 202', met: evaluateLessonState('c-gravity').box >= 2 },
+        ];
+
+        const edgesSvg = edges
+          .map((e) => {
+            const col = e.met ? 'var(--good)' : 'var(--warn)';
+            return `
+              <path d="${e.d}" fill="none" stroke="var(--map-road-deck)" stroke-width="7" stroke-linejoin="miter"/>
+              <path d="${e.d}" fill="none" stroke="${col}" stroke-width="2.4" ${e.met ? '' : 'stroke-dasharray="6 4"'} stroke-linejoin="miter" opacity="0.92"/>
+              ${e.met ? `<path d="${e.d}" class="traffic-a" fill="none" stroke="var(--text)" stroke-width="2" stroke-dasharray="10 130" stroke-linecap="round"/>` : ''}`;
+          })
+          .join('');
+
+        const barrierGates = edges.filter((e) => e.gate);
+        const barriersSvg = barrierGates
+          .map(
+            (b) => `
+            <g transform="translate(${b.gx}, ${b.gy})">
+              <polygon points="-24,-10 24,-10 28,-6 28,6 24,10 -24,10 -28,6 -28,-6" fill="var(--warn-bg-solid)" stroke="var(--warn)" stroke-width="1.6"/>
+              <text x="0" y="4" text-anchor="middle" fill="var(--warn)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="800">! b2</text>
+            </g>`
+          )
+          .join('');
+
+        const nodesSvg = stations
+          .map((s) => {
+            const c = courseById.get(s.id);
+            const st = computeCourseStats(c);
+            const isAct = c.id === state.activeCourseId;
+            const isBlk = st.crossBlockedCount > 0;
+            const skin = getSkinForCourse(c.id);
+            const pal = state.theme === 'dark' ? skin.dark : skin.light;
+            const stroke = isAct ? 'var(--good)' : isBlk ? 'var(--warn)' : pal.accent;
+            const fill = isAct ? 'var(--good-bg-solid)' : 'var(--surface-elevated)';
+            const pct = st.total > 0 ? Math.max(0.08, st.completed / st.total) : 0.08;
+            const rightTxt = st.dueCount > 0 ? `●${st.dueCount}` : isBlk ? '!b2' : `${st.completed}/${st.total}`;
+            const rightCol = st.dueCount > 0 ? 'var(--good)' : isBlk ? 'var(--warn)' : 'var(--muted)';
+
+            return `
+              <g>
+                <polygon points="${roofPoints(s.x, s.y, s.w, s.h, 7)}" fill="${fill}" stroke="${stroke}" stroke-width="${isAct ? 2.4 : 1.6}" ${isBlk && !isAct ? 'stroke-dasharray="5 3"' : ''}/>
+                <text x="${s.x + 10}" y="${s.y + 22}" fill="var(--text)" font-size="12.5" font-weight="800">${c.motif} ${c.shortName}</text>
+                <text x="${s.x + s.w - 10}" y="${s.y + 22}" text-anchor="end" fill="${rightCol}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="800">${rightTxt}</text>
+                <rect x="${s.x + 10}" y="${s.y + 33}" width="${s.w - 20}" height="5" rx="2.5" fill="var(--border-subtle)"/>
+                <rect x="${s.x + 10}" y="${s.y + 33}" width="${Math.round((s.w - 20) * pct)}" height="5" rx="2.5" fill="${isBlk ? 'var(--warn)' : pal.accent}"/>
+              </g>`;
+          })
+          .join('');
+
+        const stationHits = stations
+          .map((s) => {
+            const c = courseById.get(s.id);
+            return `<button type="button" class="minimap-hit-btn" data-mm-course="${c.id}" aria-label="switch to ${c.title}" style="left:${(s.x / W) * 100}%;top:${(s.y / H) * 100}%;width:${(s.w / W) * 100}%;height:${(s.h / H) * 100}%;"><span class="sr-only">${c.shortName}</span></button>`;
+          })
+          .join('');
+
+        const gateHits = barrierGates
+          .map((b) => {
+            const bw = 56, bh = 48;
+            const bx = Math.max(0, Math.min(W - bw, b.gx - bw / 2));
+            const by = Math.max(0, Math.min(H - bh, b.gy - bh / 2));
+            return `<button type="button" class="minimap-hit-btn" data-mm-unblock-origin="${b.gate.originCourseId}" data-mm-unblock-origin-lesson="${b.gate.originLessonId}" data-mm-unblock-target="${b.gate.targetCourseId}" data-mm-unblock-target-lesson="${b.gate.targetLessonId}" aria-label="jump to blocking prerequisite" style="left:${(bx / W) * 100}%;top:${(by / H) * 100}%;width:${(bw / W) * 100}%;height:${(bh / H) * 100}%;"><span class="sr-only">unblock gate</span></button>`;
+          })
+          .join('');
+
+        return `
+          <div class="minimap-svg-stage" style="aspect-ratio:${W}/${H};">
+            <svg class="minimap-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+              <defs>
+                <pattern id="mm-dag-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                  <path d="M 32 0 L 0 0 0 32" fill="none" stroke="var(--border-subtle)" stroke-width="0.8"/>
+                </pattern>
+              </defs>
+              <rect width="${W}" height="${H}" fill="url(#mm-dag-grid)"/>
+              ${edgesSvg}
+              ${nodesSvg}
+              ${barriersSvg}
+            </svg>
+            <div class="minimap-hit-layer">${stationHits}${gateHits}</div>
+          </div>`;
+      }
+
+      /* ============================================================
+         EXPRESS TRANSFER, PRACTICE DEMO, & SWIPE SYNC
+         ============================================================ */
+      function executeExpressTransfer(targetCourseId, targetLessonId, originCourseId, originLessonId) {
+        if (originCourseId && originLessonId) {
+          const origCourse = courseById.get(originCourseId);
+          const origLesson = lessonMetaById.get(originLessonId);
+          state.returnTicket = {
+            courseId: originCourseId,
+            lessonId: originLessonId,
+            courseShort: origCourse.shortName,
+            title: origLesson.title,
+            prereqLessonId: targetLessonId,
+          };
+        }
+        state.activeCourseId = targetCourseId;
+        state.inspectedLessonId = targetLessonId;
+        state.peekExpanded = true;
+        state.minimapOpen = false;
+        state.reviewPopoverOpen = false;
+        state.statsPopoverOpen = false;
+        renderFull(true);
+      }
+
+      function switchToCourse(courseId, smoothSwipe = true) {
+        state.activeCourseId = courseId;
+        state.inspectedLessonId = null;
+        state.peekExpanded = false;
+        state.minimapOpen = false;
+        state.reviewPopoverOpen = false;
+        state.statsPopoverOpen = false;
+        const track = document.getElementById('city-lanes-track');
+        const idx = courseIdxById.get(courseId) || 0;
+        if (track) {
+          suppressTrackScroll = true;
+          clearTimeout(suppressTrackTimer);
+          track.scrollTo({
+            left: idx * track.clientWidth,
+            behavior: smoothSwipe && !prefersReducedMotion() ? 'smooth' : 'auto',
+          });
+          suppressTrackTimer = setTimeout(() => { suppressTrackScroll = false; }, 650);
+          renderHudOnly();
+        } else {
+          renderFull(true);
+        }
+      }
+
+      function practiceLessonDemo(lessonId) {
+        const cur = state.progress[lessonId] || { box: 0, dueNow: false, drilledToday: false, dueLabel: '' };
+        const nextBox = Math.min(5, cur.box + 1);
+        state.progress[lessonId] = {
+          box: nextBox,
+          dueNow: false,
+          drilledToday: true,
+          dueLabel: nextBox >= 5 ? 'mastered' : `in ${nextBox * 2}d`,
+        };
+        state.xp += 45;
+        const meta = lessonMetaById.get(lessonId);
+        let extra = '';
+        if (state.returnTicket && state.returnTicket.prereqLessonId === lessonId && nextBox >= 2) {
+          extra = ` · gate unlocked for ${state.returnTicket.courseShort}!`;
+        }
+        state.toast = `✓ ${meta.title} advanced to box ${nextBox}/5${extra}`;
+        renderFull(false);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          state.toast = null;
+          renderHudOnly();
+        }, 4200);
+      }
+
+      /* ============================================================
+         HUD RENDERING
+         ============================================================ */
+      function skinSelectOptions(defaultSkin) {
+        return `
+          <option value="baseline" ${state.skinOverride === 'baseline' ? 'selected' : ''}>locked 5-city (final · ${defaultSkin})</option>
+          ${Object.values(SKINS).map((sk) => `<option value="${sk.id}" ${state.skinOverride === sk.id ? 'selected' : ''}>${sk.label}</option>`).join('')}`;
+      }
+
+      function buildHudHtml() {
+        const course = courseById.get(state.activeCourseId);
+        const model = laneModels.get(course.id) || buildCityModel(course);
+        const courseStats = computeCourseStats(course);
+        const globalDue = getGlobalDueList(null);
+        const activeCourseDue = getGlobalDueList(course.id);
+        const displayedDue = state.reviewScope === 'global' ? globalDue : activeCourseDue;
+
+        const pct = courseStats.total > 0 ? courseStats.completed / courseStats.total : 0;
+        const ringCirc = 2 * Math.PI * 10;
+        const ringDash = (ringCirc * pct).toFixed(1);
+
+        let topPopoverHtml = '';
+        if (state.statsPopoverOpen) {
+          topPopoverHtml = `
+            <div class="map-popover map-glass-strong" role="dialog" aria-label="progress summary and skin">
+              <div class="map-popover-head">
+                <p class="map-popover-title">${course.motif} ${course.title} · line ${course.lineNum}</p>
+                <button type="button" class="icon-close-btn" id="close-stats-popover" aria-label="close summary">×</button>
+              </div>
+              <p class="map-popover-meta">completed ${courseStats.completed}/${courseStats.total} · ${globalDue.length} global due · swipe left/right between all 5 themed cities.</p>
+              <div class="inline-skin-row">
+                <label class="inline-skin-label" for="stats-skin-select">city skin</label>
+                <select id="stats-skin-select" class="inline-skin-select" aria-label="active city skin">${skinSelectOptions(course.defaultSkin)}</select>
+              </div>
+            </div>`;
+        } else if (state.reviewPopoverOpen) {
+          const queueRows =
+            displayedDue.length > 0
+              ? displayedDue
+                  .slice(0, 5)
+                  .map(
+                    (item) => `
+                    <button type="button" class="review-queue-item" data-jump-due-course="${item.courseId}" data-jump-due-lesson="${item.lessonId}">
+                      <span class="review-queue-left">
+                        <span aria-hidden="true">${item.motif}</span>
+                        <span class="review-queue-title">${item.courseShort}: ${item.title}</span>
+                      </span>
+                      <span class="review-queue-badge">b${item.box} go ↗</span>
+                    </button>`
+                  )
+                  .join('')
+              : `<p class="map-popover-meta">all caught up in ${state.reviewScope === 'global' ? 'all 5 lines' : course.shortName}.</p>`;
+
+          topPopoverHtml = `
+            <div class="map-popover map-glass-strong" role="dialog" aria-label="review queue scope">
+              <div class="map-popover-head">
+                <p class="map-popover-title">due review queue (${displayedDue.length})</p>
+                <button type="button" class="icon-close-btn" id="close-review-popover" aria-label="close review queue">×</button>
+              </div>
+              <div class="review-scope-tabs" role="tablist" aria-label="review scope">
+                <button type="button" class="review-scope-btn ${state.reviewScope === 'global' ? 'active' : ''}" data-review-scope="global" role="tab" aria-selected="${state.reviewScope === 'global'}">all lines (${globalDue.length})</button>
+                <button type="button" class="review-scope-btn ${state.reviewScope === 'course' ? 'active' : ''}" data-review-scope="course" role="tab" aria-selected="${state.reviewScope === 'course'}">${course.shortName} only (${activeCourseDue.length})</button>
+              </div>
+              <div class="review-queue-list">${queueRows}</div>
+              ${displayedDue.length > 0 ? `<button type="button" class="btn-primary" id="start-due-queue-btn" style="width:100%;">▶ drill next due (${displayedDue[0].title})</button>` : ''}
+            </div>`;
+        }
+
+        // Ultra-thin sideways vertical IDE sector scroll rail
+        const activeSecId = state.activeSectorByCourse[course.id] || model.allSectors[0]?.unitId;
+        const hideSectorRail = state.minimapOpen || Boolean(state.inspectedLessonId) || state.reviewPopoverOpen || state.statsPopoverOpen;
+        const sectorRailHtml = `
+          <nav class="sector-rail-v" id="sector-rail-v" aria-label="vertical sector jump bar" ${hideSectorRail ? 'hidden' : ''}>
+            ${model.allSectors
+              .map((sec) => {
+                const isAct = sec.unitId === activeSecId;
+                const fillPct = sec.totalCount > 0 ? Math.round((sec.completedCount / sec.totalCount) * 100) : 0;
+                const label = isAct ? `sec ${fmtSec(sec.sectorNumber)} · ${sec.shortTitle}` : fmtSec(sec.sectorNumber);
+                return `
+                  <button type="button" class="sector-rail-btn ${isAct ? 'is-active' : ''} ${sec.upcoming ? 'is-upcoming' : ''}" data-rail-sec-y="${sec.y}" data-rail-sec-id="${sec.unitId}" aria-current="${isAct ? 'true' : 'false'}" aria-label="jump to sector ${fmtSec(sec.sectorNumber)} ${sec.title}">
+                    <span class="sector-rail-pill">
+                      ${!sec.upcoming && isAct ? `<span class="sector-rail-prog-track"><span class="sector-rail-prog-fill" style="height:${Math.max(12, fillPct)}%;"></span></span>` : ''}
+                      <span class="sector-rail-text">${label}</span>
+                      ${sec.dueCount > 0 ? `<span class="sector-rail-due" aria-hidden="true"></span>` : ''}
+                    </span>
+                  </button>`;
+              })
+              .join('')}
+          </nav>`;
+
+        let returnTicketHtml = '';
+        if (state.returnTicket) {
+          const rt = state.returnTicket;
+          const prereqProg = state.progress[rt.prereqLessonId] || { box: 0 };
+          const nowUnlocked = prereqProg.box >= 2;
+          returnTicketHtml = `
+            <div class="return-ticket-row">
+              <button type="button" class="return-ticket-btn ${nowUnlocked ? 'ready-return' : ''}" id="return-ticket-go">
+                <span class="return-ticket-text">↩ return to ${rt.courseShort}: ${rt.title}</span>
+                <span>${nowUnlocked ? '✓ ready' : 'back'}</span>
+              </button>
+              <button type="button" class="return-ticket-dismiss" id="return-ticket-close" aria-label="dismiss return ticket">×</button>
+            </div>`;
+        }
+
+        let dockHtml = '';
+        if (state.inspectedLessonId) {
+          const ev = evaluateLessonState(state.inspectedLessonId);
+          const pipsHtml = Array.from({ length: 5 }, (_, i) => {
+            const cls = i < ev.box ? (ev.box >= 2 && ev.state !== 'relocked' ? 'mini-pip mini-pip-good' : 'mini-pip mini-pip-warn') : 'mini-pip';
+            return `<span class="${cls}"></span>`;
+          }).join('');
+
+          const prereqChips = ev.allPrereqs
+            .map((p) => {
+              const pc = courseById.get(p.courseId);
+              const pl = lessonMetaById.get(p.lessonId);
+              const chipCls = p.met ? 'map-prereq-chip-good' : 'map-prereq-chip-warn';
+              const badgeTxt = p.met ? `✓ box ${p.box}/5` : `! box ${p.box}/${p.minBox} go ↗`;
+              return `
+                <button type="button" class="map-prereq-chip ${chipCls}" data-prereq-jump-course="${p.courseId}" data-prereq-jump-lesson="${p.lessonId}" data-origin-course="${course.id}" data-origin-lesson="${ev.id}">
+                  <span class="map-prereq-chip-name">${pc.motif} ${p.cross ? `${pc.shortName}: ` : ''}${pl.title}</span>
+                  <span class="map-prereq-chip-box">${badgeTxt}</span>
+                </button>`;
+            })
+            .join('');
+
+          const canPractice = !ev.anyBlocked;
+          const primaryBtnHtml = canPractice
+            ? `<button type="button" class="btn-primary" id="peek-practice-btn">▶ ${ev.dueNow ? 'drill' : 'practice'}</button>`
+            : `<button type="button" class="btn-primary btn-warn" id="peek-unblock-btn">↗ unblock</button>`;
+
+          dockHtml = `
+            ${returnTicketHtml}
+            <div class="map-peek-bar map-glass-strong" role="region" aria-label="tower inspector">
+              <div class="map-peek-head">
+                <div class="map-peek-title-wrap">
+                  <p class="map-peek-title">${ev.title}</p>
+                  <div class="map-peek-pips-row">
+                    <span class="mini-pips" aria-hidden="true">${pipsHtml}</span>
+                    <span>box ${ev.box}/5 · ${ev.state}</span>
+                  </div>
+                </div>
+                <div class="map-peek-controls">
+                  <button type="button" class="map-peek-btn" id="peek-toggle-more" aria-expanded="${state.peekExpanded}">${state.peekExpanded ? 'less ▾' : 'info ▴'}</button>
+                  ${primaryBtnHtml}
+                  <button type="button" class="icon-close-btn" id="peek-close-btn" aria-label="close inspector">×</button>
+                </div>
+              </div>
+              ${
+                state.peekExpanded
+                  ? `<div class="map-peek-drawer">
+                      <p class="map-peek-summary">${ev.summary}</p>
+                      ${ev.allPrereqs.length > 0 ? `<div class="map-peek-prereqs">${prereqChips}</div>` : ''}
+                      ${canPractice ? `<button type="button" class="btn-secondary" id="peek-sim-box-btn" style="width:100%;">+1 box demo drill (simulates passing lesson)</button>` : ''}
+                    </div>`
+                  : ''
+              }
+            </div>`;
+        } else {
+          // Locked Metro DAG Drawer (NO 3-tab switcher!)
+          let minimapDrawerHtml = '';
+          if (state.minimapOpen) {
+            minimapDrawerHtml = `
+              <div class="minimap-drawer map-glass-strong" id="minimap-drawer" role="region" aria-label="metro dag transit mini-map">
+                <div class="minimap-head">
+                  <div class="minimap-title-wrap">
+                    <p class="minimap-title">metro dag // 5-city transit</p>
+                    <p class="minimap-sub">tap any station to switch · tap ! b2 gate to jump</p>
+                  </div>
+                  <button type="button" class="icon-close-btn" id="minimap-close-btn" aria-label="close transit mini-map">×</button>
+                </div>
+                ${renderMetroDagMinimap()}
+                <div class="inline-skin-row">
+                  <label class="inline-skin-label" for="mm-skin-select">city skin</label>
+                  <select id="mm-skin-select" class="inline-skin-select" aria-label="active city skin">${skinSelectOptions(course.defaultSkin)}</select>
+                </div>
+              </div>`;
+          }
+
+          // Ultra-slim 29px visual IDE city split bar inside 48px transparent tap hitboxes
+          const isRestingBar = !state.minimapOpen && !state.returnTicket && !state.showRecenterByCourse[course.id];
+          const ideSplitBarHtml = `
+            <div class="ide-city-bar ${isRestingBar ? 'is-resting' : ''}" role="tablist" aria-label="city lanes split bar">
+              ${COURSES.map((c) => {
+                const st = computeCourseStats(c);
+                const isAct = c.id === state.activeCourseId;
+                const isBlk = st.crossBlockedCount > 0;
+                const cSkin = getSkinForCourse(c.id);
+                const cPal = state.theme === 'dark' ? cSkin.dark : cSkin.light;
+                const fillPct = st.total > 0 ? Math.max(isAct ? 14 : 8, Math.round((st.completed / st.total) * 100)) : 8;
+
+                if (isAct) {
+                  return `
+                    <button type="button" class="ide-city-seg is-active" id="ide-active-city-btn" data-ide-course="${c.id}" role="tab" aria-selected="true" aria-expanded="${state.minimapOpen}" aria-label="${c.shortName} active city, tap to toggle metro dag mini-map">
+                      <span class="city-seg-visual">
+                        <span class="ide-seg-left">
+                          <span class="ide-seg-motif" aria-hidden="true">${c.motif}</span>
+                          <span class="ide-seg-name">${c.shortName}</span>
+                        </span>
+                        <span class="ide-seg-right">
+                          ${st.dueCount > 0 ? `<span class="ide-pip-good">●${st.dueCount}</span>` : isBlk ? `<span class="ide-pip-warn">!</span>` : ''}
+                          <span aria-hidden="true">${state.minimapOpen ? '▾' : '▴'}</span>
+                        </span>
+                        <span class="ide-seg-prog-track"><span class="ide-seg-prog-fill" style="width:${fillPct}%;background:${isBlk ? 'var(--warn)' : cPal.accent};"></span></span>
+                      </span>
+                    </button>`;
+                }
+
+                return `
+                  <button type="button" class="ide-city-seg ${isBlk ? 'is-blocked' : ''}" data-ide-course="${c.id}" role="tab" aria-selected="false" aria-label="switch to ${c.title}">
+                    <span class="city-seg-visual">
+                      <span class="ide-seg-compact-row">
+                        <span class="ide-seg-motif" aria-hidden="true">${c.motif}</span>
+                        ${st.dueCount > 0 ? `<span class="ide-pip-good" aria-hidden="true">●</span>` : isBlk ? `<span class="ide-pip-warn" aria-hidden="true">!</span>` : ''}
+                      </span>
+                      <span class="ide-seg-prog-track"><span class="ide-seg-prog-fill" style="width:${fillPct}%;background:${isBlk ? 'var(--warn)' : cPal.accent};"></span></span>
+                    </span>
+                  </button>`;
+              }).join('')}
+            </div>`;
+
+          const focusEv = evaluateLessonState(courseStats.focusLessonId);
+          let ctaHtml = '';
+          if (!state.minimapOpen) {
+            const ctaSubClass = focusEv.crossBlocked ? 'map-cta-sub-warn' : focusEv.dueNow || focusEv.state === 'ready' ? 'map-cta-sub-good' : '';
+            const ctaSubText = focusEv.crossBlocked
+              ? '! waiting on cross-line prereq (< box 2)'
+              : focusEv.dueNow
+                ? `● due review · box ${focusEv.box}/5`
+                : `${focusEv.mins} min · next on ${course.shortName}`;
+            const ctaBtn = focusEv.crossBlocked
+              ? `<button type="button" class="btn-primary btn-warn" id="cta-primary-btn">↗ unblock</button>`
+              : `<button type="button" class="btn-primary" id="cta-primary-btn">▶ ${focusEv.dueNow ? 'review' : 'start'}</button>`;
+
+            ctaHtml = `
+              <div class="map-cta-bar map-glass-strong">
+                <div class="map-cta-main">
+                  <div class="map-cta-meta">
+                    <p class="map-cta-title">${focusEv.title}</p>
+                    <p class="map-cta-sub ${ctaSubClass}">${ctaSubText}</p>
+                  </div>
+                  ${ctaBtn}
+                </div>
+              </div>`;
+          }
+
+          const showRec = Boolean(state.showRecenterByCourse[course.id]) && !state.minimapOpen;
+          dockHtml = `
+            <div class="floating-util-row" ${showRec ? '' : 'hidden'}>
+              <button type="button" class="map-recenter-btn map-glass-strong" id="recenter-btn" aria-label="recenter on active tower">◎ active</button>
+            </div>
+            ${returnTicketHtml}
+            ${minimapDrawerHtml}
+            ${ideSplitBarHtml}
+            ${ctaHtml}`;
+        }
+
+        const reviewPillCls = displayedDue.length > 0 ? 'map-right-pill-due' : 'map-right-pill-caught map-glass';
+        const reviewPillTxt =
+          displayedDue.length > 0
+            ? `● ${displayedDue.length} due · ${state.reviewScope === 'global' ? 'all' : course.shortName}`
+            : `✓ 0 due · ${state.reviewScope === 'global' ? 'all' : course.shortName}`;
+
+        return {
+          topHtml: `
+            <div class="map-top-corners">
+              <button type="button" class="map-corner-stats-pill map-glass" id="stats-pill-btn" aria-expanded="${state.statsPopoverOpen}" aria-label="course progress and skin">
+                <span class="map-ring-wrap" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 28 28">
+                    <circle cx="14" cy="14" r="10" fill="none" stroke="var(--border)" stroke-width="2.5"/>
+                    <circle class="map-ring-arc" cx="14" cy="14" r="10" fill="none" stroke="var(--good)" stroke-width="2.5" stroke-dasharray="${ringDash} ${ringCirc.toFixed(1)}" transform="rotate(-90 14 14)"/>
+                  </svg>
+                </span>
+                <span class="map-stat-good">${courseStats.completed}/${courseStats.total}</span>
+                <span class="map-stat-sep">·</span>
+                <span>⚡${state.streak}</span>
+              </button>
+              <button type="button" class="map-right-pill ${reviewPillCls}" id="review-pill-btn" aria-expanded="${state.reviewPopoverOpen}" aria-label="open review queue switcher">
+                ${reviewPillTxt}
+              </button>
+            </div>
+            ${topPopoverHtml}`,
+          sectorRailHtml,
+          dockHtml,
+          toastHtml: state.toast ? `<div class="stage-toast" role="status">${state.toast}</div>` : '',
+        };
+      }
+
+      function renderHudOnly() {
+        if (state.activeTab !== 'home') return;
+        const topEl = document.getElementById('map-overlay-top');
+        const railWrap = document.getElementById('sector-rail-slot');
+        const dockEl = document.getElementById('map-thumb-dock');
+        const toastSlot = document.getElementById('stage-toast-slot');
+        if (!topEl || !railWrap || !dockEl || !toastSlot) {
+          renderFull(false);
+          return;
+        }
+        const hud = buildHudHtml();
+        topEl.innerHTML = hud.topHtml;
+        railWrap.innerHTML = hud.sectorRailHtml;
+        dockEl.innerHTML = hud.dockHtml;
+        toastSlot.innerHTML = hud.toastHtml;
+        syncToolbar();
+        bindHudEvents();
+      }
+
+      function syncToolbar() {
+        document.getElementById('tb-scenario').value = state.scenario;
+        document.getElementById('tb-skin').value = state.skinOverride;
+      }
+
+      function renderFull(autoFocusActive) {
+        document.querySelectorAll('.city-lane').forEach((el) => {
+          scrollTopByCourse.set(el.dataset.courseId, el.scrollTop);
+        });
+
+        document.querySelectorAll('#bottom-nav .bottom-nav-btn').forEach((btn) => {
+          const isAct = btn.dataset.tab === state.activeTab;
+          btn.classList.toggle('active', isAct);
+          if (isAct) btn.setAttribute('aria-current', 'page');
+          else btn.removeAttribute('aria-current');
+        });
+        syncToolbar();
+
+        const rootEl = document.getElementById('phone-content');
+        if (state.activeTab !== 'home') {
+          rootEl.innerHTML = renderAltTab(state.activeTab);
+          bindAltTabEvents();
+          return;
+        }
+
+        laneModels = new Map();
+        const lanesHtml = COURSES.map((course, idx) => {
+          const model = buildCityModel(course);
+          laneModels.set(course.id, model);
+          const skin = getSkinForCourse(course.id);
+          const { svg, topInset, totalH } = renderCitySvg(idx, course, model, skin);
+
+          const towerHits = model.nodes
+            .map((n) => {
+              const leftPct = (n.l / model.viewBoxWidth) * 100;
+              const topPct = ((n.t + topInset) / totalH) * 100;
+              const wPct = (n.w / model.viewBoxWidth) * 100;
+              const hPct = ((n.h + n.ext) / totalH) * 100;
+              return `<button type="button" class="map-node-hit" data-select-tower="${n.id}" data-tower-course="${course.id}" aria-label="${n.title}, ${n.state}, box ${n.box} of 5" style="left:${leftPct}%;top:${topPct}%;width:${wPct}%;height:${hPct}%;"><span class="sr-only">${n.title}</span></button>`;
+            })
+            .join('');
+
+          let portalHits = '';
+          if (model.arrivalPlatform) {
+            portalHits = model.arrivalPlatform.gates
+              .map((g) => {
+                const leftPct = (g.x / model.viewBoxWidth) * 100;
+                const topPct = ((g.y + topInset) / totalH) * 100;
+                const wPct = (g.w / model.viewBoxWidth) * 100;
+                const hPct = (g.h / totalH) * 100;
+                return `<button type="button" class="map-portal-hit" data-portal-course="${g.courseId}" data-portal-lesson="${g.lessonId}" data-origin-course="${course.id}" data-origin-lesson="${model.arrivalPlatform.targetLessonId}" aria-label="express transfer to ${g.courseShort}: ${g.lessonTitle}, box ${g.box} of ${g.minBox}" style="left:${leftPct}%;top:${topPct}%;width:${wPct}%;height:${hPct}%;"><span class="sr-only">transfer to ${g.courseShort}</span></button>`;
+              })
+              .join('');
+          }
+
+          return `
+            <section class="city-lane" data-course-id="${course.id}" data-top-inset="${topInset}" aria-label="${course.title} city lane" style="${skinInlineVars(skin)}">
+              <div class="course-map-canvas" style="aspect-ratio:${model.viewBoxWidth}/${totalH};">
+                ${svg}
+                <div class="course-map-hit-layer">${portalHits}${towerHits}</div>
+              </div>
+            </section>`;
+        }).join('');
+
+        const hud = buildHudHtml();
+
+        rootEl.innerHTML = `
+          <div class="course-map-stage">
+            <div class="city-lanes-track" id="city-lanes-track">${lanesHtml}</div>
+            <div class="map-edge-vignette-top" aria-hidden="true"></div>
+            <div class="map-edge-vignette-bottom" aria-hidden="true"></div>
+            <div class="map-overlay-top" id="map-overlay-top">${hud.topHtml}</div>
+            <div id="stage-toast-slot">${hud.toastHtml}</div>
+            <div id="sector-rail-slot">${hud.sectorRailHtml}</div>
+            <div class="map-thumb-dock" id="map-thumb-dock">${hud.dockHtml}</div>
+          </div>`;
+
+        bindLanesEvents(autoFocusActive);
+        bindHudEvents();
+      }
+
+      function scrollLaneToLesson(laneEl, courseId, lessonId, fraction = 0.38, smooth = false) {
+        const model = laneModels.get(courseId);
+        if (!model || !laneEl) return;
+        const node = model.nodeMap.get(lessonId);
+        if (!node) return;
+        const topInset = Number(laneEl.dataset.topInset || 72);
+        const scale = laneEl.clientWidth / model.viewBoxWidth;
+        if (!scale) return;
+        const midPx = (node.t + (node.h + node.ext) / 2 + topInset) * scale;
+        const rawTop = midPx - laneEl.clientHeight * fraction;
+        const maxTop = Math.max(0, laneEl.scrollHeight - laneEl.clientHeight);
+        const clamped = Math.max(0, Math.min(maxTop, rawTop));
+        laneEl.scrollTo({ top: clamped, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+      }
+
+      function bindLanesEvents(autoFocusActive) {
+        const track = document.getElementById('city-lanes-track');
+        if (!track) return;
+
+        const activeIdx = courseIdxById.get(state.activeCourseId) || 0;
+        suppressTrackScroll = true;
+        track.scrollLeft = activeIdx * track.clientWidth;
+        requestAnimationFrame(() => {
+          track.scrollLeft = activeIdx * track.clientWidth;
+          setTimeout(() => { suppressTrackScroll = false; }, 80);
+        });
+
+        let hTimer = null;
+        track.addEventListener(
+          'scroll',
+          () => {
+            if (suppressTrackScroll || state.minimapOpen || !track.clientWidth) return;
+            clearTimeout(hTimer);
+            hTimer = setTimeout(() => {
+              if (suppressTrackScroll || state.minimapOpen) return;
+              const idx = Math.max(0, Math.min(COURSES.length - 1, Math.round(track.scrollLeft / track.clientWidth)));
+              const nextCourse = COURSES[idx];
+              if (nextCourse && nextCourse.id !== state.activeCourseId) {
+                state.activeCourseId = nextCourse.id;
+                state.inspectedLessonId = null;
+                state.peekExpanded = false;
+                renderHudOnly();
+              }
+            }, 80);
+          },
+          { passive: true }
+        );
+
+        document.querySelectorAll('.city-lane').forEach((laneEl) => {
+          const cid = laneEl.dataset.courseId;
+          const course = courseById.get(cid);
+          const model = laneModels.get(cid);
+          const cStats = computeCourseStats(course);
+          const topInset = Number(laneEl.dataset.topInset || 72);
+
+          if (autoFocusActive && cid === state.activeCourseId) {
+            const targetId = state.inspectedLessonId || cStats.focusLessonId;
+            scrollLaneToLesson(laneEl, cid, targetId, state.inspectedLessonId ? 0.34 : 0.4, false);
+          } else if (scrollTopByCourse.has(cid)) {
+            laneEl.scrollTop = scrollTopByCourse.get(cid);
+          } else {
+            scrollLaneToLesson(laneEl, cid, cStats.focusLessonId, 0.4, false);
+          }
+
+          const syncLaneScroll = () => {
+            scrollTopByCourse.set(cid, laneEl.scrollTop);
+            const scale = laneEl.clientWidth / model.viewBoxWidth;
+            if (!scale) return;
+            const probeY = (laneEl.scrollTop + laneEl.clientHeight * 0.34) / scale - topInset;
+            let curSec = model.allSectors[0]?.unitId;
+            for (const s of model.allSectors) {
+              if (s.y <= probeY) curSec = s.unitId;
+            }
+            let hudChanged = false;
+            if (curSec && state.activeSectorByCourse[cid] !== curSec) {
+              state.activeSectorByCourse[cid] = curSec;
+              hudChanged = true;
+            }
+            const focusNode = model.nodeMap.get(cStats.focusLessonId);
+            if (focusNode) {
+              const nTop = (focusNode.t + topInset) * scale;
+              const nBot = (focusNode.t + focusNode.h + focusNode.ext + topInset) * scale;
+              const vis = Math.min(nBot, laneEl.scrollTop + laneEl.clientHeight - 130) - Math.max(nTop, laneEl.scrollTop + 66);
+              const wantRec = vis < 22;
+              if (Boolean(state.showRecenterByCourse[cid]) !== wantRec) {
+                state.showRecenterByCourse[cid] = wantRec;
+                hudChanged = true;
+              }
+            }
+            if (hudChanged && cid === state.activeCourseId) {
+              renderHudOnly();
+            }
+          };
+
+          laneEl.addEventListener('scroll', syncLaneScroll, { passive: true });
+
+          laneEl.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            if (state.inspectedLessonId || state.minimapOpen || state.reviewPopoverOpen || state.statsPopoverOpen) {
+              const hadInspect = Boolean(state.inspectedLessonId);
+              state.inspectedLessonId = null;
+              state.peekExpanded = false;
+              state.minimapOpen = false;
+              state.reviewPopoverOpen = false;
+              state.statsPopoverOpen = false;
+              if (hadInspect) renderFull(false);
+              else renderHudOnly();
+            }
+          });
+        });
+
+        document.querySelectorAll('[data-select-tower]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.selectTower;
+            const cid = btn.dataset.towerCourse;
+            state.activeCourseId = cid;
+            state.inspectedLessonId = id;
+            const ev = evaluateLessonState(id);
+            state.peekExpanded = ev.crossBlocked || ev.anyBlocked;
+            state.minimapOpen = false;
+            state.reviewPopoverOpen = false;
+            state.statsPopoverOpen = false;
+            renderFull(true);
+          });
+        });
+
+        document.querySelectorAll('[data-portal-course]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            executeExpressTransfer(
+              btn.dataset.portalCourse,
+              btn.dataset.portalLesson,
+              btn.dataset.originCourse,
+              btn.dataset.originLesson
+            );
+          });
+        });
+      }
+
+      function bindHudEvents() {
+        const course = courseById.get(state.activeCourseId);
+        const cStats = computeCourseStats(course);
+        const activeLaneEl = document.querySelector(`.city-lane[data-course-id="${course.id}"]`);
+
+        const statsBtn = document.getElementById('stats-pill-btn');
+        if (statsBtn) {
+          statsBtn.addEventListener('click', () => {
+            state.statsPopoverOpen = !state.statsPopoverOpen;
+            state.reviewPopoverOpen = false;
+            renderHudOnly();
+          });
+        }
+        const closeStats = document.getElementById('close-stats-popover');
+        if (closeStats) closeStats.addEventListener('click', () => { state.statsPopoverOpen = false; renderHudOnly(); });
+        const statsSkin = document.getElementById('stats-skin-select');
+        if (statsSkin) statsSkin.addEventListener('change', (e) => { state.skinOverride = e.target.value; renderFull(false); });
+
+        const revBtn = document.getElementById('review-pill-btn');
+        if (revBtn) {
+          revBtn.addEventListener('click', () => {
+            state.reviewPopoverOpen = !state.reviewPopoverOpen;
+            state.statsPopoverOpen = false;
+            renderHudOnly();
+          });
+        }
+        const closeRev = document.getElementById('close-review-popover');
+        if (closeRev) closeRev.addEventListener('click', () => { state.reviewPopoverOpen = false; renderHudOnly(); });
+        document.querySelectorAll('[data-review-scope]').forEach((btn) => {
+          btn.addEventListener('click', () => { state.reviewScope = btn.dataset.reviewScope; renderHudOnly(); });
+        });
+        document.querySelectorAll('[data-jump-due-course]').forEach((btn) => {
+          btn.addEventListener('click', () => executeExpressTransfer(btn.dataset.jumpDueCourse, btn.dataset.jumpDueLesson, null, null));
+        });
+        const startDueBtn = document.getElementById('start-due-queue-btn');
+        if (startDueBtn) {
+          startDueBtn.addEventListener('click', () => {
+            const list = getGlobalDueList(state.reviewScope === 'global' ? null : course.id);
+            if (list.length > 0) practiceLessonDemo(list[0].lessonId);
+          });
+        }
+
+        // Right-edge sideways vertical sector rail
+        document.querySelectorAll('[data-rail-sec-y]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!activeLaneEl) return;
+            const model = laneModels.get(course.id);
+            const y = Number(btn.dataset.railSecY);
+            const topInset = Number(activeLaneEl.dataset.topInset || 72);
+            const scale = activeLaneEl.clientWidth / model.viewBoxWidth;
+            const rawTop = Math.max(0, (y + topInset) * scale - 70);
+            state.activeSectorByCourse[course.id] = btn.dataset.railSecId;
+            activeLaneEl.scrollTo({ top: rawTop, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+            renderHudOnly();
+          });
+        });
+
+        // Slim bottom IDE city split bar
+        document.querySelectorAll('[data-ide-course]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cid = btn.dataset.ideCourse;
+            if (cid === state.activeCourseId) {
+              state.minimapOpen = !state.minimapOpen;
+              state.reviewPopoverOpen = false;
+              state.statsPopoverOpen = false;
+              renderHudOnly();
+            } else {
+              switchToCourse(cid, true);
+            }
+          });
+        });
+
+        // Locked Metro DAG Drawer
+        const mmClose = document.getElementById('minimap-close-btn');
+        if (mmClose) mmClose.addEventListener('click', () => { state.minimapOpen = false; renderHudOnly(); });
+        document.querySelectorAll('[data-mm-course]').forEach((btn) => {
+          btn.addEventListener('click', () => switchToCourse(btn.dataset.mmCourse, true));
+        });
+        document.querySelectorAll('[data-mm-unblock-target]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            executeExpressTransfer(
+              btn.dataset.mmUnblockTarget,
+              btn.dataset.mmUnblockTargetLesson,
+              btn.dataset.mmUnblockOrigin,
+              btn.dataset.mmUnblockOriginLesson
+            );
+          });
+        });
+        const mmSkin = document.getElementById('mm-skin-select');
+        if (mmSkin) mmSkin.addEventListener('change', (e) => { state.skinOverride = e.target.value; renderFull(false); });
+
+        const recBtn = document.getElementById('recenter-btn');
+        if (recBtn && activeLaneEl) {
+          recBtn.addEventListener('click', () => scrollLaneToLesson(activeLaneEl, course.id, cStats.focusLessonId, 0.4, true));
+        }
+
+        const ctaBtn = document.getElementById('cta-primary-btn');
+        if (ctaBtn) {
+          ctaBtn.addEventListener('click', () => {
+            const focusEv = evaluateLessonState(cStats.focusLessonId);
+            if (focusEv.crossBlocked) {
+              const unmet = focusEv.crossPrereqs.find((p) => !p.met);
+              if (unmet) executeExpressTransfer(unmet.courseId, unmet.lessonId, course.id, focusEv.id);
+            } else {
+              practiceLessonDemo(focusEv.id);
+            }
+          });
+        }
+
+        const peekMore = document.getElementById('peek-toggle-more');
+        if (peekMore) peekMore.addEventListener('click', () => { state.peekExpanded = !state.peekExpanded; renderHudOnly(); });
+        const peekClose = document.getElementById('peek-close-btn');
+        if (peekClose) peekClose.addEventListener('click', () => { state.inspectedLessonId = null; state.peekExpanded = false; renderFull(false); });
+        const peekPractice = document.getElementById('peek-practice-btn');
+        if (peekPractice) peekPractice.addEventListener('click', () => practiceLessonDemo(state.inspectedLessonId));
+        const peekSim = document.getElementById('peek-sim-box-btn');
+        if (peekSim) peekSim.addEventListener('click', () => practiceLessonDemo(state.inspectedLessonId));
+        const peekUnblock = document.getElementById('peek-unblock-btn');
+        if (peekUnblock) {
+          peekUnblock.addEventListener('click', () => {
+            const ev = evaluateLessonState(state.inspectedLessonId);
+            const unmet = ev.allPrereqs.find((p) => !p.met);
+            if (unmet) executeExpressTransfer(unmet.courseId, unmet.lessonId, course.id, ev.id);
+          });
+        }
+        document.querySelectorAll('[data-prereq-jump-course]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            executeExpressTransfer(
+              btn.dataset.prereqJumpCourse,
+              btn.dataset.prereqJumpLesson,
+              btn.dataset.originCourse,
+              btn.dataset.originLesson
+            );
+          });
+        });
+
+        const rtGo = document.getElementById('return-ticket-go');
+        if (rtGo && state.returnTicket) {
+          rtGo.addEventListener('click', () => {
+            const rt = state.returnTicket;
+            state.returnTicket = null;
+            state.activeCourseId = rt.courseId;
+            state.inspectedLessonId = rt.lessonId;
+            state.peekExpanded = true;
+            renderFull(true);
+          });
+        }
+        const rtClose = document.getElementById('return-ticket-close');
+        if (rtClose) rtClose.addEventListener('click', () => { state.returnTicket = null; renderHudOnly(); });
+      }
+
+      /* ============================================================
+         ALT TAB PLACEHOLDERS
+         ============================================================ */
+      function renderAltTab(tab) {
+        const course = courseById.get(state.activeCourseId);
+        if (tab === 'sandbox') {
+          return `
+            <div class="alt-tab-screen">
+              <div class="alt-card">
+                <h2>▤ sandbox · ${course.shortName}</h2>
+                <p>free-play deck synced to your active city (${course.motif} line ${course.lineNum}).</p>
+                <button type="button" class="btn-primary" id="alt-back-home" style="width:100%;">↩ return to ${course.shortName} city map</button>
+              </div>
+            </div>`;
+        }
+        if (tab === 'whats-new') {
+          return `
+            <div class="alt-tab-screen">
+              <div class="alt-card">
+                <h2>✦ what's new</h2>
+                <p>final locked layout candidate: 5 swipeable themed cities (circuitry, safari canopy, neon-zen creeks, eurorack, vinyl-metro), ultra-slim 29px bottom city split bar, sideways vertical sector rail, and locked metro dag drawer.</p>
+                <button type="button" class="btn-primary" id="alt-back-home" style="width:100%;">↩ back to city map</button>
+              </div>
+            </div>`;
+        }
+        return `
+          <div class="alt-tab-screen">
+            <div class="alt-card">
+              <h2>⚙ settings · quick toggles</h2>
+              <p>toggle oled dark/light mode or preview any skin across all 5 lanes.</p>
+              <button type="button" class="btn-secondary" id="alt-toggle-theme" style="width:100%;">
+                theme: ${state.theme === 'dark' ? 'dark oled → switch to light' : 'light → switch to dark oled'}
+              </button>
+              <label for="alt-skin-sel" style="font-size:12px;font-weight:700;color:var(--muted);">active city skin</label>
+              <select id="alt-skin-sel" class="inline-skin-select">${skinSelectOptions(course.defaultSkin)}</select>
+              <button type="button" class="btn-primary" id="alt-back-home" style="width:100%;">↩ back to city map</button>
+            </div>
+          </div>`;
+      }
+
+      function bindAltTabEvents() {
+        const back = document.getElementById('alt-back-home');
+        if (back) back.addEventListener('click', () => { state.activeTab = 'home'; renderFull(false); });
+        const thBtn = document.getElementById('alt-toggle-theme');
+        if (thBtn) thBtn.addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+        const sel = document.getElementById('alt-skin-sel');
+        if (sel) sel.addEventListener('change', (e) => { state.skinOverride = e.target.value; renderFull(false); });
+      }
+
+      /* ============================================================
+         SCENARIO LOADER & TOOLBAR WIRING
+         ============================================================ */
+      function loadScenario(scenarioId) {
+        const snap = buildScenarioProgress(scenarioId);
+        state.scenario = scenarioId;
+        state.activeCourseId = snap.defaultCourse;
+        state.streak = snap.streak;
+        state.hearts = snap.hearts;
+        state.xp = snap.xp;
+        state.progress = snap.progress;
+        state.inspectedLessonId = null;
+        state.peekExpanded = false;
+        state.minimapOpen = false;
+        state.statsPopoverOpen = false;
+        state.reviewPopoverOpen = false;
+        state.returnTicket = null;
+        state.toast = null;
+        state.activeSectorByCourse = {};
+        state.showRecenterByCourse = {};
+        scrollTopByCourse = new Map();
+        state.activeTab = 'home';
+        renderFull(true);
+      }
+
+      function setTheme(theme) {
+        state.theme = theme;
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('tb-theme-dark').classList.toggle('active', theme === 'dark');
+        document.getElementById('tb-theme-light').classList.toggle('active', theme === 'light');
+        renderFull(false);
+      }
+
+      document.querySelectorAll('[data-vp]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.viewport = btn.dataset.vp;
+          document.getElementById('phone-frame').setAttribute('data-viewport', state.viewport);
+          document.querySelectorAll('[data-vp]').forEach((b) => b.classList.toggle('active', b === btn));
+          requestAnimationFrame(() => {
+            const track = document.getElementById('city-lanes-track');
+            if (track) track.scrollLeft = (courseIdxById.get(state.activeCourseId) || 0) * track.clientWidth;
+          });
+        });
+      });
+
+      document.getElementById('tb-scenario').addEventListener('change', (e) => loadScenario(e.target.value));
+      document.getElementById('tb-skin').addEventListener('change', (e) => { state.skinOverride = e.target.value; renderFull(false); });
+      document.querySelectorAll('[data-theme-set]').forEach((btn) => {
+        btn.addEventListener('click', () => setTheme(btn.dataset.themeSet));
+      });
+      document.querySelectorAll('#bottom-nav .bottom-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => { state.activeTab = btn.dataset.tab; renderFull(false); });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (state.minimapOpen || state.reviewPopoverOpen || state.statsPopoverOpen || state.inspectedLessonId) {
+            const hadInspect = Boolean(state.inspectedLessonId);
+            state.minimapOpen = false;
+            state.reviewPopoverOpen = false;
+            state.statsPopoverOpen = false;
+            state.inspectedLessonId = null;
+            state.peekExpanded = false;
+            if (hadInspect) renderFull(false);
+            else renderHudOnly();
+          }
+        }
+      });
+
+      // Boot with optional URL query params (?scenario=, ?skin=, ?theme=, ?course=)
+      const initScenario = ['parallel', 'blocked', 'reviews', 'fresh'].includes(params.get('scenario'))
+        ? params.get('scenario')
+        : 'parallel';
+      const initSkin = params.get('skin');
+      if (initSkin && (initSkin === 'baseline' || SKINS[initSkin])) {
+        state.skinOverride = initSkin;
+      }
+      const initTheme = params.get('theme');
+      if (initTheme === 'light' || initTheme === 'dark') {
+        state.theme = initTheme;
+        document.documentElement.setAttribute('data-theme', initTheme);
+        document.getElementById('tb-theme-dark').classList.toggle('active', initTheme === 'dark');
+        document.getElementById('tb-theme-light').classList.toggle('active', initTheme === 'light');
+      }
+      loadScenario(initScenario);
+      const cityParam = (params.get('city') || params.get('course') || '').toLowerCase();
+      const cityAliasMap = {
+        drums: 'drum-sequencing',
+        keys: 'keys-scales-and-ear',
+        chords: 'chords-and-progressions',
+        melody: 'melody-and-lead',
+        arrange: 'loop-to-track-arrangement',
+      };
+      const resolvedCourse = cityAliasMap[cityParam] || cityParam;
+      if (resolvedCourse && courseById.has(resolvedCourse)) {
+        state.activeCourseId = resolvedCourse;
+        renderFull(true);
+      }
+    })();
+  </script>
+</body>
+</html>
