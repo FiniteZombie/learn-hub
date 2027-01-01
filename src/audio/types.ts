@@ -7,6 +7,14 @@ export const PLAYHEAD_RING_CAPACITY = 64;
 export const MIN_BPM = 40;
 export const MAX_BPM = 220;
 
+export const PITCHED_BUS_HPF_HZ = 45;
+export const PITCHED_BUS_HPF_Q = 0.7;
+export const PITCHED_BUS_GAIN = 0.85;
+export const MAX_ACTIVE_PITCHED_OSCILLATORS = 24;
+export const MIN_PITCHED_ATTACK_SEC = 0.005;
+export const VOICE_STEAL_TAU_SEC = 0.003;
+export const CADENCE_BREATH_SEC = 0.35;
+
 // Schedule open_hat before hat so simultaneous hits on the same step choke immediately.
 export const TRACK_TRIGGER_ORDER: readonly DrumTrackName[] = [
   'kick',
@@ -113,6 +121,7 @@ export interface BiquadFilterNodeLike extends AudioNodeLike {
   type: BiquadFilterType;
   readonly frequency: AudioParamLike;
   readonly Q: AudioParamLike;
+  readonly gain?: AudioParamLike;
 }
 
 export interface OscillatorNodeLike extends AudioNodeLike {

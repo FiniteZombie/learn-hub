@@ -1,8 +1,20 @@
+import {
+  isPitchedAudioSpec,
+  midiToNoteName,
+  noteNameToMidi,
+  pitchClassToSemitone,
+} from '../contract/index.ts';
 import type {
+  AudioSpecInput,
   DrumPattern,
   DrumTrackName,
   DrumVelocityChar,
+  KeysTimbrePreset,
+  LeadTimbrePreset,
   PatternAudioSpecInput,
+  PitchedAudioSpecInput,
+  PitchedEvent,
+  PitchedEventInput,
 } from '../contract/index.ts';
 import { PlayheadTracker, StepRingBuffer } from './playhead.ts';
 import {
@@ -11,11 +23,16 @@ import {
   computeOneShotTotalSteps,
   computeScheduledStepTime,
   computeStepDurationSec,
+  createTanhCurve,
   parseDrumPattern,
   resolveStepPosition,
 } from './timing.ts';
 import {
+  CADENCE_BREATH_SEC,
   LOOKAHEAD_INTERVAL_MS,
+  PITCHED_BUS_GAIN,
+  PITCHED_BUS_HPF_HZ,
+  PITCHED_BUS_HPF_Q,
   SCHEDULE_AHEAD_SEC,
   START_EPSILON_SEC,
   TRACK_TRIGGER_ORDER,
@@ -25,6 +42,7 @@ import type {
   AudioContextStateExtended,
   AudioDiagnostics,
   AudioEngineEnv,
+  AudioNodeLike,
   GainNodeLike,
   LiveFeelUpdate,
   LivePatternUpdate,
@@ -35,13 +53,25 @@ import type {
   WakeLockSentinelLike,
   WakeLockStatus,
 } from './types.ts';
-import { VoiceBank, createTanhCurve } from './voices.ts';
+import { VoiceBank } from './voices.ts';
 import { scheduleFanfare } from './fanfare.ts';
 import type { FanfareHandle, FanfareKind } from './fanfare.ts';
 
 // Master bus adds headroom and gentle soft-clipping so stacked accent hits never hard-clip the DAC.
 export const MASTER_HEADROOM_GAIN = 0.62;
 const MASTER_SHAPER_CURVE = createTanhCurve(1.25);
+const DRONE_FIFTH_GAIN_SCALE = Math.pow(10, -9 / 20); // -9 dB
+
+function normalizePitchedEvent(event: PitchedEventInput): PitchedEvent {
+  return {
+    voice: event.voice,
+    step: event.step,
+    notes: event.notes,
+    durationSteps: event.durationSteps ?? 4,
+    velocity: event.velocity ?? 'x',
+    strumMs: event.strumMs ?? 0,
+  };
+}
 
 interface AudioWindow extends Window {
   AudioContext?: typeof AudioContext;
@@ -56,10 +86,17 @@ interface ActiveSession {
   phraseBars: 1 | 2;
   totalSteps: number;
   resolveDownbeat: boolean;
-  tracks: DrumPattern;
+  tracks: DrumPattern | undefined;
   bar2Tracks: DrumPattern | undefined;
   getPattern: ((barIndex: 0 | 1) => DrumPattern) | undefined;
   runGain: GainNodeLike;
+  pitchedRunGain: GainNodeLike | undefined;
+  pitchedEventsByStep: Map<number, PitchedEvent[]> | undefined;
+  resolvePitchedEvents: PitchedEvent[] | undefined;
+  keysVoice: KeysTimbrePreset;
+  leadVoice: LeadTimbrePreset;
+  hasBar2Drums: boolean;
+  maxPitchedEndTime: number;
   onStepScheduled: ((event: ScheduledStepEvent) => void) | undefined;
   onStop: ((reason: StopReason) => void) | undefined;
 }
@@ -101,6 +138,8 @@ export class AudioEngine {
   private ctx: AudioContextLike | null = null;
   private masterGain: GainNodeLike | null = null;
   private masterBusCtx: AudioContextLike | null = null;
+  private pitchedBusInput: AudioNodeLike | null = null;
+  private pitchedBusCtx: AudioContextLike | null = null;
   private oneShotGain: GainNodeLike | null = null;
   private oneShotGainCtx: AudioContextLike | null = null;
   private fanfareGain: GainNodeLike | null = null;
@@ -386,6 +425,13 @@ export class AudioEngine {
     this.stopInternal('manual', true);
   }
 
+  async playAudio(spec: AudioSpecInput): Promise<boolean> {
+    if (isPitchedAudioSpec(spec)) {
+      return this.playPitched(spec);
+    }
+    return this.playPattern(spec);
+  }
+
   async playPattern(spec: PatternAudioSpecInput): Promise<boolean> {
     const hasBar2 = spec.bar2Tracks !== undefined;
     return this.start({
@@ -398,6 +444,197 @@ export class AudioEngine {
       bars: spec.bars ?? 1,
       resolveDownbeat: hasBar2 ? (spec.resolveDownbeat ?? true) : false,
     });
+  }
+
+  async playPitched(spec: PitchedAudioSpecInput): Promise<boolean> {
+    this.stopInternal('replaced');
+    const runId = this.runId;
+
+    if (this.env.getVisibilityState() === 'hidden') {
+      this.emitDiagnostics();
+      return false;
+    }
+
+    const ctx = this.getOrCreateContext();
+    if (!ctx) {
+      this.emitDiagnostics();
+      return false;
+    }
+
+    try {
+      await ctx.resume();
+    } catch {
+      this.emitDiagnostics();
+      return false;
+    }
+
+    if (
+      runId !== this.runId ||
+      this.env.getVisibilityState() === 'hidden' ||
+      ctx.state !== 'running'
+    ) {
+      this.emitDiagnostics();
+      return false;
+    }
+
+    const bpm = clampBpm(spec.bpm ?? 100);
+    const swing = clampSwing(spec.swing ?? 0);
+    const bars = spec.bars ?? 1;
+    const resolveDownbeat = spec.resolveDownbeat ?? false;
+    const keysVoice: KeysTimbrePreset = spec.keysVoice ?? 'epiano';
+    const leadVoice: LeadTimbrePreset = spec.leadVoice ?? 'square_lead';
+    const stepSec = computeStepDurationSec(bpm);
+    const hasBar2Drums = spec.bar2Drums !== undefined;
+    const phraseBars: 1 | 2 = bars >= 2 || hasBar2Drums || spec.bar2Events !== undefined ? 2 : 1;
+    const totalSteps = bars * 16 + (resolveDownbeat ? 1 : 0);
+
+    const runGain = ctx.createGain();
+    runGain.gain.setValueAtTime(1, ctx.currentTime);
+    runGain.connect(this.getOrCreateMasterBus(ctx));
+
+    const pitchedRunGain = ctx.createGain();
+    pitchedRunGain.gain.setValueAtTime(1, ctx.currentTime);
+    pitchedRunGain.connect(this.getOrCreatePitchedBus(ctx));
+
+    const pitchedEventsByStep = new Map<number, PitchedEvent[]>();
+    const addEventAtStep = (targetStep: number, raw: PitchedEventInput): void => {
+      const event = normalizePitchedEvent(raw);
+      const list = pitchedEventsByStep.get(targetStep);
+      if (list) {
+        list.push(event);
+      } else {
+        pitchedEventsByStep.set(targetStep, [event]);
+      }
+    };
+    for (const rawEvent of spec.events) {
+      const normalized = normalizePitchedEvent(rawEvent);
+      addEventAtStep(normalized.step, normalized);
+    }
+    if (spec.bar2Events) {
+      for (const rawEvent of spec.bar2Events) {
+        const normalized = normalizePitchedEvent(rawEvent);
+        addEventAtStep(16 + normalized.step, normalized);
+      }
+    }
+
+    let resolvePitchedEvents: PitchedEvent[] | undefined;
+    if (resolveDownbeat) {
+      const step0Events = (spec.events ?? [])
+        .map(normalizePitchedEvent)
+        .filter((ev) => ev.step === 0)
+        .map((ev) => ({
+          ...ev,
+          durationSteps: Math.min(4, ev.durationSteps),
+        }));
+      if (step0Events.length > 0) {
+        resolvePitchedEvents = step0Events;
+      } else if (spec.keyContext) {
+        const tonicMidi = 60 + pitchClassToSemitone(spec.keyContext.tonic);
+        resolvePitchedEvents = [
+          {
+            voice: 'keys',
+            step: 0,
+            notes: [midiToNoteName(tonicMidi, spec.keyContext)],
+            durationSteps: 4,
+            velocity: 'x',
+            strumMs: 0,
+          },
+        ];
+      }
+    }
+
+    const introStart = ctx.currentTime + START_EPSILON_SEC;
+    let introOffsetSec = 0;
+    let maxPitchedEndTime = introStart;
+
+    if (spec.contextIntro?.type === 'drone') {
+      const introSec = spec.contextIntro.durationSec ?? 1.4;
+      introOffsetSec = introSec;
+      const tonicMidi = noteNameToMidi(spec.contextIntro.tonicNote);
+      const includeFifth = spec.contextIntro.includeFifth ?? false;
+      const droneDuration = introOffsetSec + totalSteps * stepSec;
+      if (Number.isFinite(tonicMidi)) {
+        const rootHandle = this.voices.triggerPitchedVoice(ctx, pitchedRunGain, {
+          family: 'pad',
+          midi: tonicMidi,
+          startTime: introStart,
+          durationSec: droneDuration,
+          velocity: 'x',
+          polyphonyCount: includeFifth ? 2 : 1,
+          isTonicBass: true,
+        });
+        maxPitchedEndTime = Math.max(maxPitchedEndTime, rootHandle.endTime);
+        if (includeFifth) {
+          const fifthHandle = this.voices.triggerPitchedVoice(ctx, pitchedRunGain, {
+            family: 'pad',
+            midi: tonicMidi + 7,
+            startTime: introStart,
+            durationSec: droneDuration,
+            velocity: 'x',
+            polyphonyCount: 2,
+            gainScale: DRONE_FIFTH_GAIN_SCALE,
+            isTonicBass: false,
+          });
+          maxPitchedEndTime = Math.max(maxPitchedEndTime, fifthHandle.endTime);
+        }
+      }
+    } else if (spec.contextIntro?.type === 'cadence') {
+      const introSec = spec.contextIntro.introSec ?? 1.8;
+      introOffsetSec = introSec + CADENCE_BREATH_SEC;
+      const chords = spec.contextIntro.chords;
+      const chordSlot = introSec / chords.length;
+      const gateSec = chordSlot * 0.85;
+      for (let c = 0; c < chords.length; c += 1) {
+        const chord = chords[c]!;
+        const chordStart = introStart + c * chordSlot;
+        const handles = this.voices.triggerPitchedEvent(
+          ctx,
+          pitchedRunGain,
+          {
+            voice: 'keys',
+            step: 0,
+            notes: chord,
+            durationSteps: 4,
+            velocity: 'x',
+            strumMs: 0,
+          },
+          {
+            startTime: chordStart,
+            durationSec: gateSec,
+            keysVoice,
+            leadVoice,
+          },
+        );
+        for (const h of handles) {
+          maxPitchedEndTime = Math.max(maxPitchedEndTime, h.endTime);
+        }
+      }
+    }
+
+    const session: ActiveSession = {
+      runId,
+      bpm,
+      swing,
+      loop: false,
+      phraseBars,
+      totalSteps,
+      resolveDownbeat,
+      tracks: spec.drums,
+      bar2Tracks: spec.bar2Drums,
+      getPattern: undefined,
+      runGain,
+      pitchedRunGain,
+      pitchedEventsByStep,
+      resolvePitchedEvents,
+      keysVoice,
+      leadVoice,
+      hasBar2Drums,
+      maxPitchedEndTime,
+      onStepScheduled: undefined,
+      onStop: undefined,
+    };
+
+    return this.runSessionLoop(ctx, session, introStart + introOffsetSec);
   }
 
   async start(options: LiveTransportOptions): Promise<boolean> {
@@ -464,20 +701,36 @@ export class AudioEngine {
       bar2Tracks: options.bar2Tracks,
       getPattern: options.getPattern,
       runGain,
+      pitchedRunGain: undefined,
+      pitchedEventsByStep: undefined,
+      resolvePitchedEvents: undefined,
+      keysVoice: 'epiano',
+      leadVoice: 'square_lead',
+      hasBar2Drums: false,
+      maxPitchedEndTime: 0,
       onStepScheduled: options.onStepScheduled,
       onStop: options.onStop,
     };
 
+    // Re-anchor every start/restart to currentTime + epsilon so resumed clocks never burst.
+    return this.runSessionLoop(ctx, session, ctx.currentTime + START_EPSILON_SEC);
+  }
+
+  private runSessionLoop(
+    ctx: AudioContextLike,
+    session: ActiveSession,
+    initialBaseStepTime: number,
+  ): boolean {
+    const runId = session.runId;
     this.activeSession = session;
-    this.currentBpm = bpm;
-    this.currentSwing = swing;
-    this.phraseBars = phraseBars;
+    this.currentBpm = session.bpm;
+    this.currentSwing = session.swing;
+    this.phraseBars = session.phraseBars;
     this.lastTickWallMs = null;
 
     void this.acquireWakeLock(runId);
 
-    // Re-anchor every start/restart to currentTime + epsilon so resumed clocks never burst.
-    let nextBaseStepTime = ctx.currentTime + START_EPSILON_SEC;
+    let nextBaseStepTime = initialBaseStepTime;
     let globalStep = 0;
     let lastScheduledTime = nextBaseStepTime;
 
@@ -557,12 +810,40 @@ export class AudioEngine {
             ? session.bar2Tracks
             : session.tracks;
 
-        const parsed = parseDrumPattern(rawPattern);
-        for (const track of TRACK_TRIGGER_ORDER) {
-          const steps = parsed[track];
-          const token = steps?.[pos.stepInBar];
-          if (token && token !== '.') {
-            this.voices.triggerVoice(ctx, session.runGain, track, token, scheduledTime);
+        let kickOnStep = false;
+        if (rawPattern) {
+          const parsed = parseDrumPattern(rawPattern);
+          for (const track of TRACK_TRIGGER_ORDER) {
+            const steps = parsed[track];
+            const token = steps?.[pos.stepInBar];
+            if (token && token !== '.') {
+              if (track === 'kick') {
+                kickOnStep = true;
+              }
+              this.voices.triggerVoice(ctx, session.runGain, track, token, scheduledTime);
+            }
+          }
+        }
+
+        if (session.pitchedRunGain && session.pitchedEventsByStep) {
+          const pitchedEvents = isResolveDownbeat
+            ? session.resolvePitchedEvents
+            : session.pitchedEventsByStep.get(globalStep);
+          if (pitchedEvents) {
+            for (const ev of pitchedEvents) {
+              const handles = this.voices.triggerPitchedEvent(ctx, session.pitchedRunGain, ev, {
+                startTime: scheduledTime,
+                durationSec: ev.durationSteps * stepSec,
+                keysVoice: session.keysVoice,
+                leadVoice: session.leadVoice,
+                duckForKick: kickOnStep && ev.voice === 'bass',
+              });
+              for (const h of handles) {
+                if (h.endTime > session.maxPitchedEndTime) {
+                  session.maxPitchedEndTime = h.endTime;
+                }
+              }
+            }
           }
         }
 
@@ -593,7 +874,8 @@ export class AudioEngine {
           this.env.clearInterval(this.schedulerTimer);
           this.schedulerTimer = null;
         }
-        const remainingMs = Math.max(50, (lastScheduledTime - ctx.currentTime + 0.45) * 1000);
+        const tailEndTime = Math.max(lastScheduledTime + 0.45, session.maxPitchedEndTime + 0.1);
+        const remainingMs = Math.max(50, (tailEndTime - ctx.currentTime) * 1000);
         this.stopTimer = this.env.setTimeout(() => {
           if (runId === this.runId && this.activeSession === session) {
             this.stopInternal('ended');
@@ -656,33 +938,42 @@ export class AudioEngine {
       }
       this.silenceOneShotGain(immediateDisconnect);
       if (prevSession) {
-        prevSession.runGain.gain.cancelScheduledValues(now);
-        if (!immediateDisconnect) {
-          prevSession.runGain.gain.setTargetAtTime(0.0001, now, 0.003);
-          const gainToDisconnect = prevSession.runGain;
-          this.env.setTimeout(() => {
+        const gainsToStop = prevSession.pitchedRunGain
+          ? [prevSession.runGain, prevSession.pitchedRunGain]
+          : [prevSession.runGain];
+        for (const gainNode of gainsToStop) {
+          gainNode.gain.cancelScheduledValues(now);
+          if (!immediateDisconnect) {
+            gainNode.gain.setTargetAtTime(0.0001, now, 0.003);
+            this.env.setTimeout(() => {
+              try {
+                gainNode.disconnect?.();
+              } catch {
+                // Ignore already-disconnected gain nodes.
+              }
+            }, 30);
+          } else {
+            gainNode.gain.setValueAtTime(0.0001, now);
             try {
-              gainToDisconnect.disconnect?.();
+              gainNode.disconnect?.();
             } catch {
               // Ignore already-disconnected gain nodes.
             }
-          }, 30);
-        } else {
-          prevSession.runGain.gain.setValueAtTime(0.0001, now);
-          try {
-            prevSession.runGain.disconnect?.();
-          } catch {
-            // Ignore already-disconnected gain nodes.
           }
         }
       }
     } else {
       this.silenceOneShotGain(true);
       if (prevSession) {
-        try {
-          prevSession.runGain.disconnect?.();
-        } catch {
-          // Ignore already-disconnected gain nodes.
+        const gainsToDisconnect = prevSession.pitchedRunGain
+          ? [prevSession.runGain, prevSession.pitchedRunGain]
+          : [prevSession.runGain];
+        for (const gainNode of gainsToDisconnect) {
+          try {
+            gainNode.disconnect?.();
+          } catch {
+            // Ignore already-disconnected gain nodes.
+          }
         }
       }
     }
@@ -759,6 +1050,23 @@ export class AudioEngine {
     return masterGain;
   }
 
+  getOrCreatePitchedBus(ctx: AudioContextLike): AudioNodeLike {
+    if (this.pitchedBusInput && this.pitchedBusCtx === ctx) {
+      return this.pitchedBusInput;
+    }
+    const hpf = ctx.createBiquadFilter();
+    hpf.type = 'highpass';
+    hpf.frequency.setValueAtTime(PITCHED_BUS_HPF_HZ, ctx.currentTime);
+    hpf.Q.setValueAtTime(PITCHED_BUS_HPF_Q, ctx.currentTime);
+    const busGain = ctx.createGain();
+    busGain.gain.setValueAtTime(PITCHED_BUS_GAIN, ctx.currentTime);
+    hpf.connect(busGain);
+    busGain.connect(this.getOrCreateMasterBus(ctx));
+    this.pitchedBusInput = hpf;
+    this.pitchedBusCtx = ctx;
+    return hpf;
+  }
+
   private getOrCreateOneShotGain(ctx: AudioContextLike): GainNodeLike {
     if (this.oneShotGain && this.oneShotGainCtx === ctx) {
       return this.oneShotGain;
@@ -812,6 +1120,8 @@ export class AudioEngine {
       this.boundContextStateHandler = null;
       this.masterGain = null;
       this.masterBusCtx = null;
+      this.pitchedBusInput = null;
+      this.pitchedBusCtx = null;
       this.oneShotGain = null;
       this.oneShotGainCtx = null;
       this.fanfareGain = null;
@@ -954,9 +1264,11 @@ export function getSharedAudioEngine(): AudioEngine {
   return sharedEngine;
 }
 
-export async function playPatternAudio(spec: PatternAudioSpecInput): Promise<void> {
-  await getSharedAudioEngine().playPattern(spec);
+export async function playPatternAudio(spec: AudioSpecInput): Promise<void> {
+  await getSharedAudioEngine().playAudio(spec);
 }
+
+export const playAudioSpec = playPatternAudio;
 
 export async function startLoopAudio(options: LiveTransportOptions): Promise<boolean> {
   return getSharedAudioEngine().start(options);

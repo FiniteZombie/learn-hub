@@ -1,5 +1,11 @@
-import type { DrumTrackName, DrumVelocityChar } from '../contract/index.ts';
-import { VELOCITY_PARAMS } from './timing.ts';
+import type { DrumTrackName, DrumVelocityChar, PitchedEvent } from '../contract/index.ts';
+import { PitchedVoiceBank } from './pitchedVoices.ts';
+import type {
+  ScheduledPitchedVoiceHandle,
+  TriggerPitchedEventOptions,
+  TriggerPitchedVoiceOptions,
+} from './pitchedVoices.ts';
+import { VELOCITY_PARAMS, createTanhCurve } from './timing.ts';
 import type {
   ActiveVelocityChar,
   AudioBufferLike,
@@ -122,15 +128,6 @@ export function computeVoiceTimbre(
   }
 }
 
-export function createTanhCurve(drive: number, samples = 256): Float32Array<ArrayBuffer> {
-  const curve = new Float32Array(new ArrayBuffer(samples * Float32Array.BYTES_PER_ELEMENT));
-  for (let i = 0; i < samples; i += 1) {
-    const x = (i * 2) / (samples - 1) - 1;
-    curve[i] = Math.tanh(drive * x);
-  }
-  return curve;
-}
-
 const KICK_SHAPER_CURVE = createTanhCurve(1.3);
 const TOM_SHAPER_CURVE = createTanhCurve(1.6);
 
@@ -148,6 +145,32 @@ export class VoiceBank {
   private noiseSampleRate = 0;
   private activeOpenHat: ActiveOpenHat | null = null;
   private ringingOpenHats: ActiveOpenHat[] = [];
+  private readonly pitched = new PitchedVoiceBank();
+
+  getPitchedVoiceBank(): PitchedVoiceBank {
+    return this.pitched;
+  }
+
+  triggerPitchedVoice(
+    ctx: AudioContextLike,
+    destination: AudioNodeLike,
+    options: TriggerPitchedVoiceOptions,
+  ): ScheduledPitchedVoiceHandle {
+    return this.pitched.triggerVoice(ctx, destination, options);
+  }
+
+  triggerPitchedEvent(
+    ctx: AudioContextLike,
+    destination: AudioNodeLike,
+    event: PitchedEvent,
+    options: TriggerPitchedEventOptions,
+  ): ScheduledPitchedVoiceHandle[] {
+    return this.pitched.triggerEvent(ctx, destination, event, options);
+  }
+
+  releasePitchedVoice(voiceId: number, time: number): boolean {
+    return this.pitched.releaseVoice(voiceId, time);
+  }
 
   getNoiseBuffer(ctx: AudioContextLike): AudioBufferLike {
     if (
@@ -229,6 +252,7 @@ export class VoiceBank {
         this.stopOpenHatSources(active, now + 0.02);
       }
     }
+    this.pitched.silenceAll(now);
   }
 
   resetContextCache(): void {
@@ -237,6 +261,7 @@ export class VoiceBank {
     this.noiseSampleRate = 0;
     this.activeOpenHat = null;
     this.ringingOpenHats = [];
+    this.pitched.reset();
   }
 
   private pruneRingingOpenHats(now: number): void {

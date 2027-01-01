@@ -1,6 +1,6 @@
 import type React from 'react';
 import { playPatternAudio, stopPatternAudio } from '../audio/index.ts';
-import type { BlockResult, CompiledStep, PatternAudioSpec, Step } from '../contract/index.ts';
+import type { AudioSpec, BlockResult, CompiledStep, Step } from '../contract/index.ts';
 import { AudioAbCompareBlock } from './audio_ab_compare/AudioAbCompareBlock.tsx';
 import { FeelMatcherBlock } from './feel_matcher/FeelMatcherBlock.tsx';
 import { MarkdownCalloutBlock } from './markdown_callout/MarkdownCalloutBlock.tsx';
@@ -11,7 +11,7 @@ export interface BlockRendererProps {
   step: Step | CompiledStep;
   onComplete: (result: BlockResult) => void;
   onStepPassed?: () => void;
-  playAudio?: (spec: PatternAudioSpec) => void | Promise<void>;
+  playAudio?: (spec: AudioSpec) => void | Promise<void>;
   stopAudio?: () => void;
 }
 

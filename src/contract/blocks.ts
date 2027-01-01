@@ -4,8 +4,8 @@ import {
   DrumKitSchema,
   DrumPatternSchema,
   DrumTrackNameSchema,
-  PatternAudioSpecSchema,
 } from './pattern.ts';
+import { AudioSpecSchema, KeyboardPreviewSchema } from './pitch.ts';
 
 export const BlockResultSchema = z
   .object({
@@ -26,7 +26,7 @@ export const BlockResultSchema = z
 export type BlockResult = z.infer<typeof BlockResultSchema>;
 
 export const JudgeCriterionSchema = z
-  .enum(['hits', 'velocity', 'swing', 'bpm'])
+  .enum(['hits', 'velocity', 'swing', 'bpm', 'pitch', 'chord_slots', 'sustain'])
   .describe('Which musical dimensions grading checks on an interactive step.');
 
 export type JudgeCriterion = z.infer<typeof JudgeCriterionSchema>;
@@ -39,7 +39,8 @@ export const MarkdownCalloutPropsSchema = z
       .enum(['neutral', 'tip', 'warning'])
       .default('neutral')
       .describe('Visual callout tone (uses blue/cyan, yellow, or neutral gray — never red vs green alone).'),
-    audioPreview: PatternAudioSpecSchema.optional().describe('Optional playable drum example illustrating the concept.'),
+    audioPreview: AudioSpecSchema.optional().describe('Optional playable drum or pitched example illustrating the concept.'),
+    keyboardPreview: KeyboardPreviewSchema.optional().describe('Optional read-only compact keyboard visual strip.'),
     ctaLabel: z
       .string()
       .min(1)
@@ -65,8 +66,9 @@ export const MultipleChoiceOptionSchema = z
 export const MultipleChoicePropsSchema = z
   .object({
     prompt: z.string().min(1).describe('Question shown in the upper area of the screen.'),
-    audio: PatternAudioSpecSchema.optional().describe('Optional drum pattern to listen to before answering.'),
+    audio: AudioSpecSchema.optional().describe('Optional drum or pitched clip to listen to before answering.'),
     patternPreview: DrumPatternSchema.optional().describe('Optional read-only 16-step pattern visual.'),
+    keyboardPreview: KeyboardPreviewSchema.optional().describe('Optional read-only compact keyboard visual strip.'),
     options: z
       .array(MultipleChoiceOptionSchema)
       .min(2)
@@ -86,12 +88,37 @@ export const MultipleChoicePropsSchema = z
 export const AudioClipSchema = z
   .object({
     label: z.string().min(1).describe('Short button label for the clip (e.g. "clip a").'),
-    audio: PatternAudioSpecSchema,
+    audio: AudioSpecSchema,
   })
-  .describe('Playable drum clip option inside an audio_ab_compare step.');
+  .describe('Playable drum or pitched clip option inside an audio_ab_compare step.');
 
 export const AudioAbFocusTagSchema = z
-  .enum(['hits', 'velocity', 'ghost_note', 'swing', 'tempo'])
+  .enum([
+    'hits',
+    'velocity',
+    'ghost_note',
+    'swing',
+    'tempo',
+    // Course 2 (keys-scales-and-ear)
+    'tonic',
+    'degree',
+    'mode',
+    'scale_tentpole',
+    // Course 3 (chords-and-progressions)
+    'chord_quality',
+    'inversion',
+    'voice_leading',
+    'extension',
+    'progression',
+    'bass_movement',
+    'register_mud',
+    // Course 4 (melody-and-lead)
+    'melody_space',
+    'chord_tone',
+    'spice_note',
+    'contour_cadence',
+    'register_pocket',
+  ])
   .describe('Primary perceptual difference tested between clipA and clipB.');
 
 export const AudioAbComparePropsSchema = z

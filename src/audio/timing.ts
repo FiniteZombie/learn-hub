@@ -66,6 +66,15 @@ export function computeOneShotTotalSteps(options: {
   return bars * STEP_COUNT;
 }
 
+export function createTanhCurve(drive: number, samples = 256): Float32Array<ArrayBuffer> {
+  const curve = new Float32Array(new ArrayBuffer(samples * Float32Array.BYTES_PER_ELEMENT));
+  for (let i = 0; i < samples; i += 1) {
+    const x = (i * 2) / (samples - 1) - 1;
+    curve[i] = Math.tanh(drive * x);
+  }
+  return curve;
+}
+
 export type ParsedDrumPattern = Partial<Record<DrumTrackName, DrumVelocityChar[]>>;
 
 export function parseDrumPattern(pattern: DrumPattern): ParsedDrumPattern {

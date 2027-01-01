@@ -6,7 +6,7 @@ import {
   LessonIdSchema,
   UnitIdSchema,
 } from './ids.ts';
-import { VariationRangeSchema } from './pattern.ts';
+import { VariationRangeSchema } from './pitch.ts';
 import {
   AudioAbCompareStepSchema,
   FeelMatcherStepSchema,

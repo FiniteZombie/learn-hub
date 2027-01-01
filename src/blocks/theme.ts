@@ -22,6 +22,10 @@ export const COLORS = {
   warnStrong: 'var(--warn-strong)',
   warnBg: 'var(--warn-bg-solid)',
   warnInk: 'var(--warn-ink)',
+  kbWhiteCap: 'var(--kb-white-cap)',
+  kbWhiteInk: 'var(--kb-white-ink)',
+  kbBlackCap: 'var(--kb-black-cap)',
+  kbBlackInk: 'var(--kb-black-ink)',
   disabledBg: 'var(--disabled-bg)',
   disabledBorder: 'var(--disabled-border)',
 } as const;

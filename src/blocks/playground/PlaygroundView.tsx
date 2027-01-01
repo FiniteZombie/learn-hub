@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { playPatternAudio, stopPatternAudio } from '../../audio/index.ts';
-import type { BlockResult, PatternAudioSpec } from '../../contract/index.ts';
+import type { AudioSpec, BlockResult } from '../../contract/index.ts';
 import { BlockRenderer } from '../BlockRenderer.tsx';
 import { COLORS, secondaryButtonStyle } from '../theme.ts';
 import { AudioEngineFixture } from './AudioEngineFixture.tsx';
 import { PLAYGROUND_FIXTURES } from './fixtures.ts';
 
 export interface PlaygroundViewProps {
-  playAudio?: (spec: PatternAudioSpec) => void | Promise<void>;
+  playAudio?: (spec: AudioSpec) => void | Promise<void>;
   stopAudio?: () => void;
 }
 

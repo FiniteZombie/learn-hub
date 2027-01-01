@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import type { BlockResult, MultipleChoiceStep, PatternAudioSpec } from '../../contract/index.ts';
+import type { AudioSpec, BlockResult, MultipleChoiceStep } from '../../contract/index.ts';
 import { HintsPanel } from '../HintsPanel.tsx';
+import { KeyboardPreview } from '../KeyboardPreview.tsx';
 import { PatternPreview } from '../PatternPreview.tsx';
 import {
   attemptsRemaining,
@@ -25,7 +26,7 @@ export interface MultipleChoiceBlockProps {
   step: MultipleChoiceStep;
   onComplete: (result: BlockResult) => void;
   onStepPassed?: () => void;
-  playAudio?: (spec: PatternAudioSpec) => void | Promise<void>;
+  playAudio?: (spec: AudioSpec) => void | Promise<void>;
   stopAudio?: () => void;
 }
 
@@ -36,8 +37,16 @@ export function MultipleChoiceBlock({
   playAudio,
   stopAudio,
 }: MultipleChoiceBlockProps) {
-  const { prompt, audio, patternPreview, options, correctOptionId, explanation, shuffleOptions = true } =
-    step.props;
+  const {
+    prompt,
+    audio,
+    patternPreview,
+    keyboardPreview,
+    options,
+    correctOptionId,
+    explanation,
+    shuffleOptions = true,
+  } = step.props;
 
   // Shuffle once on mount so button positions stay fixed across retries and re-renders.
   const [orderedOptions] = useState(() =>
@@ -107,6 +116,8 @@ export function MultipleChoiceBlock({
         ) : null}
 
         {patternPreview ? <PatternPreview pattern={patternPreview} /> : null}
+
+        {keyboardPreview ? <KeyboardPreview preview={keyboardPreview} /> : null}
 
         <HintsPanel hints={step.hints} />
 

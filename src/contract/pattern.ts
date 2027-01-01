@@ -136,31 +136,3 @@ export const PatternAudioSpecSchema = z
 
 export type PatternAudioSpec = z.infer<typeof PatternAudioSpecSchema>;
 export type PatternAudioSpecInput = z.input<typeof PatternAudioSpecSchema>;
-
-const NumberRangeSchema = z
-  .tuple([z.number(), z.number()])
-  .refine(([min, max]) => min <= max, 'Range minimum must be <= maximum.');
-
-export const VariationRangeSchema = z
-  .object({
-    bpm: NumberRangeSchema.refine(
-      ([min, max]) => min >= 40 && max <= 220,
-      'BPM variation range must stay within 40-220.',
-    )
-      .optional()
-      .describe('Randomized tempo range [min, max] BPM used during spaced-repetition reviews.'),
-    swing: NumberRangeSchema.refine(
-      ([min, max]) => min >= 0 && max <= 1,
-      'Swing variation range must stay within 0-1.',
-    )
-      .optional()
-      .describe('Randomized swing range [min, max] (0 = straight, 1 = full triplet shuffle).'),
-    kits: z
-      .array(DrumKitSchema)
-      .min(1)
-      .optional()
-      .describe('Allowed drum kit presets to pick from during reviews.'),
-  })
-  .describe('Variation bounds applied by the review engine so items are not memorized by shape or tempo.');
-
-export type VariationRange = z.infer<typeof VariationRangeSchema>;

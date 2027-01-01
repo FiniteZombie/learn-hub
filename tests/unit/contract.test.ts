@@ -225,11 +225,19 @@ describe('BlockResultSchema, JudgeCriterionSchema, and BLOCK_CATALOG', () => {
     );
   });
 
-  it('supports hits, velocity, swing, and bpm judge criteria', () => {
-    for (const criterion of ['hits', 'velocity', 'swing', 'bpm']) {
+  it('supports unified Wave 1 judge criteria', () => {
+    for (const criterion of [
+      'hits',
+      'velocity',
+      'swing',
+      'bpm',
+      'pitch',
+      'chord_slots',
+      'sustain',
+    ]) {
       assert.equal(JudgeCriterionSchema.safeParse(criterion).success, true);
     }
-    assert.equal(JudgeCriterionSchema.safeParse('pitch').success, false);
+    assert.equal(JudgeCriterionSchema.safeParse('notation').success, false);
   });
 
   it('registers all 5 blocks with interactive flags and plain-English .describe() notes', () => {

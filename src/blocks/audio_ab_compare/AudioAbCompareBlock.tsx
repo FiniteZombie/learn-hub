@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { AudioAbCompareStep, BlockResult, PatternAudioSpec } from '../../contract/index.ts';
+import type { AudioAbCompareStep, AudioSpec, BlockResult } from '../../contract/index.ts';
 import { HintsPanel } from '../HintsPanel.tsx';
 import {
   attemptsRemaining,
@@ -24,7 +24,7 @@ export interface AudioAbCompareBlockProps {
   step: AudioAbCompareStep;
   onComplete: (result: BlockResult) => void;
   onStepPassed?: () => void;
-  playAudio?: (spec: PatternAudioSpec) => void | Promise<void>;
+  playAudio?: (spec: AudioSpec) => void | Promise<void>;
   stopAudio?: () => void;
 }
 
@@ -47,7 +47,7 @@ export function AudioAbCompareBlock({
     { choice: 'B', clip: clipB, testSuffix: 'b' },
   ];
 
-  const handlePlay = (audio: PatternAudioSpec) => {
+  const handlePlay = (audio: AudioSpec) => {
     if (!playAudio) return;
     void playAudio(audio);
   };
