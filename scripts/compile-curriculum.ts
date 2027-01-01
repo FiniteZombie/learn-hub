@@ -1164,6 +1164,7 @@ export function compileCurriculum(options: {
   const seenConceptIds = new Set<string>();
   const seenLessonIds = new Set<string>();
   const seenItemIds = new Set<string>();
+  const globalDeclaredConcepts = new Map<string, string>();
   const courses: CompiledCourse[] = [];
 
   for (const dirName of courseDirs) {
@@ -1206,6 +1207,8 @@ export function compileCurriculum(options: {
     for (const concept of course.concepts) {
       if (declaredConcepts.has(concept.id) || seenConceptIds.has(concept.id)) {
         errors.push(`${course.id}: duplicate concept id "${concept.id}".`);
+      } else {
+        globalDeclaredConcepts.set(concept.id, course.id);
       }
       declaredConcepts.add(concept.id);
       seenConceptIds.add(concept.id);
@@ -1233,7 +1236,7 @@ export function compileCurriculum(options: {
       if (seenUpcomingUnitIds.has(upcoming.id)) {
         errors.push(`${course.id}: duplicate upcoming unit id "${upcoming.id}".`);
       }
-      if (liveUnitIds.has(upcoming.id) || seenUnitIds.has(upcoming.id)) {
+      if (liveUnitIds.has(upcoming.id)) {
         errors.push(`${course.id}: upcoming unit id "${upcoming.id}" collides with live unit id.`);
       }
       seenUpcomingUnitIds.add(upcoming.id);
@@ -1262,7 +1265,6 @@ export function compileCurriculum(options: {
 
     const compiledLessons: Record<string, CompiledLesson> = {};
     const taughtConcepts = new Set<string>();
-    const conceptGraph = new Map<string, Set<string>>();
 
     for (const fileName of lessonFiles) {
       const stem = fileName.slice(0, -'.yaml'.length);
@@ -1302,23 +1304,10 @@ export function compileCurriculum(options: {
         taughtConcepts.add(conceptId);
       }
       for (const conceptId of lesson.uses) {
-        if (!declaredConcepts.has(conceptId)) {
-          errors.push(
-            `${course.id}/lessons/${fileName}: uses undeclared concept "${conceptId}".`,
-          );
-        }
         if (teachesSet.has(conceptId)) {
           errors.push(
             `${course.id}/lessons/${fileName}: lesson cannot both use and teach concept "${conceptId}".`,
           );
-        }
-        for (const taught of lesson.teaches) {
-          let edges = conceptGraph.get(conceptId);
-          if (!edges) {
-            edges = new Set<string>();
-            conceptGraph.set(conceptId, edges);
-          }
-          edges.add(taught);
         }
       }
 
@@ -1352,8 +1341,6 @@ export function compileCurriculum(options: {
         errors.push(`${course.id}: concept "${conceptId}" is declared but never taught by any lesson.`);
       }
     }
-
-    errors.push(...detectCycles(conceptGraph, `${course.id} concept graph`));
 
     const poolsDir = path.join(courseDir, 'pools');
     const poolFiles = existsSync(poolsDir)
@@ -1424,6 +1411,10 @@ export function compileCurriculum(options: {
     courses.push({
       id: course.id,
       title: course.title,
+      ...(course.shortTitle !== undefined ? { shortTitle: course.shortTitle } : {}),
+      cityTheme: course.cityTheme,
+      wave: course.wave,
+      ...(course.motif !== undefined ? { motif: course.motif } : {}),
       summary: course.summary,
       concepts: course.concepts,
       units: course.units,
@@ -1432,6 +1423,40 @@ export function compileCurriculum(options: {
       pools: compiledPools,
     });
   }
+
+  // Pass 2: validate cross-course upcomingUnit collisions, global lesson.uses, and global cycles.
+  const globalConceptGraph = new Map<string, Set<string>>();
+  for (const course of courses) {
+    for (const upcoming of course.upcomingUnits) {
+      if (seenUnitIds.has(upcoming.id)) {
+        const alreadyReportedLocal = course.units.some((u) => u.id === upcoming.id);
+        if (!alreadyReportedLocal) {
+          errors.push(`${course.id}: upcoming unit id "${upcoming.id}" collides with live unit id.`);
+        }
+      }
+    }
+
+    for (const lesson of Object.values(course.lessons)) {
+      for (const conceptId of lesson.uses) {
+        if (!globalDeclaredConcepts.has(conceptId)) {
+          errors.push(
+            `${course.id}/lessons/${lesson.id}.yaml: uses undeclared concept "${conceptId}".`,
+          );
+          continue;
+        }
+        for (const taught of lesson.teaches) {
+          let edges = globalConceptGraph.get(conceptId);
+          if (!edges) {
+            edges = new Set<string>();
+            globalConceptGraph.set(conceptId, edges);
+          }
+          edges.add(taught);
+        }
+      }
+    }
+  }
+
+  errors.push(...detectCycles(globalConceptGraph, 'global concept graph'));
 
   if (courses.length === 0 && errors.length === 0) {
     errors.push('No valid courses found under curricula/.');

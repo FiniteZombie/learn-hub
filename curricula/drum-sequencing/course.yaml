@@ -1,5 +1,9 @@
 id: drum-sequencing
 title: drum sequencing
+shortTitle: drums
+cityTheme: circuitry
+wave: live
+motif: "◈"
 summary: fundamentals-first drum sequencing for 16-step grid fluency, ear-to-grid transcription, dynamic pocket, and 2-bar phrasing.
 concepts:
   - id: quarter-note-pulse

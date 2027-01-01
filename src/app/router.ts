@@ -1,8 +1,8 @@
 export type AppRoute =
   | { name: 'home' }
   | { name: 'lesson'; lessonId: string }
-  | { name: 'review'; conceptIds?: string[] }
-  | { name: 'practice'; conceptIds?: string[] }
+  | { name: 'review'; conceptIds?: string[]; courseId?: string }
+  | { name: 'practice'; conceptIds?: string[]; courseId?: string }
   | { name: 'sandbox' }
   | { name: 'settings' }
   | { name: 'settings-feedback' }
@@ -29,6 +29,27 @@ function parseConceptIdsQuery(rawQuery: string): string[] {
   return conceptIds;
 }
 
+function parseCourseIdQuery(rawQuery: string): string | undefined {
+  const params = new URLSearchParams(rawQuery);
+  const raw = (params.get('course') ?? '').trim();
+  return CONCEPT_SLUG_RE.test(raw) ? raw : undefined;
+}
+
+function buildReviewPracticeHash(
+  basePath: '#/review' | '#/practice',
+  conceptIds?: string[],
+  courseId?: string,
+): string {
+  const params: string[] = [];
+  if (courseId && CONCEPT_SLUG_RE.test(courseId)) {
+    params.push(`course=${encodeURIComponent(courseId)}`);
+  }
+  if (conceptIds && conceptIds.length > 0) {
+    params.push(`concepts=${conceptIds.map(encodeURIComponent).join(',')}`);
+  }
+  return params.length > 0 ? `${basePath}?${params.join('&')}` : basePath;
+}
+
 export function parseHashRoute(hash: string): AppRoute {
   const normalized = hash.startsWith('#') ? hash.slice(1) : hash;
   const [rawPath, rawQuery = ''] = normalized.split('?');
@@ -39,11 +60,21 @@ export function parseHashRoute(hash: string): AppRoute {
   }
   if (cleanPath === '/review') {
     const conceptIds = parseConceptIdsQuery(rawQuery);
-    return conceptIds.length > 0 ? { name: 'review', conceptIds } : { name: 'review' };
+    const courseId = parseCourseIdQuery(rawQuery);
+    return {
+      name: 'review',
+      ...(conceptIds.length > 0 ? { conceptIds } : {}),
+      ...(courseId ? { courseId } : {}),
+    };
   }
   if (cleanPath === '/practice') {
     const conceptIds = parseConceptIdsQuery(rawQuery);
-    return conceptIds.length > 0 ? { name: 'practice', conceptIds } : { name: 'practice' };
+    const courseId = parseCourseIdQuery(rawQuery);
+    return {
+      name: 'practice',
+      ...(conceptIds.length > 0 ? { conceptIds } : {}),
+      ...(courseId ? { courseId } : {}),
+    };
   }
   if (cleanPath === '/sandbox') {
     return { name: 'sandbox' };
@@ -85,13 +116,9 @@ export function routeToHash(route: AppRoute): string {
     case 'lesson':
       return `#/lesson/${route.lessonId}`;
     case 'review':
-      return route.conceptIds && route.conceptIds.length > 0
-        ? `#/review?concepts=${route.conceptIds.map(encodeURIComponent).join(',')}`
-        : '#/review';
+      return buildReviewPracticeHash('#/review', route.conceptIds, route.courseId);
     case 'practice':
-      return route.conceptIds && route.conceptIds.length > 0
-        ? `#/practice?concepts=${route.conceptIds.map(encodeURIComponent).join(',')}`
-        : '#/practice';
+      return buildReviewPracticeHash('#/practice', route.conceptIds, route.courseId);
     case 'sandbox':
       return '#/sandbox';
     case 'settings':

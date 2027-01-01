@@ -2,6 +2,7 @@ import { SWING_PRESET_IDS, SWING_PRESET_VALUES } from '../contract/index.ts';
 import type {
   BlockResult,
   CompiledCourse,
+  CompiledReviewPool,
   CompiledReviewPoolItem,
   ConceptProgress,
   DrumKit,
@@ -60,6 +61,7 @@ export interface ReviewSession {
 
 export interface CreateReviewSessionOptions {
   conceptIds?: string[];
+  courseId?: string;
   nowIso?: string;
   rng?: () => number;
   maxItems?: number;
@@ -67,6 +69,7 @@ export interface CreateReviewSessionOptions {
 
 export interface CreatePracticeSessionOptions {
   conceptIds?: string[];
+  courseId?: string;
   nowIso?: string;
   rng?: () => number;
   maxItems?: number;
@@ -131,14 +134,40 @@ function varyAudioSpec(
   return next;
 }
 
+function normalizeCourses(
+  courseOrCourses: CompiledCourse | readonly CompiledCourse[],
+): readonly CompiledCourse[] {
+  return Array.isArray(courseOrCourses) ? courseOrCourses : [courseOrCourses as CompiledCourse];
+}
+
+function buildPoolIndex(
+  courses: readonly CompiledCourse[],
+): {
+  poolByConcept: Map<string, CompiledReviewPool>;
+  ownerCourseByConcept: Map<string, string>;
+} {
+  const poolByConcept = new Map<string, CompiledReviewPool>();
+  const ownerCourseByConcept = new Map<string, string>();
+  for (const course of courses) {
+    for (const [conceptId, pool] of Object.entries(course.pools)) {
+      if (!poolByConcept.has(conceptId)) {
+        poolByConcept.set(conceptId, pool);
+        ownerCourseByConcept.set(conceptId, course.id);
+      }
+    }
+  }
+  return { poolByConcept, ownerCourseByConcept };
+}
+
 export function getDueConceptIds(
   progress: ProgressState,
-  course?: CompiledCourse,
+  courseOrCourses?: CompiledCourse | readonly CompiledCourse[],
   nowIso: string = new Date().toISOString(),
 ): string[] {
+  const courses = courseOrCourses ? normalizeCourses(courseOrCourses) : undefined;
   const due: Array<{ id: string; dueAt: string; box: number }> = [];
   for (const [conceptId, concept] of Object.entries(progress.concepts)) {
-    if (course && course.pools[conceptId] === undefined) {
+    if (courses && !courses.some((course) => course.pools[conceptId] !== undefined)) {
       continue;
     }
     if (concept.dueAt <= nowIso) {
@@ -262,13 +291,15 @@ export function applyReviewVariation(
 }
 
 export function createReviewSession(
-  course: CompiledCourse,
+  courseOrCourses: CompiledCourse | readonly CompiledCourse[],
   progress: ProgressState,
   options: CreateReviewSessionOptions = {},
 ): ReviewSession {
   const nowIso = options.nowIso ?? new Date().toISOString();
   const rng = options.rng ?? Math.random;
   const maxItems = options.maxItems ?? MAX_REVIEW_SESSION_ITEMS;
+  const allCourses = normalizeCourses(courseOrCourses);
+  const { poolByConcept, ownerCourseByConcept } = buildPoolIndex(allCourses);
 
   const requestedIds: string[] = [];
   const seenRequested = new Set<string>();
@@ -281,14 +312,53 @@ export function createReviewSession(
   const hasScope = requestedIds.length > 0;
   const scopeSet = hasScope ? new Set(requestedIds) : null;
 
-  const allDueIds = getDueConceptIds(progress, course, nowIso);
+  const filteredCourses =
+    !hasScope && options.courseId
+      ? allCourses.filter((course) => course.id === options.courseId)
+      : allCourses;
+
+  const allDueIds = getDueConceptIds(progress, filteredCourses, nowIso);
   // Strict intersection prevents crafted URLs from reviewing non-due or unknown concepts early.
-  const filteredDueIds = scopeSet ? allDueIds.filter((id) => scopeSet.has(id)) : allDueIds;
-  const dueIds = filteredDueIds.slice(0, Math.max(0, maxItems));
+  let orderedDueIds = scopeSet ? allDueIds.filter((id) => scopeSet.has(id)) : allDueIds;
+
+  // Global multi-course sessions interleave round-robin across courses sorted by urgency.
+  if (!hasScope && !options.courseId && filteredCourses.length > 1) {
+    const buckets = new Map<string, string[]>();
+    for (const conceptId of orderedDueIds) {
+      const ownerId = ownerCourseByConcept.get(conceptId) ?? '';
+      const bucket = buckets.get(ownerId) ?? [];
+      bucket.push(conceptId);
+      buckets.set(ownerId, bucket);
+    }
+    const orderedBuckets = [...buckets.entries()]
+      .sort((a, b) => {
+        const idxA = orderedDueIds.indexOf(a[1][0]!);
+        const idxB = orderedDueIds.indexOf(b[1][0]!);
+        return idxA - idxB;
+      })
+      .map(([, list]) => list);
+    const interleaved: string[] = [];
+    let round = 0;
+    let added = true;
+    while (added) {
+      added = false;
+      for (const bucket of orderedBuckets) {
+        const nextId = bucket[round];
+        if (nextId !== undefined) {
+          interleaved.push(nextId);
+          added = true;
+        }
+      }
+      round += 1;
+    }
+    orderedDueIds = interleaved;
+  }
+
+  const dueIds = orderedDueIds.slice(0, Math.max(0, maxItems));
   const items: ReviewSessionItem[] = [];
 
   for (const conceptId of dueIds) {
-    const pool = course.pools[conceptId];
+    const pool = poolByConcept.get(conceptId);
     if (!pool || pool.items.length === 0) {
       continue;
     }
@@ -336,9 +406,15 @@ function shuffleWithRng<T>(input: readonly T[], rng: () => number): T[] {
 
 export function getPracticeConceptCandidates(
   progress: ProgressState,
-  course: CompiledCourse,
-  options: { prioritizeConceptIds?: string[] } = {},
+  courseOrCourses: CompiledCourse | readonly CompiledCourse[],
+  options: { prioritizeConceptIds?: string[]; courseId?: string } = {},
 ): string[] {
+  const allCourses = normalizeCourses(courseOrCourses);
+  const filteredCourses = options.courseId
+    ? allCourses.filter((course) => course.id === options.courseId)
+    : allCourses;
+  const { poolByConcept } = buildPoolIndex(filteredCourses);
+
   const priorityOrder = new Map<string, number>();
   for (const conceptId of options.prioritizeConceptIds ?? []) {
     if (!priorityOrder.has(conceptId)) {
@@ -355,7 +431,7 @@ export function getPracticeConceptCandidates(
   }> = [];
 
   for (const [conceptId, concept] of Object.entries(progress.concepts)) {
-    const pool = course.pools[conceptId];
+    const pool = poolByConcept.get(conceptId);
     if (!pool || pool.items.length === 0) {
       continue;
     }
@@ -389,13 +465,20 @@ export function getPracticeConceptCandidates(
 
 export function hasPracticeableConcepts(
   progress: ProgressState,
-  course: CompiledCourse,
+  courseOrCourses: CompiledCourse | readonly CompiledCourse[],
+  courseId?: string,
 ): boolean {
-  return getPracticeConceptCandidates(progress, course).length > 0;
+  return (
+    getPracticeConceptCandidates(
+      progress,
+      courseOrCourses,
+      courseId ? { courseId } : undefined,
+    ).length > 0
+  );
 }
 
 export function createPracticeSession(
-  course: CompiledCourse,
+  courseOrCourses: CompiledCourse | readonly CompiledCourse[],
   progress: ProgressState,
   options: CreatePracticeSessionOptions = {},
 ): ReviewSession {
@@ -405,6 +488,8 @@ export function createPracticeSession(
     1,
     options.itemsPerConcept ?? PRACTICE_TARGET_ITEMS_PER_CONCEPT,
   );
+  const allCourses = normalizeCourses(courseOrCourses);
+  const { poolByConcept } = buildPoolIndex(allCourses);
 
   const requestedIds: string[] = [];
   const seenRequested = new Set<string>();
@@ -413,7 +498,7 @@ export function createPracticeSession(
       continue;
     }
     seenRequested.add(conceptId);
-    const pool = course.pools[conceptId];
+    const pool = poolByConcept.get(conceptId);
     if (pool && pool.items.length > 0) {
       requestedIds.push(conceptId);
     }
@@ -422,10 +507,14 @@ export function createPracticeSession(
   const targetConceptIds =
     requestedIds.length > 0
       ? requestedIds
-      : getPracticeConceptCandidates(progress, course);
+      : getPracticeConceptCandidates(
+          progress,
+          allCourses,
+          options.courseId ? { courseId: options.courseId } : undefined,
+        );
 
   const queues = targetConceptIds.map((conceptId) => {
-    const pool = course.pools[conceptId]!;
+    const pool = poolByConcept.get(conceptId)!;
     const unskipped = pool.items.filter(
       (candidate) => progress.items[candidate.id]?.skippedContentHash !== candidate.contentHash,
     );

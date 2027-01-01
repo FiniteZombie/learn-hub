@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { FeedbackPayloadSchema } from './feedback.ts';
-import { ConceptIdSchema, FeedbackIdSchema, LessonIdSchema, StepIdSchema } from './ids.ts';
+import {
+  ConceptIdSchema,
+  CourseIdSchema,
+  FeedbackIdSchema,
+  LessonIdSchema,
+  StepIdSchema,
+} from './ids.ts';
 
 const IsoTimestampSchema = z
   .string()
@@ -89,6 +95,10 @@ export const ThemeModeSchema = z
   .enum(['dark', 'light', 'system'])
   .describe('Preferred UI color theme; system follows the OS prefers-color-scheme setting.');
 
+export const ReviewScopeSchema = z
+  .enum(['all', 'course'])
+  .describe('Default Home review pill scope: global interleaved across all cities or filtered to active city.');
+
 export const SettingsSchema = z
   .object({
     version: z.literal(1),
@@ -105,6 +115,12 @@ export const SettingsSchema = z
       .describe('Default-off toggle that crops Android notification previews from shared screenshots when enabled.'),
     themeMode: ThemeModeSchema.default('dark').describe(
       'Preferred color theme (OLED dark default, crisp light, or follow system).',
+    ),
+    activeCourseId: CourseIdSchema.default('drum-sequencing').describe(
+      'Most recently viewed city lane persisted across sessions.',
+    ),
+    reviewScope: ReviewScopeSchema.default('all').describe(
+      'Global interleaved due queue across all courses or filtered to the active course.',
     ),
     lastExportedAt: IsoTimestampSchema.optional(),
     backupNudgeDismissedAt: IsoTimestampSchema.optional().describe(
@@ -161,6 +177,7 @@ export type ProgressState = z.infer<typeof ProgressStateSchema>;
 export type ProgressBackupEnvelope = z.infer<typeof ProgressBackupEnvelopeSchema>;
 export type ProgressBackupInput = z.infer<typeof ProgressBackupInputSchema>;
 export type ThemeMode = z.infer<typeof ThemeModeSchema>;
+export type ReviewScope = z.infer<typeof ReviewScopeSchema>;
 export type Settings = z.infer<typeof SettingsSchema>;
 export type FeedbackOutboxAttachment = z.infer<typeof FeedbackOutboxAttachmentSchema>;
 export type FeedbackOutboxStatus = z.infer<typeof FeedbackOutboxStatusSchema>;

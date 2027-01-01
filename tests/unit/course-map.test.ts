@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import type { CompiledCourse, CompiledLesson } from '../../src/contract/index.ts';
 import {
   buildCourseMapModel,
+  buildMetroDagModel,
   buildParallelBusPath,
   createInitialProgress,
 } from '../../src/engine/index.ts';
@@ -253,5 +254,82 @@ describe('buildCourseMapModel', () => {
     assert.equal(node('l3').hiddenSideRailCount, 1);
     assert.equal(node('l5').hiddenSideRailCount, 1);
     assert.equal(node('l2').hiddenSideRailCount, 0);
+  });
+
+  it('builds Arrival Platforms for cross-course prereqs and transitions Metro DAG edge states', () => {
+    const now = new Date(2026, 11, 30, 10, 0);
+    const futureIso = new Date(now.getTime() + 3 * 86_400_000).toISOString();
+
+    const keys: CompiledCourse = {
+      id: 'keys-scales-and-ear',
+      title: 'keys, scales & ear',
+      shortTitle: 'keys',
+      cityTheme: 'jungle-canopy',
+      wave: 'wave-1',
+      summary: 'keys',
+      concepts: [{ id: 'k-third', title: 'major/minor 3rd', summary: 's' }],
+      units: [{ id: 'k-u1', title: 'u1', summary: 'u1', lessonIds: ['k-l1'] }],
+      upcomingUnits: [],
+      lessons: { 'k-l1': makeLesson('k-l1', 'major vs minor 3rd', ['k-third']) },
+      pools: {},
+    };
+
+    const chords: CompiledCourse = {
+      id: 'chords-and-progressions',
+      title: 'chords & progressions',
+      shortTitle: 'chords',
+      cityTheme: 'neon-zen-creek',
+      wave: 'wave-1',
+      summary: 'chords',
+      concepts: [{ id: 'c-triad', title: 'triad shapes', summary: 's' }],
+      units: [{ id: 'c-u1', title: 'u1', summary: 'u1', lessonIds: ['c-l1'] }],
+      upcomingUnits: [],
+      lessons: { 'c-l1': makeLesson('c-l1', 'triad shapes', ['c-triad'], ['k-third']) },
+      pools: {},
+    };
+
+    // Unstarted -> blocking edge & blocked Arrival Platform.
+    const progBox1 = createInitialProgress('2026-12-30');
+    progBox1.concepts['k-third'] = {
+      box: 1,
+      dueAt: futureIso,
+      passCount: 0,
+      failCount: 1,
+    };
+
+    const chordsMapBlocked = buildCourseMapModel(chords, progBox1, {
+      now,
+      allCourses: [keys, chords],
+    });
+    assert.equal(chordsMapBlocked.arrivalPlatforms.length, 1);
+    assert.equal(chordsMapBlocked.arrivalPlatforms[0]?.allMet, false);
+    assert.equal(chordsMapBlocked.nodes[0]?.crossCoursePrereqs[0]?.sourceCourseId, 'keys-scales-and-ear');
+    assert.equal(chordsMapBlocked.nodes[0]?.crossCoursePrereqs[0]?.met, false);
+
+    const dagBlocked = buildMetroDagModel([keys, chords], progBox1, { now });
+    const edgeBlocked = dagBlocked.edges.find((e) => e.id === 'keys->chords')!;
+    assert.equal(edgeBlocked.status, 'blocking');
+    assert.equal(edgeBlocked.blocker?.targetLessonId, 'k-l1');
+    const arrangeEdge = dagBlocked.edges.find((e) => e.id === 'chords->arrange')!;
+    assert.equal(arrangeEdge.status, 'unstarted');
+    assert.equal(dagBlocked.stations.find((s) => s.courseId === 'loop-to-track-arrangement')?.isLive, false);
+
+    // Box 2 -> energized edge & energized Arrival Platform.
+    const progBox2 = createInitialProgress('2026-12-30');
+    progBox2.concepts['k-third'] = {
+      box: 2,
+      dueAt: futureIso,
+      passCount: 1,
+      failCount: 0,
+    };
+    const chordsMapOpen = buildCourseMapModel(chords, progBox2, {
+      now,
+      allCourses: [keys, chords],
+    });
+    assert.equal(chordsMapOpen.arrivalPlatforms[0]?.allMet, true);
+    assert.equal(chordsMapOpen.nodes[0]?.crossCoursePrereqs[0]?.met, true);
+
+    const dagOpen = buildMetroDagModel([keys, chords], progBox2, { now });
+    assert.equal(dagOpen.edges.find((e) => e.id === 'keys->chords')?.status, 'energized');
   });
 });

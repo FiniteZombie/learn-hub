@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { parseHashRoute, routeToHash } from '../../src/app/router.ts';
 import type { IdsLedger, Settings } from '../../src/contract/index.ts';
+import { SettingsSchema } from '../../src/contract/index.ts';
 import {
   buildProgressBackupFilename,
   createProgressBackupEnvelope,
@@ -246,5 +247,41 @@ describe('router #/review, #/practice, and #/dev/map support', () => {
     assert.deepEqual(parseHashRoute('#/settings/feedback'), { name: 'settings-feedback' });
     assert.equal(routeToHash({ name: 'settings-feedback' }), '#/settings/feedback');
     assert.deepEqual(parseHashRoute('#/'), { name: 'home' });
+    assert.deepEqual(parseHashRoute('#/review?course=drum-sequencing'), {
+      name: 'review',
+      courseId: 'drum-sequencing',
+    });
+    assert.deepEqual(
+      parseHashRoute('#/review?course=drum-sequencing&concepts=quarter-note-pulse'),
+      {
+        name: 'review',
+        courseId: 'drum-sequencing',
+        conceptIds: ['quarter-note-pulse'],
+      },
+    );
+    assert.equal(
+      routeToHash({ name: 'review', courseId: 'drum-sequencing' }),
+      '#/review?course=drum-sequencing',
+    );
+    assert.equal(
+      routeToHash({
+        name: 'practice',
+        courseId: 'drum-sequencing',
+        conceptIds: ['quarter-note-pulse'],
+      }),
+      '#/practice?course=drum-sequencing&concepts=quarter-note-pulse',
+    );
+  });
+
+  it('migrates legacy settings without activeCourseId or reviewScope', () => {
+    const parsed = SettingsSchema.parse({
+      version: 1,
+      githubOwner: 'FiniteZombie',
+      githubRepo: 'learn-hub',
+      dailyGoalXp: 30,
+      cropStatusBarDefault: false,
+    });
+    assert.equal(parsed.activeCourseId, 'drum-sequencing');
+    assert.equal(parsed.reviewScope, 'all');
   });
 });
