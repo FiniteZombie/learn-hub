@@ -23,7 +23,7 @@ Route new bugs, ideas, features, and lessons to the lightest lane that matches h
 ### fast routing rules
 
 - **Just spotted a bug or small idea while playing?** Flag it in-app or share a screenshot — never break flow to open a chat.
-- **Brainstorming any visual/UX change (default UX precedent)?** Start **prototypes-first** via `.agents/skills/design-prototypes/SKILL.md`: either kick off a direct `/swarm` (`Gemini Neon High`) pitching your own layout ideas + an optional agent wildcard, or file an async feedback/issue request. Tap through the live GitHub Pages prototypes on your phone first—then either pick/remix straight into a fresh `/plan` (`Orchestrator`) build, or run a short visual-anchored `/grill-me` *after* tapping the prototypes if non-visual edge cases remain.
+- **Brainstorming any visual/UX change (default UX precedent)?** Start **prototypes-first** via `.agents/skills/design-prototypes/SKILL.md`: in live Laptop/Remote chats, launch a `/swarm` (`Gemini Neon High`) using **Stage 1A (native Antigravity HTML Artifacts)** in the Side Pane (with an optional 1-line local LAN server for Pixel OLED checks) so you can iterate live in seconds and lock `docs/specs/<slug>.md` + only the final reference HTML(s) when happy. Reserve **Stage 1B (GitHub Pages + `needs-you` issue comments)** strictly for async unattended phone-flag / GitHub Issue requests.
 - **Designing non-visual mechanics, strategy, or post-prototype edge cases?** Run `/grill-me` (`Gemini Neon High`) to lock `docs/specs/<slug>.md`, then open a **brand-new chat** running `/plan` (`Orchestrator`) to implement.
 - **Clear goal, don't care about pixel hand-holding, want research rigor?** Run `/goal` (`Orchestrator`, or `Gemini Neon High` if research/engine-heavy) and let it research, document rules in `PEDAGOGY_PLAYBOOK.md`, build, verify, and auto-merge.
 - **Want new lessons?** Use Laptop `/run-workflow` on `scripts/workflows/author-unit.py` (single unit or multi-unit batch) or Remote `/swarm` from your phone for a single unit.
@@ -69,26 +69,27 @@ Follow .agents/skills/workflow-advisor/SKILL.md and audit where learn-hub stands
 
 ### 2. prototypes-first UX exploration (`design-prototypes`)
 
-Preferred default for visual UX brainstorming so you can tap real mobile screens on GitHub Pages before answering abstract design questions or touching `src/app/`.
+Preferred default for visual UX brainstorming so you can tap real interactive mobile screens and iterate live before touching `src/app/`.
 
-**Direct `/swarm` (pitch your own variants)** — Surface: Remote or Laptop · Model: `Gemini Neon (High)`
+**Direct `/swarm` — Stage 1A Artifacts-First (default for live Laptop/Remote chats)** — Model: `Gemini Neon (High)`
 
 ```text
-/swarm Explore interactive mobile UX prototypes for <feature> under public/prototypes/<slug>/ per .agents/skills/design-prototypes/SKILL.md (Stage 1 only — do NOT edit src/app/). Read relevant docs/specs/ and current app styling/tokens first (never spoil lesson answers or pattern strings).
+/swarm Explore interactive mobile UX prototypes for <feature> per .agents/skills/design-prototypes/SKILL.md Stage 1A (Artifacts-First — do NOT edit repo files under src/, public/, tests/, or changes/, do NOT commit, and do NOT open GitHub issues or PRs). Read relevant docs/specs/ and current app styling/tokens first (never spoil lesson answers or pattern strings).
 
-Build genuinely distinct options (one disjoint option-*.html file per worker, preserving OLED cyberpunk dark + light toggle, lowercase labels, colorblind-safe states, >= 48 px touch targets, zero overflow at 411x816 and 360x800, and ?clean=1 demo toolbar toggle):
+Build genuinely distinct, self-contained HTML prototypes into the coordinator's artifact scratch directory (dual-framed: centered 411x816 OLED phone frame with 360x800 toggle + external scenario controls on desktop, full-bleed on <= 480 px or ?clean=1; lowercase labels, colorblind-safe states, >= 48 px touch targets, zero overflow, zero external CDNs):
 - Option A: <your idea 1>
 - Option B: <your idea 2>
 - Option C: <your idea 3, or "agent wildcard direction">
+(If exploring visual themes alongside layouts, split a dedicated theme-lab.html that varies node/road shape language while keeping functional mastery/status grammar invariant.)
 
-Coordinator builds index.html comparison hub, captures & visually inspects 411x816 PNG previews under previews/, extends tests/e2e/prototypes.spec.ts, runs npm run check && npm run build && npx playwright test, adds changes/<slug>-prototypes.yaml, and opens an auto-merge Stage 1 PR (plus per-option preview comments labeled needs-you on a tracking GitHub Issue).
+Have one @verifier run a scratch Node + Playwright check at 411x816 and 360x800 (?clean=1) and flag OLED dark screenshots for the Swarm Overview timeline. Coordinator inspects every PNG, publishes all final HTML files as UserFacing Antigravity HTML Artifacts (using the zero-token stub -> copy -> edit_file refresh pattern), prints an optional 1-line LAN Node server command for Pixel OLED checks, and keeps workers alive for live in-chat tweaking until I say "lock it in".
 ```
 
-**Async via phone feedback / GitHub Issue** — Surface: In-app **Settings -> send feedback** (`feature`) or GitHub Issue
+**Async via phone feedback / GitHub Issue — Stage 1B (unattended phone-away fallback)** — Surface: In-app **Settings -> send feedback** (`feature`) or GitHub Issue
 
 ```text
 Feature / UX idea: <describe the screen or interaction you want to improve>.
-Please explore 2–3 interactive HTML prototype options first per .agents/skills/design-prototypes/SKILL.md (Stage 1: publish under public/prototypes/<slug>/, post previews and live links on this issue, and label needs-you before touching src/app/).
+Please explore 2–3 interactive HTML prototype options first per .agents/skills/design-prototypes/SKILL.md Stage 1B (publish under public/prototypes/<slug>/, post previews and live links on this issue, and label needs-you before touching src/app/).
 ```
 
 ### 3. spec interview -> fresh implementation (`/grill-me` -> `/plan`)
@@ -212,7 +213,7 @@ Use **in-app Flag / Screenshot Share / GitHub Issue** whenever something can hap
 
 ### q: when should i use `design-prototypes` vs. live `/grill-me` in chat?
 
-Default to **prototypes-first (`design-prototypes`)** for any visual or UX brainstorming—either via a direct `/swarm` (pitching your own layout ideas + an optional agent wildcard) or an async feedback/GitHub Issue—so you can tap real HTML screens on your phone before making calls. Reserve **live `/grill-me`** for non-visual mechanics/strategy or a quick visual-anchored follow-up *after* tapping live prototypes to lock edge cases into `docs/specs/<slug>.md`.
+Default to **prototypes-first (`design-prototypes`)** for any visual or UX brainstorming: in live chats, Stage 1A renders interactive HTML Artifacts right in Antigravity's Side Pane (with an optional 1-line LAN preview for your Pixel) so you can tweak, mix, and even drop reference photos in minutes without waiting on GitHub PR/Pages round-trips — only locking `docs/specs/<slug>.md` + the final reference HTML(s) into git once you're happy. Reserve Stage 1B (GitHub Pages + `needs-you`) for async unattended phone-flag issues, and reserve **live `/grill-me`** for non-visual mechanics/strategy or post-prototype edge cases.
 
 ### q: why start a fresh chat between `/grill-me` and `/plan` (or stage 1 prototypes and stage 2 build)?
 
