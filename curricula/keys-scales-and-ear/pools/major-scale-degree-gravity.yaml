@@ -1,0 +1,326 @@
+conceptId: major-scale-degree-gravity
+items:
+  - id: major-scale-degree-gravity-p1-four-vs-seven-lead-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: which lead phrase settles softly downward by 1 semitone (4 to 3)?
+      focusTag: degree
+      correctChoice: B
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: F
+            mode: major
+          bpm: 94
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          leadVoice: square_lead
+          contextIntro:
+            type: drone
+            tonicNote: F3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [F3]
+              durationSteps: 16
+              velocity: x
+            - voice: lead
+              step: 2
+              notes: [E5]
+              durationSteps: 6
+              velocity: X
+            - voice: lead
+              step: 8
+              notes: [F5]
+              durationSteps: 8
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: F
+            mode: major
+          bpm: 94
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          leadVoice: square_lead
+          contextIntro:
+            type: drone
+            tonicNote: F3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [F3]
+              durationSteps: 16
+              velocity: x
+            - voice: lead
+              step: 2
+              notes: [Bb4]
+              durationSteps: 6
+              velocity: X
+            - voice: lead
+              step: 8
+              notes: [A4]
+              durationSteps: 8
+              velocity: x
+      explanation: degree 4 leans gently downward by 1 semitone onto bright pillar 3, whereas leading tone 7 pulls urgently upward by 1 semitone into upper home 1'.
+    hints:
+      - track the direction of the second lead note over the steady tonic drone.
+      - one phrase climbs tightly upward by 1 semitone into the upper tonic.
+      - pick the phrase that relaxes downward by 1 semitone onto stable major 3.
+    variation:
+      keys: [D, E, F, G]
+      leadVoices: [square_lead, warm_saw]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: major-scale-degree-gravity-p2-pillar-vs-fourth-mc
+    blockType: multiple_choice
+    props:
+      prompt: in this 2-bar clip, which degree creates bar 2's soft downward lean compared to bar 1?
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: G
+          mode: major
+        bpm: 92
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        keysVoice: epiano
+        contextIntro:
+          type: drone
+          tonicNote: G3
+          includeFifth: true
+          durationSec: 1.4
+        events:
+          - voice: pad
+            step: 0
+            notes: [G3]
+            durationSteps: 16
+            velocity: x
+          - voice: keys
+            step: 2
+            notes: [B4]
+            durationSteps: 12
+            velocity: X
+        bar2Events:
+          - voice: pad
+            step: 0
+            notes: [G3]
+            durationSteps: 16
+            velocity: x
+          - voice: keys
+            step: 2
+            notes: [C5]
+            durationSteps: 12
+            velocity: X
+      options:
+        - id: degree-4-leaning-to-3
+          label: degree 4, leaning 1 semitone down into 3
+        - id: degree-5-hollow-anchor
+          label: degree 5, locking hollow above home
+          diagnosticTag: mistakes_fourth_for_fifth
+        - id: degree-7-leading-tone
+          label: degree 7, pulling 1 semitone up to 1'
+          diagnosticTag: confuses_leading_tone_and_flat_seventh
+        - id: degree-3-up-octave
+          label: degree 3 jumped up an octave
+          diagnosticTag: confuses_pitch_height_with_degree
+      correctOptionId: degree-4-leaning-to-3
+      shuffleOptions: true
+      explanation: bar 1 rests on bright major 3, and bar 2 steps up just 1 semitone onto degree 4—creating a soft pull wanting to settle back down into 3.
+    hints:
+      - listen to bar 1 settling calmly on bright major 3 over the locked drone.
+      - hear how bar 2 nudges upward by only 1 semitone instead of leaping to a new anchor.
+      - notice the gentle downward gravity pulling bar 2 right back to bar 1's pitch.
+    variation:
+      keys: [F, G, A]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: major-scale-degree-gravity-p3-lock-leading-tone-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: hear the cadence and lock leading tone 7 pulling up into 1'.
+      keyContext:
+        tonic: F
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: tonic_only
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      targetNotes: [E4]
+      backingContext:
+        type: cadence
+        chords:
+          - [F3, A3, C4]
+          - [Bb3, D4, F4]
+          - [C4, E4, G4]
+          - [F3, A3, C4]
+        introSec: 1.8
+      explanation: leading tone 7 sits just 1 semitone directly below the highlighted tonic 1', creating major's tightest upward magnetic pull home.
+    hints:
+      - tap play target and notice how urgently the target note scrapes just under upper home 1'.
+      - spot the highlighted tonic key and look immediately 1 semitone to its left.
+      - audition your pick with play mine—leading tone 7 feels 1 half step shy of resolving up to 1'.
+    variation:
+      keys: [D, F, G]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: major-scale-degree-gravity-p4-lock-fourth-groove-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: hear degree 4 leaning down toward 3 over the groove and lock 4.
+      keyContext:
+        tonic: G
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      targetNotes: [C4]
+      backingContext:
+        type: groove
+        bpm: 96
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: X...|....|x...|..x.
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 24
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 28
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+      explanation: degree 4 sits 5 semitones above the dotted tonic—just 1 semitone above bright 3—so it leans softly downward over the 1-5 bass groove.
+    hints:
+      - locate the neutral tonic dot on the bare keys, then count upward across white and black keys.
+      - bright major 3 is 4 semitones above tonic 1; degree 4 sits 1 semitone higher at 5 semitones.
+      - compare play mine against play target—degree 4 carries a gentle rub rather than locking hollow like 5.
+    variation:
+      keys: [E, F, G, A]
+      bpm: [88, 110]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: major-scale-degree-gravity-p5-expand-pent-to-major-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: add degrees 4 and 7 to expand major pentatonic into full 7-note major.
+      keyContext:
+        tonic: F
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 7
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: note_names
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      starterNotes: [F3, G3, A3, C4, D4]
+      targetNotes: [F3, G3, A3, Bb3, C4, D4, E4]
+      backingContext:
+        type: drone
+        tonicNote: F3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: adding degree 4 (1 semitone above 3) and leading tone 7 (1 semitone below upper 1') fills both pentatonic gaps and brings full major half-step gravity online.
+    hints:
+      - keep all 5 pre-selected pentatonic notes lit and look for the two wider gaps.
+      - place degree 4 just 1 semitone above major 3 to close the lower gap.
+      - place leading tone 7 just 1 semitone below the upper highlighted tonic 1'.
+    variation:
+      keys: [D, E, F, G, A]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: major-scale-degree-gravity-p6-repair-flat-seven-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: raise the slipped b7 up 1 semitone to restore major's 7 pull.
+      keyContext:
+        tonic: F
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 7
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      lockedNotes: [F3, A3, C4]
+      starterNotes: [G3, Bb3, D4, Eb4]
+      targetNotes: [F3, G3, A3, Bb3, C4, D4, E4]
+      backingContext:
+        type: drone
+        tonicNote: F3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: the locked 1-3-5 pillars and degrees 2, 4, and 6 stay put; shifting the top note up 1 semitone from b7 to 7 restores major's crisp half-step magnet into 1'.
+    hints:
+      - compare play mine with play target—the first six ascending notes already match.
+      - listen at the very top of the scale where the seventh note sits a whole step too low.
+      - toggle off that lowered b7 key and select the key 1 semitone higher, right under upper 1'.
+    variation:
+      keys: [D, F, G, A]
+      keysVoices: [epiano, pluck, organ]

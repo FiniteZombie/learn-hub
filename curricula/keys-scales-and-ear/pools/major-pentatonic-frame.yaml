@@ -1,0 +1,382 @@
+conceptId: major-pentatonic-frame
+items:
+  - id: major-pentatonic-frame-p1-maj-vs-min-pent-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: which clip plays the bright major pentatonic 1-2-3-5-6 frame over the drone?
+      focusTag: degree
+      correctChoice: B
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: F
+            mode: pentatonic_minor
+          bpm: 100
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: F3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [F3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [F4]
+              durationSteps: 2
+              velocity: X
+            - voice: keys
+              step: 2
+              notes: [Ab4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [Bb4]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 8
+              notes: [C5]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 10
+              notes: [Eb5]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 13
+              notes: [Ab4]
+              durationSteps: 3
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: F
+            mode: pentatonic_major
+          bpm: 100
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: F3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [F3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [F4]
+              durationSteps: 2
+              velocity: X
+            - voice: keys
+              step: 2
+              notes: [G4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [A4]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 8
+              notes: [C5]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 10
+              notes: [D5]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 13
+              notes: [A4]
+              durationSteps: 3
+              velocity: x
+      explanation: major pentatonic pairs 1 and 5 with bright 2, 3, and 6 for an open sunlit lift, while minor pentatonic leans dark through b3, 4, and b7.
+    hints:
+      - listen to how the phrase colors the steady tonic drone right after the opening home note.
+      - minor pentatonic leans dark with b3 and b7, while major pentatonic opens bright with 2, 3, and 6.
+      - pick the phrase whose middle and upper tones ring warm and sunlit rather than moody.
+    variation:
+      keys: [D, E, F, G, A]
+      bpm: [88, 112]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: major-pentatonic-frame-p2-minor-to-major-bass-flip-mc
+    blockType: multiple_choice
+    props:
+      prompt: in this 2-bar clip, why does bar 2 brighten into major pentatonic while the melody stays identical?
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: G
+          mode: pentatonic_major
+        bpm: 98
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: '808'
+        keysVoice: epiano
+        drums:
+          kick: X...|....|x...|..x.
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [E2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [E2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [G4]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 3
+            notes: [A4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [B4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [D5]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 12
+            notes: [E5]
+            durationSteps: 4
+            velocity: x
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [G4]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 3
+            notes: [A4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [B4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [D5]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 12
+            notes: [E5]
+            durationSteps: 4
+            velocity: x
+      options:
+        - id: relative-major-bass-shift
+          label: the bass shifts tonic 1 to the relative major root
+        - id: melody-swaps-notes
+          label: the melody swaps in higher bright notes
+          diagnosticTag: confuses_relative_major_and_minor
+        - id: pentatonic-missing-tonic
+          label: bar 1 lacked a tonic until bar 2 added one
+          diagnosticTag: confuses_pentatonic_gap_with_missing_tonic
+        - id: melody-raises-third
+          label: the melody raises b3 up to 3 on beat 1
+          diagnosticTag: confuses_major_and_minor_third
+      correctOptionId: relative-major-bass-shift
+      shuffleOptions: true
+      explanation: both bars repeat the exact same five melody notes; moving only the bass up 3 semitones re-centers tonic 1 on the relative major root so the whole frame brightens.
+    hints:
+      - focus on the low bass pulse on beat 1 of bar 1 versus bar 2 while tracking the top line.
+      - notice all five upper melody pitches stay untouched from bar 1 into bar 2.
+      - the bass foundation steps up 3 semitones to anchor home on the major partner.
+    variation:
+      keys: [G, A, Bb]
+      bpm: [88, 112]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: major-pentatonic-frame-p3-add-two-and-six-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: add degrees 2 and 6 to complete the major pentatonic frame around locked 1-3-5.
+      keyContext:
+        tonic: F
+        mode: pentatonic_major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 5
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: degrees
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      lockedNotes: [F3, A3, C4]
+      targetNotes: [F3, G3, A3, C4, D4]
+      backingContext:
+        type: drone
+        tonicNote: F3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: adding 2 (a whole step above 1) and 6 (a whole step above 5) expands the locked 1-3-5 triad into the bright five-note major pentatonic frame.
+    hints:
+      - the 1-3-5 triad is already locked—tap play target to hear the two warm bridging tones.
+      - place degree 2 halfway between locked 1 and 3, 2 semitones above home.
+      - place degree 6 one whole step (2 semitones) above locked 5.
+    variation:
+      keys: [D, F, G, A]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: major-pentatonic-frame-p4-flip-minor-to-major-pent-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: brighten this minor pentatonic into major pentatonic around locked 1 and 5.
+      keyContext:
+        tonic: E
+        mode: pentatonic_major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 5
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: note_names
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      lockedNotes: [E3, B3]
+      starterNotes: [G3, A3, D4]
+      targetNotes: [E3, 'F#3', 'G#3', B3, 'C#4']
+      backingContext:
+        type: drone
+        tonicNote: E3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: keeping 1 and 5 locked while trading b3, 4, and b7 for 2, 3, and 6 turns parallel minor pentatonic into bright major pentatonic.
+    hints:
+      - compare play mine with play target—1 and 5 stay locked while three color notes shift.
+      - clear b3 and 4, then place 2 (2 semitones up) and bright 3 (4 semitones up) above locked 1.
+      - move b7 down 1 semitone so degree 6 sits 2 semitones above locked 5.
+    variation:
+      keys: [C, D, E, G, A]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: major-pentatonic-frame-p5-bare-groove-build-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: build the full 5-note major pentatonic frame from locked 1 on bare keys.
+      keyContext:
+        tonic: G
+        mode: pentatonic_major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 5
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      lockedNotes: [G3]
+      targetNotes: [G3, A3, B3, D4, E4]
+      backingContext:
+        type: groove
+        bpm: 100
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: X...|..x.|....|x...
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 4
+            velocity: X
+          - voice: bass
+            step: 6
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [G2]
+            durationSteps: 4
+            velocity: X
+          - voice: bass
+            step: 22
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 28
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+      explanation: from any locked tonic 1, stepping +2, +4, +7, and +9 semitones builds the bright 1-2-3-5-6 major pentatonic frame without relying on labels.
+    hints:
+      - anchor 5 first (7 semitones above locked 1), then lock bright 3 (4 semitones up).
+      - drop degree 2 halfway between 1 and 3 so the bottom three notes move in whole steps.
+      - add degree 6 two semitones above 5 and compare play mine against play target.
+    variation:
+      keys: [E, F, G, A]
+      bpm: [88, 112]
+      keysVoices: [epiano, pluck, organ]

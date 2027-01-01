@@ -1,0 +1,508 @@
+id: kse-u2-major-pentatonic-frame
+title: major pentatonic frame (1-2-3-5-6)
+summary: build major pentatonic (1, 2, 3, 5, 6), contrast it with minor pentatonic, and hear tonic gravity flip shared keys.
+estimatedMinutes: 5
+teaches:
+  - major-pentatonic-frame
+uses:
+  - minor-pentatonic-frame
+steps:
+  - id: kse-u2-major-pentatonic-frame-s1-minor-vs-major-pent-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: over the same g groove, which clip plays bright major pentatonic (1-2-3-5-6)?
+      focusTag: degree
+      correctChoice: B
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: pentatonic_major
+          bpm: 98
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: G3
+            includeFifth: true
+            durationSec: 1.4
+          drums:
+            kick: X...|....|x...|....
+            snare: ....|x...|....|x...
+            hat: x.x.|x.x.|x.x.|x.x.
+          events:
+            - voice: bass
+              step: 0
+              notes: [G2]
+              durationSteps: 6
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [G2]
+              durationSteps: 6
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [G3]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 3
+              notes: [Bb3]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [C4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [D4]
+              durationSteps: 4
+              velocity: X
+            - voice: keys
+              step: 12
+              notes: [F4]
+              durationSteps: 4
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: pentatonic_major
+          bpm: 98
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: G3
+            includeFifth: true
+            durationSec: 1.4
+          drums:
+            kick: X...|....|x...|....
+            snare: ....|x...|....|x...
+            hat: x.x.|x.x.|x.x.|x.x.
+          events:
+            - voice: bass
+              step: 0
+              notes: [G2]
+              durationSteps: 6
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [G2]
+              durationSteps: 6
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [G3]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 3
+              notes: [A3]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [B3]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [D4]
+              durationSteps: 4
+              velocity: X
+            - voice: keys
+              step: 12
+              notes: [E4]
+              durationSteps: 4
+              velocity: x
+      explanation: the brighter clip climbs g-a-b-d-e (1-2-3-5-6), replacing minor pentatonic's dark b3, 4, and b7 with open 2, bright 3, and warm 6.
+    hints:
+      - listen right after the opening g—one 5-note climb stays dark and gritty, the other opens warm and bright.
+      - focus on beat 4—major pentatonic lands on a sweet, nostalgic 6 above 5 instead of edgier b7.
+
+  - id: kse-u2-major-pentatonic-frame-s2-major-pent-rule
+    blockType: markdown_callout
+    props:
+      title: major pentatonic (1-2-3-5-6)
+      emphasis: tip
+      ctaLabel: got it
+      body: |
+        major pentatonic (`1, 2, 3, 5, 6`) wraps bright `1-3-5` with open `2` and warm, nostalgic `6`—still skipping half-step magnets `4` and `7`.
+
+        swapping minor pentatonic's `4` and `b7` grit for `2` and `6` lift opens any groove up immediately.
+
+        one big catch: tonic gravity decides the mood, so moving the bass under the same `c-d-e-g-a` white keys flips bright major straight into dark minor.
+      audioPreview:
+        kind: pitched
+        keyContext:
+          tonic: C
+          mode: pentatonic_major
+        bpm: 98
+        bars: 1
+        keysVoice: epiano
+        events:
+          - voice: pad
+            step: 0
+            notes: [C3]
+            durationSteps: 16
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [C4]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 3
+            notes: [D4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [E4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [G4]
+            durationSteps: 4
+            velocity: X
+          - voice: keys
+            step: 12
+            notes: [A4]
+            durationSteps: 4
+            velocity: x
+      keyboardPreview:
+        range: 1oct
+        baseOctave: 4
+        keyContext:
+          tonic: C
+          mode: pentatonic_major
+        highlightedNotes: [C4, D4, E4, G4, A4]
+        tonicHighlight: full
+        labelMode: degrees
+
+  - id: kse-u2-major-pentatonic-frame-s3-relative-bass-flip-mc
+    blockType: multiple_choice
+    props:
+      prompt: bar 1 and bar 2 play the same 5 white keys—why does bar 2 turn dark minor?
+      shuffleOptions: true
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: C
+          mode: pentatonic_major
+        bpm: 96
+        bars: 2
+        resolveDownbeat: false
+        keysVoice: epiano
+        drums:
+          kick: X...|....|x...|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [C3]
+            durationSteps: 8
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [C3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [C4]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 3
+            notes: [D4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [E4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [G4]
+            durationSteps: 4
+            velocity: X
+          - voice: keys
+            step: 12
+            notes: [A4]
+            durationSteps: 4
+            velocity: x
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [A2]
+            durationSteps: 8
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [A2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [E2]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [C4]
+            durationSteps: 3
+            velocity: X
+          - voice: keys
+            step: 3
+            notes: [D4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [E4]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [G4]
+            durationSteps: 4
+            velocity: X
+          - voice: keys
+            step: 12
+            notes: [A4]
+            durationSteps: 4
+            velocity: x
+      options:
+        - id: bass-flips-tonic
+          label: the bass moves tonic 1 to a, flipping the shared keys minor
+        - id: shared-keys-stay-major
+          label: shared white keys stay major, so bar 2 only drops brightness
+          diagnosticTag: confuses_relative_major_and_minor
+        - id: melody-drops-tonic
+          label: bar 2 removes tonic 1 from the 5-note melody
+          diagnosticTag: confuses_pentatonic_gap_with_missing_tonic
+        - id: melody-flattens-third
+          label: the melody lowers e down to eb in bar 2
+          diagnosticTag: confuses_major_and_minor_third
+      correctOptionId: bass-flips-tonic
+      explanation: both bars play c-d-e-g-a, so the bass decides home—c bass frames bright c major pentatonic (1-2-3-5-6), while a bass reframes those exact keys as dark a minor pentatonic.
+    hints:
+      - listen to the upper melody across bar 1 and bar 2—not a single white key changes.
+      - drop your ear down to the bass line right when bar 2 begins.
+      - changing the bass anchor reframes the same 5 notes around a new home.
+
+  - id: kse-u2-major-pentatonic-frame-s4-complete-c-major-pent
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: complete c major pentatonic by adding 2 and 6 around locked 1-3-5.
+      keyContext:
+        tonic: C
+        mode: pentatonic_major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 5
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: degrees
+      showKeyBadge: true
+      lockedNotes: [C4, E4, G4]
+      targetNotes: [C4, D4, E4, G4, A4]
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: drone
+        tonicNote: C3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: d (2) bridges c and e by whole steps, and a (6) adds warm lift a whole step above g—skipping half-step magnets f (4) and b (7).
+    hints:
+      - tap play target to hear how two warm tones fill out the locked c-e-g triad.
+      - use the upper-octave degree labels to spot 2 between 1 and 3, then 6 right above 5.
+      - leave degrees 4 and 7 untouched so both added keys sit a clean whole step from the pillars.
+
+  - id: kse-u2-major-pentatonic-frame-s5-d-major-vs-minor-pent-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: over this d groove, which clip plays bright d major pentatonic (1-2-3-5-6)?
+      focusTag: degree
+      correctChoice: A
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: D
+            mode: pentatonic_major
+          bpm: 100
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: D3
+            includeFifth: true
+            durationSec: 1.4
+          drums:
+            kick: X...|....|x.x.|....
+            snare: ....|x...|....|x...
+            hat: x.x.|x.x.|x.x.|x.x.
+          events:
+            - voice: bass
+              step: 0
+              notes: [D3]
+              durationSteps: 6
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [D3]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 12
+              notes: [A2]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [D4]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 3
+              notes: [E4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [F#4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [A4]
+              durationSteps: 4
+              velocity: X
+            - voice: keys
+              step: 12
+              notes: [B4]
+              durationSteps: 4
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: D
+            mode: pentatonic_major
+          bpm: 100
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: D3
+            includeFifth: true
+            durationSec: 1.4
+          drums:
+            kick: X...|....|x.x.|....
+            snare: ....|x...|....|x...
+            hat: x.x.|x.x.|x.x.|x.x.
+          events:
+            - voice: bass
+              step: 0
+              notes: [D3]
+              durationSteps: 6
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [D3]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 12
+              notes: [A2]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [D4]
+              durationSteps: 3
+              velocity: X
+            - voice: keys
+              step: 3
+              notes: [F4]
+              durationSteps: 3
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [G4]
+              durationSteps: 2
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [A4]
+              durationSteps: 4
+              velocity: X
+            - voice: keys
+              step: 12
+              notes: [C5]
+              durationSteps: 4
+              velocity: x
+      explanation: d major pentatonic climbs d-e-f#-a-b—hitting black-key f# for bright 3 and warm b for 6—whereas d minor pentatonic uses dark f (b3), g (4), and c (b7).
+    hints:
+      - listen right after the opening d—one climb walks through open 2 into bright 3, the other jumps straight to dark b3.
+      - compare the final note on beat 4—warm 6 settles open while b7 stays edgier.
+
+  - id: kse-u2-major-pentatonic-frame-s6-build-g-major-pent
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: build g major pentatonic (1-2-3-5-6) by ear from locked g on bare keys.
+      keyContext:
+        tonic: G
+        mode: pentatonic_major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 5
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      lockedNotes: [G3]
+      targetNotes: [G3, A3, B3, D4, E4]
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: drone
+        tonicNote: G3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: g-a-b-d-e (1-2-3-5-6) crosses cleanly from the lower octave to the upper octave on d (5) and e (6), keeping all 5 notes bright with zero half-step magnets.
+    hints:
+      - tap play target and follow the 5-note climb starting from the locked g on the lower octave.
+      - walk up two whole steps from g to lock 2 and 3 (a and b), then skip the half-step magnet c (4).
+      - land 5 and 6 on the upper octave—d sits between the 2 black keys, and e sits right beside it.

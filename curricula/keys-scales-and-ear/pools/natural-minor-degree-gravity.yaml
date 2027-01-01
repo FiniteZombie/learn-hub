@@ -1,0 +1,377 @@
+conceptId: natural-minor-degree-gravity
+items:
+  - id: natural-minor-degree-gravity-p1-b6-vs-b7-lead-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: which clip drops darkly by 1 semitone onto 5 (b6 to 5)?
+      focusTag: degree
+      correctChoice: B
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: minor
+          bpm: 94
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          leadVoice: square_lead
+          contextIntro:
+            type: drone
+            tonicNote: G3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [G3]
+              durationSteps: 16
+              velocity: x
+            - voice: lead
+              step: 2
+              notes: [F5]
+              durationSteps: 5
+              velocity: X
+            - voice: lead
+              step: 8
+              notes: [G5]
+              durationSteps: 8
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: minor
+          bpm: 94
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          leadVoice: square_lead
+          contextIntro:
+            type: drone
+            tonicNote: G3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [G3]
+              durationSteps: 16
+              velocity: x
+            - voice: lead
+              step: 2
+              notes: [Eb5]
+              durationSteps: 5
+              velocity: X
+            - voice: lead
+              step: 8
+              notes: [D5]
+              durationSteps: 8
+              velocity: x
+      explanation: b6 sits 1 semitone above 5 and falls darkly onto it, while b7 leaves a whole-step cushion before stepping up into the upper tonic 1'.
+    hints:
+      - listen to the direction of the two-note lead phrase over the tonic drone.
+      - one phrase steps up a whole step into the high tonic while the other falls by 1 semitone.
+      - choose the phrase whose tense upper note drops half a step onto the stable fifth.
+    variation:
+      keys: [E, F, G, A]
+      leadVoices: [square_lead, warm_saw]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: natural-minor-degree-gravity-p2-b7-vs-leading-tone-mc
+    blockType: multiple_choice
+    props:
+      prompt: in this 2-bar clip, why does bar 1 keep natural minor's relaxed feel compared to bar 2?
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: G
+          mode: minor
+        bpm: 94
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: '808'
+        keysVoice: epiano
+        drums:
+          kick: X...|....|x...|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 6
+            velocity: x
+          - voice: pad
+            step: 0
+            notes: [G3, Bb3, D4]
+            durationSteps: 8
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [G4]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 4
+            notes: [Bb4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [F4]
+            durationSteps: 4
+            velocity: X
+          - voice: keys
+            step: 12
+            notes: [G4]
+            durationSteps: 4
+            velocity: x
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 6
+            velocity: x
+          - voice: pad
+            step: 0
+            notes: [G3, Bb3, D4]
+            durationSteps: 8
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [G4]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 4
+            notes: [Bb4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: ['F#4']
+            durationSteps: 4
+            velocity: X
+          - voice: keys
+            step: 12
+            notes: [G4]
+            durationSteps: 4
+            velocity: x
+      options:
+        - id: flat-seven-whole-step-cushion
+          label: b7 leaves a full whole-step cushion under 1 instead of scraping 1 semitone below
+        - id: leading-tone-sits-wider
+          label: raised 7 leaves a wider cushion under 1 while b7 scrapes 1 semitone below
+          diagnosticTag: confuses_leading_tone_and_flat_seventh
+        - id: bar-1-raises-sixth-dorian
+          label: bar 1 raises b6 to bright 6 for a dorian lift
+          diagnosticTag: confuses_dorian_with_natural_minor
+        - id: bar-1-swaps-fifth-for-fourth
+          label: bar 1 replaces 5 with 4 to soften the groove
+          diagnosticTag: mistakes_fourth_for_fifth
+      correctOptionId: flat-seven-whole-step-cushion
+      shuffleOptions: true
+      explanation: natural minor uses b7, leaving a relaxed whole-step cushion below 1; bar 2 tightens that approach to 7, creating a sharp 1-semitone leading-tone pull.
+    hints:
+      - focus on beat 3 of bar 1 and bar 2 right before the line lands back on 1.
+      - bar 2 nudges the approach note up 1 semitone so it scrapes urgently beneath the tonic.
+      - natural minor keeps a full whole-step gap under 1 rather than a tight half-step leading tone.
+    variation:
+      keys: [E, F, G, A]
+      bpm: [86, 108]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: natural-minor-degree-gravity-p3-lock-flat-seven-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: hear relaxed b7 a whole step below 1' after the cadence and lock it.
+      keyContext:
+        tonic: G
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: tonic_only
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      targetNotes: [F4]
+      backingContext:
+        type: cadence
+        chords:
+          - [G3, Bb3, D4]
+          - [C4, Eb4, G4]
+          - [D4, F4, A4]
+          - [G3, Bb3, D4]
+        introSec: 1.8
+      explanation: b7 sits 2 semitones (one whole step) below the tonic in either octave, giving natural minor its open, relaxed groove tension.
+    hints:
+      - let the minor cadence anchor home, then listen to the target resting below the upper tonic.
+      - count 2 semitones (a whole step) down to the left of the highlighted tonic 1.
+      - if your note scrapes tightly 1 semitone below 1, move 1 key further left from 7 to b7.
+    variation:
+      keys: [E, F, G, A]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: natural-minor-degree-gravity-p4-lock-flat-six-groove-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: hear dark b6 leaning into 5 over the groove and lock it on bare keys.
+      keyContext:
+        tonic: G
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      targetNotes: [Eb4]
+      backingContext:
+        type: groove
+        bpm: 94
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: X...|....|x...|..x.
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 24
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 28
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+      explanation: b6 sits 1 semitone above 5 (8 semitones above 1), creating natural minor's dark half-step pull back down onto 5.
+    hints:
+      - spot the dotted tonic 1 on the bare keys, then locate 5 seven semitones above it.
+      - step 1 semitone above 5 to hear that heavy, melancholic gravity leaning down.
+      - compare play mine against play target—if it lifts bright like 6, step 1 key left to b6.
+    variation:
+      keys: [E, F, G, A]
+      bpm: [86, 108]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: natural-minor-degree-gravity-p5-expand-pent-to-minor-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: add 2 and b6 to expand minor pentatonic into full 7-note natural minor.
+      keyContext:
+        tonic: E
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 7
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: note_names
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      starterNotes: [E3, G3, A3, B3, D4]
+      targetNotes: [E3, 'F#3', G3, A3, B3, C4, D4]
+      backingContext:
+        type: drone
+        tonicNote: E3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: minor pentatonic already provides 1, b3, 4, 5, and b7; adding 2 (2 semitones above 1) and b6 (1 semitone above 5) completes 7-note natural minor.
+    hints:
+      - keep all 5 pre-selected pentatonic keys active and fill only the two open gaps.
+      - place 2 two semitones above tonic 1 to bridge smoothly into b3.
+      - place b6 one semitone above 5 so the scale gains its dark half-step pull into 5.
+    variation:
+      keys: [C, D, E, G, A]
+      keysVoices: [epiano, pluck, organ]
+
+  - id: natural-minor-degree-gravity-p6-repair-raised-sixth-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: drop bright raised 6 down 1 semitone to b6 to restore natural minor.
+      keyContext:
+        tonic: E
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 7
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      lockedNotes: [E3, G3, B3]
+      starterNotes: ['F#3', A3, 'C#4', D4]
+      targetNotes: [E3, 'F#3', G3, A3, B3, C4, D4]
+      backingContext:
+        type: drone
+        tonicNote: E3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: dropping raised 6 down 1 semitone to b6 restores the dark half-step tension directly above 5, returning the scale to natural minor.
+    hints:
+      - compare play mine against play target and listen right above the locked fifth.
+      - the locked 1-b3-5 triad stays put; only the sixth degree sits 1 semitone too high.
+      - toggle off raised 6 two semitones above 5 and select the adjacent key 1 semitone above 5.
+    variation:
+      keys: [C, D, E, G, A]
+      keysVoices: [epiano, pluck, organ]
