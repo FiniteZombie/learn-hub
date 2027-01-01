@@ -44,6 +44,67 @@ const CLAP_SHEEN_MIX = 0.35;
 export const HAT_HIGHPASS_HZ = 5800;
 export const OPEN_HAT_HIGHPASS_HZ = 6000;
 
+export interface KickVelocityProfile {
+  lowpassHz: number;
+  lowpassQ: number;
+  decaySec: number;
+  gain: number;
+  pitchStartHz: number;
+  pitchEndHz: number;
+  pitchDropSec: number;
+  shaperDrive: number;
+  clickGain: number;
+  clickStartHz: number;
+  clickEndHz: number;
+  clickDecaySec: number;
+}
+
+// Velocity-scaled saturation, pitch-drop intensity, and short beater transient keep X vs x distinct above phone-speaker bass rolloff.
+export const KICK_VELOCITY_PROFILES: Record<ActiveVelocityChar, KickVelocityProfile> = {
+  X: {
+    lowpassHz: 920,
+    lowpassQ: 0.6,
+    decaySec: 0.29,
+    gain: 0.9,
+    pitchStartHz: 188,
+    pitchEndHz: 44,
+    pitchDropSec: 0.095,
+    shaperDrive: 2.4,
+    clickGain: 0.36,
+    clickStartHz: 860,
+    clickEndHz: 210,
+    clickDecaySec: 0.018,
+  },
+  x: {
+    lowpassHz: 390,
+    lowpassQ: 0,
+    decaySec: 0.2,
+    gain: 0.5,
+    pitchStartHz: 142,
+    pitchEndHz: 42,
+    pitchDropSec: 0.105,
+    shaperDrive: 1.15,
+    clickGain: 0.06,
+    clickStartHz: 480,
+    clickEndHz: 170,
+    clickDecaySec: 0.012,
+  },
+  g: {
+    lowpassHz: 180,
+    lowpassQ: 0,
+    decaySec: 0.12,
+    gain: 0.22,
+    pitchStartHz: 112,
+    pitchEndHz: 40,
+    pitchDropSec: 0.095,
+    shaperDrive: 0.8,
+    clickGain: 0,
+    clickStartHz: 0,
+    clickEndHz: 0,
+    clickDecaySec: 0,
+  },
+};
+
 interface HatVelocityProfile {
   lowpassHz: number;
   highpassQ: number;
@@ -79,12 +140,14 @@ export function computeVoiceTimbre(
 ): VoiceTimbreProfile {
   const vel = VELOCITY_PARAMS[token];
   switch (track) {
-    case 'kick':
+    case 'kick': {
+      const profile = KICK_VELOCITY_PROFILES[token];
       return {
-        filterHz: Math.max(160, 420 * vel.filterScale),
-        decaySec: 0.24 * vel.decayScale,
-        gain: 0.82 * vel.gain,
+        filterHz: profile.lowpassHz,
+        decaySec: profile.decaySec,
+        gain: profile.gain,
       };
+    }
     case 'snare':
       return {
         filterHz: Math.max(850, 1600 * vel.filterScale),
@@ -128,7 +191,11 @@ export function computeVoiceTimbre(
   }
 }
 
-const KICK_SHAPER_CURVE = createTanhCurve(1.3);
+const KICK_SHAPER_CURVES: Record<ActiveVelocityChar, Float32Array<ArrayBuffer>> = {
+  X: createTanhCurve(KICK_VELOCITY_PROFILES.X.shaperDrive),
+  x: createTanhCurve(KICK_VELOCITY_PROFILES.x.shaperDrive),
+  g: createTanhCurve(KICK_VELOCITY_PROFILES.g.shaperDrive),
+};
 const TOM_SHAPER_CURVE = createTanhCurve(1.6);
 
 interface ActiveOpenHat {
@@ -299,7 +366,7 @@ export class VoiceBank {
     const vel = VELOCITY_PARAMS[token];
     switch (track) {
       case 'kick':
-        this.triggerKick(ctx, destination, time, vel);
+        this.triggerKick(ctx, destination, time, token);
         break;
       case 'snare':
         this.triggerSnare(ctx, destination, time, vel);
@@ -328,29 +395,53 @@ export class VoiceBank {
     ctx: AudioContextLike,
     destination: AudioNodeLike,
     time: number,
-    vel: VelocityParams,
+    token: ActiveVelocityChar,
   ): void {
+    const profile = KICK_VELOCITY_PROFILES[token];
     const osc = ctx.createOscillator();
     const shaper = ctx.createWaveShaper();
     const filter = ctx.createBiquadFilter();
     const vca = ctx.createGain();
-    const decay = 0.24 * vel.decayScale;
+    const decay = profile.decaySec;
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(148, time);
-    osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+    osc.frequency.setValueAtTime(profile.pitchStartHz, time);
+    osc.frequency.exponentialRampToValueAtTime(profile.pitchEndHz, time + profile.pitchDropSec);
 
-    shaper.curve = KICK_SHAPER_CURVE;
+    shaper.curve = KICK_SHAPER_CURVES[token];
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(Math.max(160, 420 * vel.filterScale), time);
+    filter.frequency.setValueAtTime(profile.lowpassHz, time);
+    filter.Q.setValueAtTime(profile.lowpassQ, time);
 
     vca.gain.setValueAtTime(0.0001, time);
-    vca.gain.linearRampToValueAtTime(0.82 * vel.gain, time + 0.004);
+    vca.gain.linearRampToValueAtTime(profile.gain, time + 0.004);
     vca.gain.exponentialRampToValueAtTime(0.0001, time + decay);
 
     osc.connect(shaper);
     shaper.connect(filter);
+
+    if (profile.clickGain > 0 && profile.clickDecaySec > 0) {
+      const clickOsc = ctx.createOscillator();
+      const clickVca = ctx.createGain();
+      clickOsc.type = 'triangle';
+      clickOsc.frequency.setValueAtTime(profile.clickStartHz, time);
+      clickOsc.frequency.exponentialRampToValueAtTime(
+        profile.clickEndHz,
+        time + profile.clickDecaySec,
+      );
+
+      clickVca.gain.setValueAtTime(0.0001, time);
+      clickVca.gain.linearRampToValueAtTime(profile.clickGain, time + 0.002);
+      clickVca.gain.exponentialRampToValueAtTime(0.0001, time + profile.clickDecaySec);
+
+      clickOsc.connect(clickVca);
+      clickVca.connect(filter);
+
+      clickOsc.start(time);
+      clickOsc.stop(time + profile.clickDecaySec + 0.01);
+    }
+
     filter.connect(vca);
     vca.connect(destination);
 

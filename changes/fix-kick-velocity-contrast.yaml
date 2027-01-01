@@ -1,0 +1,6 @@
+date: "2027-01-01"
+timestamp: "2027-01-01T09:28:00Z"
+summary: improve kick velocity synthesis so accented X hits stand out clearly from normal x hits on phone speakers by replacing fixed pre-VCA kick saturation with per-velocity pitch-drop intensity, harmonic drive, lowpass brightness, envelope separation, and a short triangle beater transient, backed by phone-band audio regression tests and updated synth guidelines.
+feedbackIds:
+  - fb-mycs8kvt-v1xydk
+placeholders: []
