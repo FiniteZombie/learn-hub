@@ -1,0 +1,5 @@
+date: "2027-01-01"
+timestamp: "2027-01-01T09:54:00Z"
+summary: improve rim and tom velocity synthesis so accented X hits stand out clearly from normal x hits and ghost g taps on phone speakers by replacing rim's self-attenuating bandpass shift with a directional shell lowpass, velocity-scaled saturation, and crisp stick snap, and giving tom per-velocity saturation curves, pitch-drop intensity, 2nd harmonic mix, and post-shaper attack transient, backed by post-master DSP regression tests.
+feedbackIds: []
+placeholders: []

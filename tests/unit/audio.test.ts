@@ -17,8 +17,10 @@ import {
   OPEN_HAT_HIGHPASS_HZ,
   PLAYHEAD_RING_CAPACITY,
   PlayheadTracker,
+  RIM_VELOCITY_PROFILES,
   START_EPSILON_SEC,
   StepRingBuffer,
+  TOM_VELOCITY_PROFILES,
   TRACK_TRIGGER_ORDER,
   VELOCITY_PARAMS,
   VoiceBank,
@@ -117,7 +119,10 @@ class FakeOscillatorNode implements OscillatorNodeLike {
   readonly frequency = new FakeAudioParam();
   startedAt: number | null = null;
   stoppedAt: number[] = [];
-  connect(_dest: AudioNodeLike): void {}
+  readonly connectedTo: AudioNodeLike[] = [];
+  connect(dest: AudioNodeLike): void {
+    this.connectedTo.push(dest);
+  }
   start(when = 0): void {
     this.startedAt = when;
   }
@@ -547,14 +552,20 @@ describe('7-voice pure synth bank and velocity-to-timbre mapping', () => {
       }
     }
 
-    // Stacked snare(X) + clap(X), kick(X) + hat(X), and snare(X) + hat(X) stay below unity before soft-clipping.
+    // Stacked accents across all voices stay below unity before soft-clipping.
     const kickAccent = computeVoiceTimbre('kick', 'X').gain;
     const snareAccent = computeVoiceTimbre('snare', 'X').gain + 0.22;
     const clapAccent = computeVoiceTimbre('clap', 'X').gain;
     const hatAccent = computeVoiceTimbre('hat', 'X').gain;
+    const rimAccent = RIM_VELOCITY_PROFILES.X.gain + RIM_VELOCITY_PROFILES.X.stickGain;
+    const tomAccent = computeVoiceTimbre('tom', 'X').gain;
     assert.ok((snareAccent + clapAccent) * MASTER_HEADROOM_GAIN < 1.0);
     assert.ok((kickAccent + hatAccent) * MASTER_HEADROOM_GAIN < 1.0);
     assert.ok((snareAccent + hatAccent) * MASTER_HEADROOM_GAIN < 1.0);
+    assert.ok((rimAccent + hatAccent) * MASTER_HEADROOM_GAIN < 1.0);
+    assert.ok((rimAccent + snareAccent) * MASTER_HEADROOM_GAIN < 1.0);
+    assert.ok((tomAccent + hatAccent) * MASTER_HEADROOM_GAIN < 1.0);
+    assert.ok((tomAccent + snareAccent) * MASTER_HEADROOM_GAIN < 1.0);
 
     // Audition oneShotGain also routes through masterGain.
     engine.stop();
@@ -1094,6 +1105,539 @@ describe('7-voice pure synth bank and velocity-to-timbre mapping', () => {
     assert.ok(
       db(layeredXAcc.peakAll, layeredXNorm.peakAll) >= 4.5,
       `kick+hat(x) X/x post-master peak delta (${db(layeredXAcc.peakAll, layeredXNorm.peakAll).toFixed(2)} dB) must be >= 4.5 dB`,
+    );
+  });
+
+  it('delivers clear phone-speaker band (300-6000 Hz) and post-master contrast between X, x, and g on rim', () => {
+    const bank = new VoiceBank();
+
+    // Verify per-velocity graph wiring: aligned 1120 Hz shell overtone, velocity-scaled saturation, directional lowpass, and stick transient.
+    const snapshots = (['g', 'x', 'X'] as const).map((token) => {
+      const ctx = new FakeAudioContext(48000);
+      const dest = ctx.createGain();
+      bank.triggerVoice(ctx, dest, 'rim', token, 1.0);
+
+      assert.equal(ctx.oscs.length, 2, `rim(${token}) uses body triangle + shell sine oscillators`);
+      assert.equal(ctx.shapers.length, 1, `rim(${token}) uses one velocity-scaled shell waveshaper`);
+      assert.equal(ctx.filters.length, 2, `rim(${token}) uses shell lowpass + stick bandpass`);
+      assert.equal(ctx.sources.length, 1, `rim(${token}) uses one stick noise source`);
+
+      const [bodyOsc, overtoneOsc] = ctx.oscs as [FakeOscillatorNode, FakeOscillatorNode];
+      const [shellFilter, stickFilter] = ctx.filters as [
+        FakeBiquadFilterNode,
+        FakeBiquadFilterNode,
+      ];
+      const shellShaper = ctx.shapers[0]!;
+      const stickNoise = ctx.sources[0]!;
+      // gains[0] is dest; triggerRim creates shellMix, shellVca, bodyGain, overtoneGain, stickVca.
+      const shellMix = ctx.gains[1]!;
+      const shellVca = ctx.gains[2]!;
+      const bodyGain = ctx.gains[3]!;
+      const overtoneGain = ctx.gains[4]!;
+      const stickVca = ctx.gains[5]!;
+
+      assert.equal(bodyOsc.type, 'triangle');
+      assert.equal(overtoneOsc.type, 'sine');
+      assert.equal(overtoneOsc.frequency.value, 1120);
+      assert.equal(shellFilter.type, 'lowpass');
+      assert.equal(stickFilter.type, 'bandpass');
+      assert.ok(shellShaper.curve !== null && shellShaper.curve.length >= 2);
+      assert.ok(bodyOsc.connectedTo.includes(bodyGain));
+      assert.ok(bodyGain.connectedTo.includes(shellMix));
+      assert.ok(overtoneOsc.connectedTo.includes(overtoneGain));
+      assert.ok(overtoneGain.connectedTo.includes(shellMix));
+      assert.ok(shellMix.connectedTo.includes(shellShaper));
+      assert.ok(shellShaper.connectedTo.includes(shellFilter));
+      assert.ok(shellFilter.connectedTo.includes(shellVca));
+      assert.ok(shellVca.connectedTo.includes(dest));
+      assert.ok(stickNoise.connectedTo.includes(stickFilter));
+      assert.ok(stickFilter.connectedTo.includes(stickVca));
+      assert.ok(stickVca.connectedTo.includes(dest));
+      assert.equal(stickNoise.startedOffset, NOISE_BUFFER_OFFSETS.rimStick);
+
+      const probeIdx = Math.round(((0.5 + 1) / 2) * (shellShaper.curve.length - 1));
+      return {
+        token,
+        shellFilterHz: shellFilter.frequency.value,
+        shellFilterQ: shellFilter.Q.value,
+        shaperHalfOut: shellShaper.curve[probeIdx] ?? 0,
+        bodyGain: bodyGain.gain.value,
+        overtoneGain: overtoneGain.gain.value,
+        shellPeakGain: shellVca.gain.calls.find((c) => c.op === 'linear')?.value ?? 0,
+        stickFilterHz: stickFilter.frequency.value,
+        stickPeakGain: stickVca.gain.calls.find((c) => c.op === 'linear')?.value ?? 0,
+      };
+    });
+
+    const [rimG, rimXNorm, rimXAcc] = snapshots as [
+      (typeof snapshots)[number],
+      (typeof snapshots)[number],
+      (typeof snapshots)[number],
+    ];
+    assert.ok(
+      rimXAcc.shellFilterHz > rimXNorm.shellFilterHz && rimXNorm.shellFilterHz > rimG.shellFilterHz,
+      'rim shell lowpass opens g < x < X',
+    );
+    assert.ok(
+      rimXAcc.shellFilterQ > rimXNorm.shellFilterQ && rimXNorm.shellFilterQ > rimG.shellFilterQ,
+      'rim shell presence Q rises g < x < X',
+    );
+    assert.ok(
+      rimXAcc.shaperHalfOut > rimXNorm.shaperHalfOut && rimXNorm.shaperHalfOut > rimG.shaperHalfOut,
+      'rim waveshaper saturation drive rises g < x < X',
+    );
+    assert.ok(
+      rimXAcc.overtoneGain > rimXNorm.overtoneGain && rimXNorm.overtoneGain > rimG.overtoneGain,
+      'rim 1120 Hz overtone presence rises g < x < X',
+    );
+    assert.ok(
+      rimXAcc.stickFilterHz > rimXNorm.stickFilterHz && rimXNorm.stickFilterHz > rimG.stickFilterHz,
+      'rim stick transient filter opens g < x < X',
+    );
+    assert.ok(
+      rimXAcc.stickPeakGain > rimXNorm.stickPeakGain && rimXNorm.stickPeakGain > rimG.stickPeakGain,
+      'rim stick transient gain rises g < x < X',
+    );
+    assert.ok(
+      RIM_VELOCITY_PROFILES.X.decaySec <= 0.05,
+      'rim accent decay must stay an ultra-short dry click distinct from snare and clap',
+    );
+
+    const fs = 48000;
+    function makeBiquad(type: 'lowpass' | 'highpass' | 'bandpass', f0: number, qParam: number) {
+      const w0 = (2 * Math.PI * f0) / fs;
+      const cosw0 = Math.cos(w0);
+      const sinw0 = Math.sin(w0);
+      let b0Raw: number;
+      let b1Raw: number;
+      let b2Raw: number;
+      let alpha: number;
+      if (type === 'bandpass') {
+        alpha = sinw0 / (2 * qParam);
+        b0Raw = alpha;
+        b1Raw = 0;
+        b2Raw = -alpha;
+      } else {
+        const qLin = Math.pow(10, qParam / 20);
+        alpha = sinw0 / (2 * qLin);
+        b0Raw = type === 'lowpass' ? (1 - cosw0) / 2 : (1 + cosw0) / 2;
+        b1Raw = type === 'lowpass' ? 1 - cosw0 : -(1 + cosw0);
+        b2Raw = b0Raw;
+      }
+      const a0 = 1 + alpha;
+      const b0 = b0Raw / a0;
+      const b1 = b1Raw / a0;
+      const b2 = b2Raw / a0;
+      const a1 = (-2 * cosw0) / a0;
+      const a2 = (1 - alpha) / a0;
+      let x1 = 0;
+      let x2 = 0;
+      let y1 = 0;
+      let y2 = 0;
+      return (x: number) => {
+        const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        x2 = x1;
+        x1 = x;
+        y2 = y1;
+        y1 = y;
+        return y;
+      };
+    }
+
+    function measureRimPostMaster(token: 'g' | 'x' | 'X', withLayeredHatX: boolean) {
+      const p = RIM_VELOCITY_PROFILES[token];
+      const totalSamples = Math.floor(0.08 * fs);
+      const shellLp = makeBiquad('lowpass', p.shellFilterHz, p.shellFilterQ);
+      const stickBp = makeBiquad('bandpass', p.stickFilterHz, p.stickFilterQ);
+      const phoneHp = makeBiquad('highpass', 300, 0);
+      const phoneLp = makeBiquad('lowpass', 6000, 0);
+      const upperHp = makeBiquad('highpass', 1300, 0);
+      const upperLp = makeBiquad('lowpass', 6000, 0);
+      const hiHp = makeBiquad('highpass', 800, 0);
+      const loLp = makeBiquad('lowpass', 800, 0);
+      const hatHp = makeBiquad('highpass', HAT_HIGHPASS_HZ, 0.5);
+      const hatLp = makeBiquad('lowpass', 9200, 0);
+      const hatTimbre = computeVoiceTimbre('hat', 'x');
+      let seedStick = 98765;
+      let seedHat = 54321;
+      const nextStick = () => {
+        seedStick = (seedStick * 1664525 + 1013904223) >>> 0;
+        return (seedStick / 0xffffffff) * 2 - 1;
+      };
+      const nextHat = () => {
+        seedHat = (seedHat * 1664525 + 1013904223) >>> 0;
+        return (seedHat / 0xffffffff) * 2 - 1;
+      };
+
+      let bodyPhase = 0;
+      let overtonePhase = 0;
+      let sumAll = 0;
+      let sumPhone = 0;
+      let sumUpper = 0;
+      let sumHi = 0;
+      let sumLo = 0;
+      let peakAll = 0;
+
+      for (let i = 0; i < totalSamples; i += 1) {
+        const t = i / fs;
+        bodyPhase += (2 * Math.PI * p.bodyHz) / fs;
+        overtonePhase += (2 * Math.PI * p.overtoneHz) / fs;
+        const bodyTri = (2 / Math.PI) * Math.asin(Math.sin(bodyPhase));
+        const shellRaw = p.bodyGain * bodyTri + p.overtoneGain * Math.sin(overtonePhase);
+        const shellShaped = Math.tanh(p.shaperDrive * Math.max(-1, Math.min(1, shellRaw)));
+        const shellEnv =
+          t < 0.0015
+            ? 0.0001 + (p.gain - 0.0001) * (t / 0.0015)
+            : t < p.decaySec
+              ? p.gain * Math.pow(0.0001 / p.gain, (t - 0.0015) / (p.decaySec - 0.0015))
+              : 0;
+        let mix = shellLp(shellShaped) * shellEnv;
+
+        if (t < p.stickDecaySec) {
+          const stickEnv =
+            t < 0.001
+              ? 0.0001 + (p.stickGain - 0.0001) * (t / 0.001)
+              : p.stickGain *
+                Math.pow(0.0001 / p.stickGain, (t - 0.001) / (p.stickDecaySec - 0.001));
+          mix += stickBp(nextStick()) * stickEnv;
+        }
+
+        if (withLayeredHatX && t < hatTimbre.decaySec) {
+          const hEnv =
+            t < 0.001
+              ? 0.0001 + (hatTimbre.gain - 0.0001) * (t / 0.001)
+              : hatTimbre.gain *
+                Math.pow(0.0001 / hatTimbre.gain, (t - 0.001) / (hatTimbre.decaySec - 0.001));
+          mix += hatLp(hatHp(nextHat())) * hEnv;
+        }
+
+        const out = Math.tanh(1.25 * MASTER_HEADROOM_GAIN * mix);
+        const phone = phoneLp(phoneHp(out));
+        const upper = upperLp(upperHp(out));
+        const hi = hiHp(out);
+        const lo = loLp(out);
+        sumAll += out * out;
+        sumPhone += phone * phone;
+        sumUpper += upper * upper;
+        sumHi += hi * hi;
+        sumLo += lo * lo;
+        peakAll = Math.max(peakAll, Math.abs(out));
+      }
+
+      return {
+        energyAll: Math.sqrt(sumAll / fs),
+        energyPhoneBand: Math.sqrt(sumPhone / fs),
+        energyUpperCrack: Math.sqrt(sumUpper / fs),
+        woodyHiLoDb: 20 * Math.log10(Math.sqrt(sumHi) / Math.sqrt(sumLo)),
+        peakAll,
+      };
+    }
+
+    const db = (a: number, b: number) => 20 * Math.log10(a / b);
+
+    const soloG = measureRimPostMaster('g', false);
+    const soloXNorm = measureRimPostMaster('x', false);
+    const soloXAcc = measureRimPostMaster('X', false);
+    assert.ok(
+      db(soloXAcc.energyAll, soloXNorm.energyAll) >= 7.0,
+      `solo rim X/x full-band energy delta (${db(soloXAcc.energyAll, soloXNorm.energyAll).toFixed(2)} dB) must be >= 7.0 dB`,
+    );
+    assert.ok(
+      db(soloXAcc.energyPhoneBand, soloXNorm.energyPhoneBand) >= 7.0,
+      `solo rim X/x phone-band (300-6000 Hz) energy delta (${db(soloXAcc.energyPhoneBand, soloXNorm.energyPhoneBand).toFixed(2)} dB) must be >= 7.0 dB`,
+    );
+    assert.ok(
+      db(soloXAcc.energyUpperCrack, soloXNorm.energyUpperCrack) >= 7.5,
+      `solo rim X/x upper-crack (1300-6000 Hz) energy delta (${db(soloXAcc.energyUpperCrack, soloXNorm.energyUpperCrack).toFixed(2)} dB) must be >= 7.5 dB`,
+    );
+    assert.ok(
+      db(soloXAcc.peakAll, soloXNorm.peakAll) >= 6.0,
+      `solo rim X/x post-master peak delta (${db(soloXAcc.peakAll, soloXNorm.peakAll).toFixed(2)} dB) must be >= 6.0 dB`,
+    );
+    assert.ok(
+      db(soloXNorm.energyPhoneBand, soloG.energyPhoneBand) >= 8.0,
+      `solo rim x/g phone-band energy delta (${db(soloXNorm.energyPhoneBand, soloG.energyPhoneBand).toFixed(2)} dB) must be >= 8.0 dB`,
+    );
+    assert.ok(
+      soloXNorm.woodyHiLoDb >= 2.5 && soloXAcc.woodyHiLoDb >= 3.0,
+      `rim must keep >800 Hz woody overtone dominant over 480 Hz body (x=${soloXNorm.woodyHiLoDb.toFixed(2)} dB, X=${soloXAcc.woodyHiLoDb.toFixed(2)} dB)`,
+    );
+
+    const layeredXNorm = measureRimPostMaster('x', true);
+    const layeredXAcc = measureRimPostMaster('X', true);
+    assert.ok(
+      db(layeredXAcc.energyPhoneBand, layeredXNorm.energyPhoneBand) >= 7.0,
+      `rim+hat(x) X/x phone-band energy delta (${db(layeredXAcc.energyPhoneBand, layeredXNorm.energyPhoneBand).toFixed(2)} dB) must be >= 7.0 dB`,
+    );
+    assert.ok(
+      db(layeredXAcc.peakAll, layeredXNorm.peakAll) >= 5.0,
+      `rim+hat(x) X/x post-master peak delta (${db(layeredXAcc.peakAll, layeredXNorm.peakAll).toFixed(2)} dB) must be >= 5.0 dB`,
+    );
+  });
+
+  it('delivers clear phone-speaker band (180-2500 Hz) and post-master contrast between X, x, and g on tom', () => {
+    const bank = new VoiceBank();
+
+    // Verify per-velocity graph wiring: velocity-scaled pitch drop, 2nd harmonic mix, waveshaper drive, post-shaper attack, and lowpass.
+    const snapshots = (['g', 'x', 'X'] as const).map((token) => {
+      const ctx = new FakeAudioContext(48000);
+      const dest = ctx.createGain();
+      bank.triggerVoice(ctx, dest, 'tom', token, 1.0);
+
+      assert.equal(ctx.oscs.length, 2, `tom(${token}) uses sine primary + triangle 2nd harmonic`);
+      assert.equal(ctx.shapers.length, 1, `tom(${token}) uses one velocity-scaled waveshaper`);
+      assert.equal(ctx.filters.length, 2, `tom(${token}) uses voice lowpass + stick attack bandpass`);
+      assert.equal(ctx.sources.length, 1, `tom(${token}) uses one attack noise source`);
+
+      const [primaryOsc, harmonicOsc] = ctx.oscs as [FakeOscillatorNode, FakeOscillatorNode];
+      const [filter, attackFilter] = ctx.filters as [FakeBiquadFilterNode, FakeBiquadFilterNode];
+      const shaper = ctx.shapers[0]!;
+      const attackNoise = ctx.sources[0]!;
+      // gains[0] is dest; triggerTom creates mix, harmonicGain, attackGain, vca.
+      const mix = ctx.gains[1]!;
+      const harmonicGain = ctx.gains[2]!;
+      const attackGain = ctx.gains[3]!;
+      const vca = ctx.gains[4]!;
+
+      assert.equal(primaryOsc.type, 'sine');
+      assert.equal(harmonicOsc.type, 'triangle');
+      assert.equal(filter.type, 'lowpass');
+      assert.equal(attackFilter.type, 'bandpass');
+      assert.ok(shaper.curve !== null && shaper.curve.length >= 2);
+      assert.ok(primaryOsc.connectedTo.includes(mix));
+      assert.ok(harmonicOsc.connectedTo.includes(harmonicGain));
+      assert.ok(harmonicGain.connectedTo.includes(mix));
+      assert.ok(mix.connectedTo.includes(shaper));
+      assert.ok(shaper.connectedTo.includes(filter));
+      assert.ok(attackNoise.connectedTo.includes(attackFilter));
+      assert.ok(attackFilter.connectedTo.includes(attackGain));
+      assert.ok(attackGain.connectedTo.includes(filter));
+      assert.ok(filter.connectedTo.includes(vca));
+      assert.ok(vca.connectedTo.includes(dest));
+      assert.equal(attackNoise.startedOffset, NOISE_BUFFER_OFFSETS.tomAttack);
+
+      const pitchStartHz = primaryOsc.frequency.calls.find((c) => c.op === 'set')?.value ?? 0;
+      const harmonicStartHz = harmonicOsc.frequency.calls.find((c) => c.op === 'set')?.value ?? 0;
+      assert.equal(harmonicStartHz, pitchStartHz * 2);
+
+      const probeIdx = Math.round(((0.5 + 1) / 2) * (shaper.curve.length - 1));
+      return {
+        token,
+        pitchStartHz,
+        harmonicGain: harmonicGain.gain.value,
+        shaperHalfOut: shaper.curve[probeIdx] ?? 0,
+        lowpassHz: filter.frequency.value,
+        attackHz: attackFilter.frequency.value,
+        attackPeakGain: attackGain.gain.calls.find((c) => c.op === 'linear')?.value ?? 0,
+        peakGain: vca.gain.calls.find((c) => c.op === 'linear')?.value ?? 0,
+      };
+    });
+
+    const [tomG, tomXNorm, tomXAcc] = snapshots as [
+      (typeof snapshots)[number],
+      (typeof snapshots)[number],
+      (typeof snapshots)[number],
+    ];
+    assert.ok(
+      tomXAcc.pitchStartHz > tomXNorm.pitchStartHz && tomXNorm.pitchStartHz > tomG.pitchStartHz,
+      'tom pitch-drop start rises g < x < X',
+    );
+    assert.ok(
+      tomXAcc.harmonicGain > tomXNorm.harmonicGain && tomXNorm.harmonicGain > tomG.harmonicGain,
+      'tom 2nd harmonic mix rises g < x < X',
+    );
+    assert.ok(
+      tomXAcc.shaperHalfOut > tomXNorm.shaperHalfOut && tomXNorm.shaperHalfOut > tomG.shaperHalfOut,
+      'tom waveshaper saturation drive rises g < x < X',
+    );
+    assert.ok(
+      tomXAcc.lowpassHz > tomXNorm.lowpassHz && tomXNorm.lowpassHz > tomG.lowpassHz,
+      'tom lowpass opens g < x < X',
+    );
+    assert.ok(
+      tomXAcc.attackHz > tomXNorm.attackHz && tomXNorm.attackHz > tomG.attackHz,
+      'tom attack transient filter opens g < x < X',
+    );
+    assert.ok(
+      tomXAcc.attackPeakGain > tomXNorm.attackPeakGain &&
+        tomXNorm.attackPeakGain > tomG.attackPeakGain,
+      'tom attack transient gain rises g < x < X',
+    );
+    assert.ok(
+      TOM_VELOCITY_PROFILES.X.decaySec >= TOM_VELOCITY_PROFILES.x.decaySec * 1.4,
+      'tom X decay should ring noticeably fuller than normal x',
+    );
+    assert.ok(
+      TOM_VELOCITY_PROFILES.x.decaySec >= TOM_VELOCITY_PROFILES.g.decaySec * 1.5,
+      'tom x decay should stay clearly fuller than ghost g',
+    );
+
+    const fs = 48000;
+    function makeBiquad(type: 'lowpass' | 'highpass' | 'bandpass', f0: number, qParam: number) {
+      const w0 = (2 * Math.PI * f0) / fs;
+      const cosw0 = Math.cos(w0);
+      const sinw0 = Math.sin(w0);
+      let b0Raw: number;
+      let b1Raw: number;
+      let b2Raw: number;
+      let alpha: number;
+      if (type === 'bandpass') {
+        alpha = sinw0 / (2 * qParam);
+        b0Raw = alpha;
+        b1Raw = 0;
+        b2Raw = -alpha;
+      } else {
+        const qLin = Math.pow(10, qParam / 20);
+        alpha = sinw0 / (2 * qLin);
+        b0Raw = type === 'lowpass' ? (1 - cosw0) / 2 : (1 + cosw0) / 2;
+        b1Raw = type === 'lowpass' ? 1 - cosw0 : -(1 + cosw0);
+        b2Raw = b0Raw;
+      }
+      const a0 = 1 + alpha;
+      const b0 = b0Raw / a0;
+      const b1 = b1Raw / a0;
+      const b2 = b2Raw / a0;
+      const a1 = (-2 * cosw0) / a0;
+      const a2 = (1 - alpha) / a0;
+      let x1 = 0;
+      let x2 = 0;
+      let y1 = 0;
+      let y2 = 0;
+      return (x: number) => {
+        const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        x2 = x1;
+        x1 = x;
+        y2 = y1;
+        y1 = y;
+        return y;
+      };
+    }
+
+    function measureTomPostMaster(token: 'g' | 'x' | 'X', withLayeredHatX: boolean) {
+      const p = TOM_VELOCITY_PROFILES[token];
+      const totalSamples = Math.floor(0.38 * fs);
+      const lp = makeBiquad('lowpass', p.lowpassHz, p.lowpassQ);
+      const atkBp = makeBiquad('bandpass', p.attackHz, p.attackQ);
+      const phoneHp = makeBiquad('highpass', 180, 0);
+      const phoneLp = makeBiquad('lowpass', 2500, 0);
+      const upperHp = makeBiquad('highpass', 450, 0);
+      const upperLp = makeBiquad('lowpass', 2500, 0);
+      const hatHp = makeBiquad('highpass', HAT_HIGHPASS_HZ, 0.5);
+      const hatLp = makeBiquad('lowpass', 9200, 0);
+      const hatTimbre = computeVoiceTimbre('hat', 'x');
+      let seedAtk = 12345;
+      let seedHat = 54321;
+      const nextAtk = () => {
+        seedAtk = (seedAtk * 1664525 + 1013904223) >>> 0;
+        return (seedAtk / 0xffffffff) * 2 - 1;
+      };
+      const nextHat = () => {
+        seedHat = (seedHat * 1664525 + 1013904223) >>> 0;
+        return (seedHat / 0xffffffff) * 2 - 1;
+      };
+
+      let primaryPhase = 0;
+      let harmonicPhase = 0;
+      let sumAll = 0;
+      let sumPhone = 0;
+      let sumUpper = 0;
+      let peakAll = 0;
+
+      for (let i = 0; i < totalSamples; i += 1) {
+        const t = i / fs;
+        const f1 =
+          t < p.pitchDropSec
+            ? p.pitchStartHz * Math.pow(p.pitchEndHz / p.pitchStartHz, t / p.pitchDropSec)
+            : p.pitchEndHz;
+        primaryPhase += (2 * Math.PI * f1) / fs;
+        harmonicPhase += (2 * Math.PI * (f1 * 2)) / fs;
+        const tri = (2 / Math.PI) * Math.asin(Math.sin(harmonicPhase));
+        const bodyRaw = Math.sin(primaryPhase) + p.harmonicGain * tri;
+        const body = Math.tanh(p.shaperDrive * Math.max(-1, Math.min(1, bodyRaw)));
+
+        let attack = 0;
+        if (t < p.attackDecaySec) {
+          const aEnv =
+            t < 0.001
+              ? 0.0001 + (p.attackGain - 0.0001) * (t / 0.001)
+              : p.attackGain *
+                Math.pow(0.0001 / p.attackGain, (t - 0.001) / (p.attackDecaySec - 0.001));
+          attack = atkBp(nextAtk()) * aEnv;
+        }
+
+        const vcaEnv =
+          t < 0.003
+            ? 0.0001 + (p.gain - 0.0001) * (t / 0.003)
+            : t < p.decaySec
+              ? p.gain * Math.pow(0.0001 / p.gain, (t - 0.003) / (p.decaySec - 0.003))
+              : 0;
+        let mix = lp(body + attack) * vcaEnv;
+
+        if (withLayeredHatX && t < hatTimbre.decaySec) {
+          const hEnv =
+            t < 0.001
+              ? 0.0001 + (hatTimbre.gain - 0.0001) * (t / 0.001)
+              : hatTimbre.gain *
+                Math.pow(0.0001 / hatTimbre.gain, (t - 0.001) / (hatTimbre.decaySec - 0.001));
+          mix += hatLp(hatHp(nextHat())) * hEnv;
+        }
+
+        const out = Math.tanh(1.25 * MASTER_HEADROOM_GAIN * mix);
+        const phone = phoneLp(phoneHp(out));
+        const upper = upperLp(upperHp(out));
+        sumAll += out * out;
+        sumPhone += phone * phone;
+        sumUpper += upper * upper;
+        peakAll = Math.max(peakAll, Math.abs(out));
+      }
+
+      return {
+        energyAll: Math.sqrt(sumAll / fs),
+        energyPhoneBand: Math.sqrt(sumPhone / fs),
+        energyUpperMid: Math.sqrt(sumUpper / fs),
+        peakAll,
+      };
+    }
+
+    const db = (a: number, b: number) => 20 * Math.log10(a / b);
+
+    const soloG = measureTomPostMaster('g', false);
+    const soloXNorm = measureTomPostMaster('x', false);
+    const soloXAcc = measureTomPostMaster('X', false);
+    assert.ok(
+      db(soloXAcc.energyAll, soloXNorm.energyAll) >= 6.5,
+      `solo tom X/x full-band energy delta (${db(soloXAcc.energyAll, soloXNorm.energyAll).toFixed(2)} dB) must be >= 6.5 dB`,
+    );
+    assert.ok(
+      db(soloXAcc.energyPhoneBand, soloXNorm.energyPhoneBand) >= 6.5,
+      `solo tom X/x phone-band (180-2500 Hz) energy delta (${db(soloXAcc.energyPhoneBand, soloXNorm.energyPhoneBand).toFixed(2)} dB) must be >= 6.5 dB`,
+    );
+    assert.ok(
+      db(soloXAcc.energyUpperMid, soloXNorm.energyUpperMid) >= 9.0,
+      `solo tom X/x upper-mid (450-2500 Hz) energy delta (${db(soloXAcc.energyUpperMid, soloXNorm.energyUpperMid).toFixed(2)} dB) must be >= 9.0 dB`,
+    );
+    assert.ok(
+      db(soloXAcc.peakAll, soloXNorm.peakAll) >= 5.5,
+      `solo tom X/x post-master peak delta (${db(soloXAcc.peakAll, soloXNorm.peakAll).toFixed(2)} dB) must be >= 5.5 dB`,
+    );
+    assert.ok(
+      db(soloXNorm.energyAll, soloG.energyAll) >= 8.0,
+      `solo tom x/g full-band energy delta (${db(soloXNorm.energyAll, soloG.energyAll).toFixed(2)} dB) must be >= 8.0 dB`,
+    );
+    assert.ok(
+      db(soloXNorm.energyPhoneBand, soloG.energyPhoneBand) >= 8.5,
+      `solo tom x/g phone-band energy delta (${db(soloXNorm.energyPhoneBand, soloG.energyPhoneBand).toFixed(2)} dB) must be >= 8.5 dB`,
+    );
+
+    const layeredXNorm = measureTomPostMaster('x', true);
+    const layeredXAcc = measureTomPostMaster('X', true);
+    assert.ok(
+      db(layeredXAcc.energyPhoneBand, layeredXNorm.energyPhoneBand) >= 6.5,
+      `tom+hat(x) X/x phone-band energy delta (${db(layeredXAcc.energyPhoneBand, layeredXNorm.energyPhoneBand).toFixed(2)} dB) must be >= 6.5 dB`,
+    );
+    assert.ok(
+      db(layeredXAcc.peakAll, layeredXNorm.peakAll) >= 4.0,
+      `tom+hat(x) X/x post-master peak delta (${db(layeredXAcc.peakAll, layeredXNorm.peakAll).toFixed(2)} dB) must be >= 4.0 dB`,
     );
   });
 });

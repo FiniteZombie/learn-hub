@@ -105,6 +105,136 @@ export const KICK_VELOCITY_PROFILES: Record<ActiveVelocityChar, KickVelocityProf
   },
 };
 
+export interface RimVelocityProfile {
+  shellFilterHz: number;
+  shellFilterQ: number;
+  decaySec: number;
+  gain: number;
+  bodyHz: number;
+  bodyGain: number;
+  overtoneHz: number;
+  overtoneGain: number;
+  shaperDrive: number;
+  stickFilterHz: number;
+  stickFilterQ: number;
+  stickDecaySec: number;
+  stickGain: number;
+}
+
+// Directional shell lowpass + velocity-scaled saturation keeps the 1120 Hz rim overtone aligned on X instead of sliding off it.
+export const RIM_VELOCITY_PROFILES: Record<ActiveVelocityChar, RimVelocityProfile> = {
+  X: {
+    shellFilterHz: 1760,
+    shellFilterQ: 1.5,
+    decaySec: 0.038,
+    gain: 0.36,
+    bodyHz: 480,
+    bodyGain: 0.3,
+    overtoneHz: 1120,
+    overtoneGain: 0.9,
+    shaperDrive: 2.0,
+    stickFilterHz: 4400,
+    stickFilterQ: 2.2,
+    stickDecaySec: 0.02,
+    stickGain: 0.24,
+  },
+  x: {
+    shellFilterHz: 1200,
+    shellFilterQ: 0.5,
+    decaySec: 0.026,
+    gain: 0.23,
+    bodyHz: 480,
+    bodyGain: 0.22,
+    overtoneHz: 1120,
+    overtoneGain: 0.64,
+    shaperDrive: 1.15,
+    stickFilterHz: 3800,
+    stickFilterQ: 2.6,
+    stickDecaySec: 0.014,
+    stickGain: 0.12,
+  },
+  g: {
+    shellFilterHz: 900,
+    shellFilterQ: 0,
+    decaySec: 0.018,
+    gain: 0.14,
+    bodyHz: 480,
+    bodyGain: 0.18,
+    overtoneHz: 1120,
+    overtoneGain: 0.45,
+    shaperDrive: 0.85,
+    stickFilterHz: 2600,
+    stickFilterQ: 2.4,
+    stickDecaySec: 0.009,
+    stickGain: 0.05,
+  },
+};
+
+export interface TomVelocityProfile {
+  lowpassHz: number;
+  lowpassQ: number;
+  decaySec: number;
+  gain: number;
+  pitchStartHz: number;
+  pitchEndHz: number;
+  pitchDropSec: number;
+  harmonicGain: number;
+  shaperDrive: number;
+  attackGain: number;
+  attackHz: number;
+  attackQ: number;
+  attackDecaySec: number;
+}
+
+// Per-velocity saturation, pitch-drop intensity, 2nd harmonic mix, and post-shaper stick attack give tom clear X/x bite on phone speakers.
+export const TOM_VELOCITY_PROFILES: Record<ActiveVelocityChar, TomVelocityProfile> = {
+  X: {
+    lowpassHz: 1480,
+    lowpassQ: 1.2,
+    decaySec: 0.34,
+    gain: 0.76,
+    pitchStartHz: 285,
+    pitchEndHz: 136,
+    pitchDropSec: 0.06,
+    harmonicGain: 0.48,
+    shaperDrive: 2.6,
+    attackGain: 0.34,
+    attackHz: 1380,
+    attackQ: 1.4,
+    attackDecaySec: 0.018,
+  },
+  x: {
+    lowpassHz: 780,
+    lowpassQ: 0,
+    decaySec: 0.22,
+    gain: 0.42,
+    pitchStartHz: 235,
+    pitchEndHz: 132,
+    pitchDropSec: 0.055,
+    harmonicGain: 0.24,
+    shaperDrive: 1.25,
+    attackGain: 0.12,
+    attackHz: 1020,
+    attackQ: 1.5,
+    attackDecaySec: 0.012,
+  },
+  g: {
+    lowpassHz: 420,
+    lowpassQ: 0,
+    decaySec: 0.13,
+    gain: 0.19,
+    pitchStartHz: 205,
+    pitchEndHz: 130,
+    pitchDropSec: 0.048,
+    harmonicGain: 0.12,
+    shaperDrive: 0.85,
+    attackGain: 0.04,
+    attackHz: 720,
+    attackQ: 1.5,
+    attackDecaySec: 0.008,
+  },
+};
+
 interface HatVelocityProfile {
   lowpassHz: number;
   highpassQ: number;
@@ -176,18 +306,22 @@ export function computeVoiceTimbre(
         decaySec: CLAP_TAIL_DECAY_SEC * vel.decayScale,
         gain: CLAP_TAIL_GAIN * vel.gain,
       };
-    case 'rim':
+    case 'rim': {
+      const profile = RIM_VELOCITY_PROFILES[token];
       return {
-        filterHz: Math.max(900, 1150 * vel.filterScale),
-        decaySec: 0.028 * vel.decayScale,
-        gain: 0.46 * vel.gain,
+        filterHz: profile.shellFilterHz,
+        decaySec: profile.decaySec,
+        gain: profile.gain,
       };
-    case 'tom':
+    }
+    case 'tom': {
+      const profile = TOM_VELOCITY_PROFILES[token];
       return {
-        filterHz: Math.max(380, 1050 * vel.filterScale),
-        decaySec: 0.25 * vel.decayScale,
-        gain: 0.58 * vel.gain,
+        filterHz: profile.lowpassHz,
+        decaySec: profile.decaySec,
+        gain: profile.gain,
       };
+    }
   }
 }
 
@@ -196,7 +330,16 @@ const KICK_SHAPER_CURVES: Record<ActiveVelocityChar, Float32Array<ArrayBuffer>> 
   x: createTanhCurve(KICK_VELOCITY_PROFILES.x.shaperDrive),
   g: createTanhCurve(KICK_VELOCITY_PROFILES.g.shaperDrive),
 };
-const TOM_SHAPER_CURVE = createTanhCurve(1.6);
+const RIM_SHAPER_CURVES: Record<ActiveVelocityChar, Float32Array<ArrayBuffer>> = {
+  X: createTanhCurve(RIM_VELOCITY_PROFILES.X.shaperDrive),
+  x: createTanhCurve(RIM_VELOCITY_PROFILES.x.shaperDrive),
+  g: createTanhCurve(RIM_VELOCITY_PROFILES.g.shaperDrive),
+};
+const TOM_SHAPER_CURVES: Record<ActiveVelocityChar, Float32Array<ArrayBuffer>> = {
+  X: createTanhCurve(TOM_VELOCITY_PROFILES.X.shaperDrive),
+  x: createTanhCurve(TOM_VELOCITY_PROFILES.x.shaperDrive),
+  g: createTanhCurve(TOM_VELOCITY_PROFILES.g.shaperDrive),
+};
 
 interface ActiveOpenHat {
   vca: GainNodeLike;
@@ -383,10 +526,10 @@ export class VoiceBank {
         this.triggerOpenHat(ctx, destination, time, token, vel);
         break;
       case 'rim':
-        this.triggerRim(ctx, destination, time, vel);
+        this.triggerRim(ctx, destination, time, token);
         break;
       case 'tom':
-        this.triggerTom(ctx, destination, time, vel);
+        this.triggerTom(ctx, destination, time, token);
         break;
     }
   }
@@ -649,50 +792,63 @@ export class VoiceBank {
     ctx: AudioContextLike,
     destination: AudioNodeLike,
     time: number,
-    vel: VelocityParams,
+    token: ActiveVelocityChar,
   ): void {
-    const shellDecay = 0.028 * vel.decayScale;
+    const profile = RIM_VELOCITY_PROFILES[token];
+    const shellDecay = profile.decaySec;
+
+    const shellMix = ctx.createGain();
+    shellMix.gain.setValueAtTime(1, time);
+
+    const shellShaper = ctx.createWaveShaper();
+    shellShaper.curve = RIM_SHAPER_CURVES[token];
+
     const shellFilter = ctx.createBiquadFilter();
-    shellFilter.type = 'bandpass';
-    shellFilter.frequency.setValueAtTime(Math.max(900, 1150 * vel.filterScale), time);
-    shellFilter.Q.setValueAtTime(3.5, time);
+    shellFilter.type = 'lowpass';
+    shellFilter.frequency.setValueAtTime(profile.shellFilterHz, time);
+    shellFilter.Q.setValueAtTime(profile.shellFilterQ, time);
 
     const shellVca = ctx.createGain();
     shellVca.gain.setValueAtTime(0.0001, time);
-    shellVca.gain.linearRampToValueAtTime(0.46 * vel.gain, time + 0.0015);
+    shellVca.gain.linearRampToValueAtTime(profile.gain, time + 0.0015);
     shellVca.gain.exponentialRampToValueAtTime(0.0001, time + shellDecay);
 
     const bodyOsc = ctx.createOscillator();
     bodyOsc.type = 'triangle';
-    bodyOsc.frequency.setValueAtTime(480, time);
-    bodyOsc.connect(shellFilter);
+    bodyOsc.frequency.setValueAtTime(profile.bodyHz, time);
+    const bodyGain = ctx.createGain();
+    bodyGain.gain.setValueAtTime(profile.bodyGain, time);
+    bodyOsc.connect(bodyGain);
+    bodyGain.connect(shellMix);
     bodyOsc.start(time);
     bodyOsc.stop(time + shellDecay + 0.015);
 
     const overtoneOsc = ctx.createOscillator();
     overtoneOsc.type = 'sine';
-    overtoneOsc.frequency.setValueAtTime(1120, time);
+    overtoneOsc.frequency.setValueAtTime(profile.overtoneHz, time);
     const overtoneGain = ctx.createGain();
-    overtoneGain.gain.setValueAtTime(0.45, time);
+    overtoneGain.gain.setValueAtTime(profile.overtoneGain, time);
     overtoneOsc.connect(overtoneGain);
-    overtoneGain.connect(shellFilter);
+    overtoneGain.connect(shellMix);
     overtoneOsc.start(time);
     overtoneOsc.stop(time + shellDecay + 0.015);
 
+    shellMix.connect(shellShaper);
+    shellShaper.connect(shellFilter);
     shellFilter.connect(shellVca);
     shellVca.connect(destination);
 
-    const stickDecay = 0.016 * vel.decayScale;
+    const stickDecay = profile.stickDecaySec;
     const stickNoise = ctx.createBufferSource();
     stickNoise.buffer = this.getNoiseBuffer(ctx);
     const stickFilter = ctx.createBiquadFilter();
     stickFilter.type = 'bandpass';
-    stickFilter.frequency.setValueAtTime(Math.max(1400, 3800 * vel.filterScale), time);
-    stickFilter.Q.setValueAtTime(2.6, time);
+    stickFilter.frequency.setValueAtTime(profile.stickFilterHz, time);
+    stickFilter.Q.setValueAtTime(profile.stickFilterQ, time);
 
     const stickVca = ctx.createGain();
     stickVca.gain.setValueAtTime(0.0001, time);
-    stickVca.gain.linearRampToValueAtTime(0.22 * vel.gain, time + 0.001);
+    stickVca.gain.linearRampToValueAtTime(profile.stickGain, time + 0.001);
     stickVca.gain.exponentialRampToValueAtTime(0.0001, time + stickDecay);
 
     stickNoise.connect(stickFilter);
@@ -706,58 +862,64 @@ export class VoiceBank {
     ctx: AudioContextLike,
     destination: AudioNodeLike,
     time: number,
-    vel: VelocityParams,
+    token: ActiveVelocityChar,
   ): void {
-    const decay = 0.25 * vel.decayScale;
+    const profile = TOM_VELOCITY_PROFILES[token];
+    const decay = profile.decaySec;
     const mix = ctx.createGain();
     mix.gain.setValueAtTime(1, time);
 
     const primary = ctx.createOscillator();
     primary.type = 'sine';
-    primary.frequency.setValueAtTime(240, time);
-    primary.frequency.exponentialRampToValueAtTime(132, time + 0.055);
+    primary.frequency.setValueAtTime(profile.pitchStartHz, time);
+    primary.frequency.exponentialRampToValueAtTime(profile.pitchEndHz, time + profile.pitchDropSec);
     primary.connect(mix);
     primary.start(time);
     primary.stop(time + decay + 0.02);
 
     const harmonic = ctx.createOscillator();
     harmonic.type = 'triangle';
-    harmonic.frequency.setValueAtTime(480, time);
-    harmonic.frequency.exponentialRampToValueAtTime(264, time + 0.055);
+    harmonic.frequency.setValueAtTime(profile.pitchStartHz * 2, time);
+    harmonic.frequency.exponentialRampToValueAtTime(
+      profile.pitchEndHz * 2,
+      time + profile.pitchDropSec,
+    );
     const harmonicGain = ctx.createGain();
-    // -12 dB secondary harmonic keeps tom pitch legible on small phone speakers.
-    harmonicGain.gain.setValueAtTime(0.251, time);
+    // Velocity-scaled 2nd harmonic keeps tom pitch legible on small phone speakers and adds bite on accents.
+    harmonicGain.gain.setValueAtTime(profile.harmonicGain, time);
     harmonic.connect(harmonicGain);
     harmonicGain.connect(mix);
     harmonic.start(time);
     harmonic.stop(time + decay + 0.02);
 
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = TOM_SHAPER_CURVES[token];
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(profile.lowpassHz, time);
+    filter.Q.setValueAtTime(profile.lowpassQ, time);
+
     const attackNoise = ctx.createBufferSource();
     attackNoise.buffer = this.getNoiseBuffer(ctx);
     const attackFilter = ctx.createBiquadFilter();
     attackFilter.type = 'bandpass';
-    attackFilter.frequency.setValueAtTime(1050, time);
-    attackFilter.Q.setValueAtTime(1.5, time);
+    attackFilter.frequency.setValueAtTime(profile.attackHz, time);
+    attackFilter.Q.setValueAtTime(profile.attackQ, time);
     const attackGain = ctx.createGain();
     attackGain.gain.setValueAtTime(0.0001, time);
-    attackGain.gain.linearRampToValueAtTime(0.16 * vel.gain, time + 0.001);
-    attackGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.012);
+    attackGain.gain.linearRampToValueAtTime(profile.attackGain, time + 0.001);
+    attackGain.gain.exponentialRampToValueAtTime(0.0001, time + profile.attackDecaySec);
     attackNoise.connect(attackFilter);
     attackFilter.connect(attackGain);
-    attackGain.connect(mix);
+    // Sum stick attack after body saturation so accented transient punch stays crisp above phone bass rolloff.
+    attackGain.connect(filter);
     attackNoise.start(time, NOISE_BUFFER_OFFSETS.tomAttack);
-    attackNoise.stop(time + 0.025);
-
-    const shaper = ctx.createWaveShaper();
-    shaper.curve = TOM_SHAPER_CURVE;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(Math.max(380, 1050 * vel.filterScale), time);
+    attackNoise.stop(time + profile.attackDecaySec + 0.015);
 
     const vca = ctx.createGain();
     vca.gain.setValueAtTime(0.0001, time);
-    vca.gain.linearRampToValueAtTime(0.58 * vel.gain, time + 0.003);
+    vca.gain.linearRampToValueAtTime(profile.gain, time + 0.003);
     vca.gain.exponentialRampToValueAtTime(0.0001, time + decay);
 
     mix.connect(shaper);
