@@ -109,6 +109,8 @@ export function createDefaultSettings(): Settings {
     themeMode: 'dark',
     activeCourseId: 'drum-sequencing',
     reviewScope: 'all',
+    audioLatencyMode: 'auto',
+    manualAudioLatencyMs: 0,
   });
 }
 

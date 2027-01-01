@@ -1,4 +1,6 @@
+import { MAX_AUDIO_LATENCY_MS, MIN_AUDIO_LATENCY_MS } from '../contract/index.ts';
 import type {
+  AudioLatencyMode,
   DrumPattern,
   DrumTrackName,
   DrumVelocityChar,
@@ -9,12 +11,22 @@ import type {
   PitchedVoiceFamily,
 } from '../contract/index.ts';
 
+export { MAX_AUDIO_LATENCY_MS, MIN_AUDIO_LATENCY_MS };
+export type { AudioLatencyMode };
+
 export const LOOKAHEAD_INTERVAL_MS = 25;
 export const SCHEDULE_AHEAD_SEC = 0.1;
 export const START_EPSILON_SEC = 0.03;
-export const PLAYHEAD_RING_CAPACITY = 64;
+// 128 slots holds >8s of 16th-note steps even at 220 BPM, leaving ample headroom for 600ms visual delay.
+export const PLAYHEAD_RING_CAPACITY = 128;
 export const MIN_BPM = 40;
 export const MAX_BPM = 220;
+
+export const CALIBRATION_CLICK_BPM = 100;
+export const CALIBRATION_CLICK_INTERVAL_SEC = 60 / CALIBRATION_CLICK_BPM;
+export const CALIBRATION_CLICK_HISTORY_LIMIT = 64;
+export const TAP_CALIBRATION_MIN_TAPS = 4;
+export const TAP_CALIBRATION_MAX_SAMPLES = 12;
 
 export const PITCHED_BUS_HPF_HZ = 45;
 export const PITCHED_BUS_HPF_Q = 0.7;
@@ -59,6 +71,78 @@ export type StopReason =
   | 'context_not_running'
   | 'replaced';
 
+export interface AudioTimestampLike {
+  readonly contextTime?: number;
+  readonly performanceTime?: number;
+}
+
+export interface AudioLatencyConfig {
+  mode: AudioLatencyMode;
+  manualLatencyMs: number;
+}
+
+export interface AutoLatencyEstimate {
+  readonly baseLatencyMs: number;
+  readonly outputLatencyMs: number;
+  readonly autoLatencyMs: number;
+  readonly autoLatencySupported: boolean;
+  readonly outputLatencySupported: boolean;
+}
+
+export interface AudioLatencyStatus extends AutoLatencyEstimate {
+  readonly audioLatencyMode: AudioLatencyMode;
+  readonly manualAudioLatencyMs: number;
+  readonly effectiveLatencyMs: number;
+  readonly effectiveLatencySec: number;
+}
+
+export interface CalibrationBeatEvent {
+  readonly beatIndex: number;
+  readonly time: number;
+  readonly isAccent: boolean;
+}
+
+export interface CalibrationClickOptions {
+  bpm?: number;
+  accentEvery?: number;
+  onBeatScheduled?: (beat: CalibrationBeatEvent) => void;
+  onStop?: (reason: StopReason) => void;
+}
+
+export interface CalibrationClickSchedule {
+  readonly active: boolean;
+  readonly bpm: number;
+  readonly intervalSec: number;
+  readonly startedAt: number | null;
+  readonly beats: readonly CalibrationBeatEvent[];
+}
+
+export interface CalibrationBlinkSnapshot {
+  readonly isLit: boolean;
+  readonly intensity: number;
+  readonly beatIndex: number | null;
+  readonly isAccent: boolean;
+}
+
+export interface TapCalibrationOptions {
+  intervalSec?: number;
+  minTapsRequired?: number;
+  maxSamples?: number;
+  outlierFloorMs?: number;
+  outlierMadMultiplier?: number;
+}
+
+export interface TapCalibrationResult {
+  readonly sampleCount: number;
+  readonly usedSampleCount: number;
+  readonly discardedOutlierCount: number;
+  readonly rawOffsetsMs: readonly number[];
+  readonly usedOffsetsMs: readonly number[];
+  readonly estimatedLatencyMs: number | null;
+  readonly ready: boolean;
+  readonly minTapsRequired: number;
+}
+
 export interface ScheduledStepEvent {
   globalStep: number;
   stepInPhrase: number;
@@ -81,6 +165,12 @@ export interface AudioDiagnostics {
   phraseBars: 1 | 2;
   visibilityStops: number;
   runId: number;
+  audioLatencyMode: AudioLatencyMode;
+  autoLatencyMs: number;
+  autoLatencySupported: boolean;
+  manualAudioLatencyMs: number;
+  effectiveLatencyMs: number;
+  isCalibrationClickActive: boolean;
 }
 
 export interface LiveTransportOptions {
@@ -161,6 +251,9 @@ export interface AudioContextLike {
   readonly currentTime: number;
   readonly sampleRate: number;
   readonly destination: AudioNodeLike;
+  readonly baseLatency?: number;
+  readonly outputLatency?: number;
+  getOutputTimestamp?(): AudioTimestampLike;
   resume(): Promise<void>;
   suspend(): Promise<void>;
   createBuffer(numberOfChannels: number, length: number, sampleRate: number): AudioBufferLike;
@@ -190,6 +283,7 @@ export interface AudioEngineEnv {
   hasWakeLockSupport?: () => boolean;
   getVisibilityState?: () => DocumentVisibilityState;
   addVisibilityListener?: (cb: () => void) => () => void;
+  addDeviceChangeListener?: (cb: () => void) => () => void;
   requestAnimationFrame?: (cb: (timestamp: number) => void) => number;
   cancelAnimationFrame?: (id: number) => void;
 }

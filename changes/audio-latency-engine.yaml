@@ -1,0 +1,6 @@
+date: "2027-01-01"
+timestamp: "2027-01-01T10:33:36Z"
+summary: add audio output latency compensation engine, auto browser latency estimation, calibration click loop, tap-offset math, and visual playhead alignment.
+feedbackIds:
+  - fb-mycudwmi-1z38it
+placeholders: []

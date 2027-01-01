@@ -99,6 +99,15 @@ export const ReviewScopeSchema = z
   .enum(['all', 'course'])
   .describe('Default Home review pill scope: global interleaved across all cities or filtered to active city.');
 
+export const MIN_AUDIO_LATENCY_MS = 0;
+export const MAX_AUDIO_LATENCY_MS = 600;
+
+export const AudioLatencyModeSchema = z
+  .enum(['auto', 'manual'])
+  .describe(
+    'Visual-to-audio latency compensation mode: auto uses browser latency estimates, manual uses a saved ms offset.',
+  );
+
 export const SettingsSchema = z
   .object({
     version: z.literal(1),
@@ -122,6 +131,19 @@ export const SettingsSchema = z
     reviewScope: ReviewScopeSchema.default('all').describe(
       'Global interleaved due queue across all courses or filtered to the active course.',
     ),
+    audioLatencyMode: AudioLatencyModeSchema.default('auto').describe(
+      'Audio visual-sync compensation mode (auto browser estimate or manual calibrated offset).',
+    ),
+    manualAudioLatencyMs: z
+      .number()
+      .finite()
+      .transform((value) =>
+        Math.min(MAX_AUDIO_LATENCY_MS, Math.max(MIN_AUDIO_LATENCY_MS, Math.round(value))),
+      )
+      .default(0)
+      .describe(
+        'Manual audio output latency compensation offset in milliseconds, integer-clamped to 0..600.',
+      ),
     lastExportedAt: IsoTimestampSchema.optional(),
     backupNudgeDismissedAt: IsoTimestampSchema.optional().describe(
       'Timestamp when the weekly home-screen progress backup nudge was last dismissed.',
@@ -178,6 +200,7 @@ export type ProgressBackupEnvelope = z.infer<typeof ProgressBackupEnvelopeSchema
 export type ProgressBackupInput = z.infer<typeof ProgressBackupInputSchema>;
 export type ThemeMode = z.infer<typeof ThemeModeSchema>;
 export type ReviewScope = z.infer<typeof ReviewScopeSchema>;
+export type AudioLatencyMode = z.infer<typeof AudioLatencyModeSchema>;
 export type Settings = z.infer<typeof SettingsSchema>;
 export type FeedbackOutboxAttachment = z.infer<typeof FeedbackOutboxAttachmentSchema>;
 export type FeedbackOutboxStatus = z.infer<typeof FeedbackOutboxStatusSchema>;
