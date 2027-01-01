@@ -142,12 +142,13 @@ describe('compile-curriculum', () => {
     assert.equal(step.props.audio?.bars, 2);
     assert.equal(step.props.audio?.kit, '808');
     assert.equal(step.props.audio?.resolveDownbeat, false);
-    assert.deepEqual(step.props.audio?.tracks, {
+    assert.ok(step.props.audio && !('kind' in step.props.audio));
+    assert.deepEqual(step.props.audio.tracks, {
       kick: 'X...|....|X...|....',
       snare: '....|X...|....|X...',
       hat: 'x.x.|x.x.|x.x.|x.x.',
     });
-    assert.deepEqual(step.props.audio?.bar2Tracks, {
+    assert.deepEqual(step.props.audio.bar2Tracks, {
       kick: 'X...|....|X...|....',
       snare: '....|X...|....|X...',
       hat: 'xxxx|xxxx|xxxx|xxxx',

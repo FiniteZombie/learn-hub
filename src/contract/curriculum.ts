@@ -6,11 +6,12 @@ import {
   LessonIdSchema,
   UnitIdSchema,
 } from './ids.ts';
-import { VariationRangeSchema } from './pattern.ts';
+import { VariationRangeSchema } from './pitch.ts';
 import {
   AudioAbCompareStepSchema,
   FeelMatcherStepSchema,
   MultipleChoiceStepSchema,
+  PianoKeyboardStepSchema,
   StepSchema,
   StepSequencer16StepSchema,
 } from './blocks.ts';
@@ -133,6 +134,9 @@ export const ReviewPoolItemSchema = z
       variation: VariationRangeSchema.optional(),
     }),
     FeelMatcherStepSchema.extend({
+      variation: VariationRangeSchema.optional(),
+    }),
+    PianoKeyboardStepSchema.extend({
       variation: VariationRangeSchema.optional(),
     }),
   ])

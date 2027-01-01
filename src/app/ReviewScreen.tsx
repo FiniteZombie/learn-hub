@@ -1,9 +1,9 @@
 import type React from 'react';
 import { BlockRenderer } from '../blocks/index.ts';
 import type {
+  AudioSpec,
   BlockResult,
   CompiledCourse,
-  PatternAudioSpec,
   ProgressState,
 } from '../contract/index.ts';
 import { MAX_HEARTS, formatReviewDueLabel } from '../engine/index.ts';
@@ -21,7 +21,7 @@ export interface ReviewScreenProps {
   onStepPassed?: () => void;
   onExit: () => void;
   onOpenFeedback: () => void;
-  playAudio?: (spec: PatternAudioSpec) => void | Promise<void>;
+  playAudio?: (spec: AudioSpec) => void | Promise<void>;
   stopAudio?: () => void;
 }
 

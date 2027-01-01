@@ -6,3 +6,7 @@ export { StepSequencer16Block } from './step_sequencer_16/index.ts';
 export type { StepSequencer16BlockProps } from './step_sequencer_16/index.ts';
 export { FeelMatcherBlock } from './feel_matcher/index.ts';
 export type { FeelMatcherBlockProps } from './feel_matcher/index.ts';
+export { PianoKeyboardBlock } from './piano_keyboard/index.ts';
+export type { PianoKeyboardBlockProps } from './piano_keyboard/index.ts';
+export { KeyboardPreview } from './KeyboardPreview.tsx';
+export type { KeyboardPreviewProps } from './KeyboardPreview.tsx';

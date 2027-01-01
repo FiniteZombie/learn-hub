@@ -195,31 +195,9 @@ Have @verifier run `npm run check`, add a spoiler-free changes/wave1-music-resea
 
 Build and ship one course vertically at a time so real Pixel 11 Pro feedback sharpens the pitched synth, widgets, and `PEDAGOGY_PLAYBOOK.md` before the next course's units are authored. Run **Step A1 → Step A2 → Step B** straight through (each PR updates this recipe inline if any path, contract, or next-step prerequisite shifts), then pause to playtest on your phone before authoring Units 3–5 or starting Course 3.
 
-**Step A1 (Pitched foundation: contract, synth, core blocks, compiler & reviews — Fresh chat)** — Surface: Remote or Laptop · Model: `Orchestrator (Neon High + Helium High)` *(use `/boost` on `Gemini Neon (High)` if polyphonic Web Audio scheduling gets knotty)*
+**Step A1 (Shared pitched foundation — shipped):** `src/contract/pitch.ts`, `PitchedAudioSpecSchema`, `KeyboardPreviewSchema`, `pitchedBus` + 4 pure-synth voice families (`src/audio/pitchedVoices.ts`), `KeyboardPreview` + upgraded core blocks (`markdown_callout`, `multiple_choice`, `audio_ab_compare`), pitched compiler sanity checks, and pitched review-pool variation are on `main`.
 
-```text
-/plan Read rfcs/RFC-003-piano-keyboard.md (Part A, Part C, and Audio Requirements), docs/research/pitched-music-foundations.md, .agents/rules/app-engineering.md, src/contract/, src/audio/, src/engine/reviews.ts, and scripts/compile-curriculum.ts.
-
-Plan and implement the shared Wave 1 pitched foundation cleanly in one PR:
-1. Shared pitched contract (`src/contract/pitch.ts`, `PitchedAudioSpecSchema`, `KeyboardPreviewSchema`, unified `JudgeCriterionSchema`, pitched `AudioAbFocusTagSchema`, and pitched `VariationRangeSchema` bounds).
-2. Shared `pitchedBus` and 4 pure-synth voice families (`bass`, `keys`, `pad`, `lead`) with `N^-0.55` polyphony scaling, `>= 5 ms` attack, `<= 24` active pitched oscillator cap + click-free voice stealing, `VoiceBank.silenceActiveVoices(now)` lifecycle cleanup, and `PitchedAudioSpec` playback in `src/audio/transport.ts`.
-3. Upgrade existing core blocks (`markdown_callout`, `multiple_choice`, `audio_ab_compare`) to play `PitchedAudioSpec` and render read-only `keyboardPreview`.
-4. Add shared pitched sanity checks in `scripts/compile-curriculum.ts` (SPN->MIDI `36..84`, voice registers, step bounds, Plomp-Levelt LILs, `PitchedAudioSpec` A/B contrast and 2-bar MC checks, verbal key-coordinate MC rejection) and pitched review-pool variation in `src/engine/reviews.ts` (transposition within `[-4, +5]` respecting LILs, plus `keysVoices`/`leadVoices` rotation).
-5. Add unit tests (`pitch.test.ts`, `pitched-synth.test.ts`, compiler + review variation tests) and `changes/pitched-audio-foundation.yaml`. If anything in this PR shifts a file path, schema, or Step A2 prerequisite, update Recipe #9 in `docs/dev-playbook.md` inline in this same PR. Run `npm run check`, `npm run build`, and `npx playwright test`, then open an auto-merge PR.
-```
-
-**Step A2 (`piano_keyboard` block + pitched workflow prep — Fresh chat)** — Surface: Remote or Laptop · Model: `Orchestrator (Neon High + Helium High)`
-
-```text
-/plan Read rfcs/RFC-003-piano-keyboard.md (portrait layout, Part B, Part C, grading, and playground/verification plan), src/contract/pitch.ts, src/audio/, src/blocks/playground/PlaygroundView.tsx, src/engine/reviews.ts, and scripts/workflows/author-unit.py.
-
-Plan and implement `piano_keyboard` and pitched workflow prep cleanly in one PR:
-1. Register `PianoKeyboardPropsSchema` / `PianoKeyboardStepSchema`, add `piano_keyboard` compiler checks in `scripts/compile-curriculum.ts` (visible window, mode/cardinality/non-pre-solved, `previousVoicing` minimal-motion uniqueness, tonal-context framing guard, `visualLandmarkDrill` non-transposition), and wire `piano_keyboard` runtime variation in `src/engine/reviews.ts`.
-2. Implement `piano_keyboard` (`1oct` and `2oct_stacked` dual-manual with 20 px linear minimap, 8 px gesture-safe wide rail, transparent 48 px black-key hit-wrappers with 0.66·W caps, `--kb-*` dark/light tokens, colorblind-safe states, Android touch guards, `drone`/`play target`/`play mine`/`clear` choreography, deterministic grading across all 3 `matchMode`s, `diagnosticTag` priority classifier, and 3-try reveal).
-3. Fix `PlaygroundView.tsx`'s 302 px inner card width for `piano_keyboard`, add all 4 RFC-003 playground fixtures, add `tests/unit/piano-keyboard-grading.test.ts`, and add `tests/e2e/piano-keyboard.spec.ts` verified visually at `411x816` and `360x800`.
-4. Update `scripts/workflows/author-unit.py` so pitched courses work out of the box: create initial `course.yaml` on Unit 1 (using `shortTitle`, `cityTheme`, `motif`, `wave`, `upcomingUnits` from `blueprint.md`) when absent, include `docs/research/pitched-music-foundations.md` and `src/contract/pitch.ts`, and make authoring + blind-QA checklists course/block-aware for `piano_keyboard` and `PitchedAudioSpec`.
-5. Add `changes/piano-keyboard-block.yaml`. If anything in this PR shifts a file path, schema, or Step B prerequisite, update Recipe #9 in `docs/dev-playbook.md` inline in this same PR. Run `npm run check`, `npm run build`, and `npx playwright test`, then open an auto-merge PR.
-```
+**Step A2 (`piano_keyboard` block + pitched workflow prep — shipped):** `piano_keyboard` (`RFC-003`), compiler sanity checks, review-pool variation, audio keyboard choreography, `PlaygroundView` wide-rail fix + 4 fixtures, unit/Playwright tests, and pitched-course support in `scripts/workflows/author-unit.py` (initial `course.yaml` bootstrap from `blueprint.md`, `pitched-music-foundations.md` + `pitch.ts` context, and block-aware authoring/blind-QA checklists) are on `main`.
 
 **Step B (Author `keys-scales-and-ear` Units 1–2, then playtest on phone)** — Surface: Laptop `/run-workflow` · Model: `Gemini Neon (High)`
 

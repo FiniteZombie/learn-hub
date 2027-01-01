@@ -1,0 +1,5 @@
+date: "2027-01-01"
+timestamp: "2027-01-01T08:45:00Z"
+summary: "add piano_keyboard interactive block (1oct and 2oct_stacked with linear minimap, 48px black-key hit-wrappers, drone/play choreography, and deterministic grading), compiler and review-pool variation checks, playground wide-rail fix with 4 fixtures, unit and playwright tests, and pitched course support in author-unit.py"
+feedbackIds: []
+placeholders: []

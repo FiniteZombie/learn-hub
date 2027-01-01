@@ -1,4 +1,5 @@
-import type { BlockResult, MarkdownCalloutStep, PatternAudioSpec } from '../../contract/index.ts';
+import type { AudioSpec, BlockResult, MarkdownCalloutStep } from '../../contract/index.ts';
+import { KeyboardPreview } from '../KeyboardPreview.tsx';
 import {
   BLOCK_FOOTER_STYLE,
   BLOCK_SHELL_STYLE,
@@ -13,7 +14,7 @@ import type { MarkdownInlineNode } from './markdown.ts';
 export interface MarkdownCalloutBlockProps {
   step: MarkdownCalloutStep;
   onComplete: (result: BlockResult) => void;
-  playAudio?: (spec: PatternAudioSpec) => void | Promise<void>;
+  playAudio?: (spec: AudioSpec) => void | Promise<void>;
   stopAudio?: () => void;
 }
 
@@ -61,7 +62,14 @@ export function MarkdownCalloutBlock({
   playAudio,
   stopAudio,
 }: MarkdownCalloutBlockProps) {
-  const { title, body, emphasis = 'neutral', audioPreview, ctaLabel = 'continue' } = step.props;
+  const {
+    title,
+    body,
+    emphasis = 'neutral',
+    audioPreview,
+    keyboardPreview,
+    ctaLabel = 'continue',
+  } = step.props;
   const blocks = parseMarkdownBlocks(body);
 
   const cardStyle =
@@ -193,6 +201,8 @@ export function MarkdownCalloutBlock({
             })}
           </div>
         </div>
+
+        {keyboardPreview ? <KeyboardPreview preview={keyboardPreview} /> : null}
 
         {audioPreview ? (
           <button

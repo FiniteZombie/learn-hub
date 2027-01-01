@@ -188,5 +188,15 @@ describe('playground fixtures', () => {
     assert.ok(seenTypes.has('markdown_callout'));
     assert.ok(seenTypes.has('multiple_choice'));
     assert.ok(seenTypes.has('audio_ab_compare'));
+    assert.ok(seenTypes.has('piano_keyboard'));
+    const ids = new Set(PLAYGROUND_FIXTURES.map((f) => f.id));
+    for (const kbId of [
+      'kb-ear-degree-1oct',
+      'kb-scale-dorian-2oct',
+      'kb-voice-leading-2oct',
+      'kb-tentpole-visual',
+    ]) {
+      assert.ok(ids.has(kbId), `Missing playground fixture ${kbId}`);
+    }
   });
 });

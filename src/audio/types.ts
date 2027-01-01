@@ -1,4 +1,13 @@
-import type { DrumPattern, DrumTrackName, DrumVelocityChar } from '../contract/index.ts';
+import type {
+  DrumPattern,
+  DrumTrackName,
+  DrumVelocityChar,
+  KeyboardBackingContext,
+  KeyboardPlaybackStyle,
+  KeyboardSelectionMode,
+  KeysTimbrePreset,
+  PitchedVoiceFamily,
+} from '../contract/index.ts';
 
 export const LOOKAHEAD_INTERVAL_MS = 25;
 export const SCHEDULE_AHEAD_SEC = 0.1;
@@ -6,6 +15,14 @@ export const START_EPSILON_SEC = 0.03;
 export const PLAYHEAD_RING_CAPACITY = 64;
 export const MIN_BPM = 40;
 export const MAX_BPM = 220;
+
+export const PITCHED_BUS_HPF_HZ = 45;
+export const PITCHED_BUS_HPF_Q = 0.7;
+export const PITCHED_BUS_GAIN = 0.85;
+export const MAX_ACTIVE_PITCHED_OSCILLATORS = 24;
+export const MIN_PITCHED_ATTACK_SEC = 0.005;
+export const VOICE_STEAL_TAU_SEC = 0.003;
+export const CADENCE_BREATH_SEC = 0.35;
 
 // Schedule open_hat before hat so simultaneous hits on the same step choke immediately.
 export const TRACK_TRIGGER_ORDER: readonly DrumTrackName[] = [
@@ -113,6 +130,7 @@ export interface BiquadFilterNodeLike extends AudioNodeLike {
   type: BiquadFilterType;
   readonly frequency: AudioParamLike;
   readonly Q: AudioParamLike;
+  readonly gain?: AudioParamLike;
 }
 
 export interface OscillatorNodeLike extends AudioNodeLike {
@@ -200,4 +218,38 @@ export interface PlayheadDomTargets {
   bar1Element?: PlayheadElementRef;
   bar2Element?: PlayheadElementRef;
   onStepChange?: (event: ScheduledStepEvent | null) => void;
+}
+
+export interface ScheduledNoteWindow {
+  readonly midi: number;
+  readonly startTime: number;
+  readonly endTime: number;
+}
+
+export interface TriggerPitchedNoteOptions {
+  midi: number;
+  family?: PitchedVoiceFamily;
+  keysVoice?: KeysTimbrePreset;
+  durationSec?: number;
+  velocity?: ActiveVelocityChar;
+}
+
+export interface PersistentDroneOptions {
+  tonicMidi: number;
+  includeFifth?: boolean;
+  onStop?: (reason: StopReason) => void;
+}
+
+export interface KeyboardPlaybackOptions {
+  notes: readonly number[];
+  previousVoicing?: readonly number[];
+  playPreviousThenMine?: boolean;
+  lockedBassMidi?: number;
+  selectionMode: KeyboardSelectionMode;
+  playbackStyle: KeyboardPlaybackStyle;
+  keysVoice: KeysTimbrePreset;
+  backingContext: KeyboardBackingContext;
+  isScale?: boolean;
+  onNoteWindowsScheduled?: (windows: readonly ScheduledNoteWindow[]) => void;
+  onStop?: (reason: StopReason) => void;
 }
