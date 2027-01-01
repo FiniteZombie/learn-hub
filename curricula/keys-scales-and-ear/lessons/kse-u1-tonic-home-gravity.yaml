@@ -1,0 +1,703 @@
+id: kse-u1-tonic-home-gravity
+title: tonic home gravity (1)
+summary: hear tonal center 1 as resting home inside a groove and hunt tonic on the keyboard by ear.
+estimatedMinutes: 5
+teaches:
+  - tonic-home-gravity
+uses:
+  - keyboard-black-key-landmarks
+steps:
+  - id: kse-u1-tonic-home-gravity-s1-rest-vs-hang-ab
+    blockType: audio_ab_compare
+    tags:
+      - tonic
+    hints:
+      - listen to the final sustained lead note in bar 2 of each clip.
+      - one clip hangs open with leftover pull; the other settles completely at rest.
+      - compare the final lead pitch against the steady c bass anchor underneath.
+    props:
+      focusTag: tonic
+      prompt: which clip lands at complete rest on tonal home (1)?
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: major
+          bpm: 96
+          swing: 0
+          bars: 2
+          resolveDownbeat: false
+          kit: '808'
+          keysVoice: epiano
+          leadVoice: square_lead
+          drums:
+            kick: 'X...|....|X...|....'
+            snare: '....|x...|....|x...'
+            hat: 'x.x.|x.x.|x.x.|x.x.'
+          events:
+            - voice: bass
+              step: 0
+              notes: [C3]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 4
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 8
+              notes: [C3]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 12
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 0
+              notes: [C4]
+              durationSteps: 3
+              velocity: x
+            - voice: lead
+              step: 4
+              notes: [D4]
+              durationSteps: 3
+              velocity: x
+            - voice: lead
+              step: 8
+              notes: [E4]
+              durationSteps: 3
+              velocity: x
+            - voice: lead
+              step: 12
+              notes: [F4]
+              durationSteps: 3
+              velocity: x
+          bar2Events:
+            - voice: bass
+              step: 0
+              notes: [C3]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 4
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 8
+              notes: [C3]
+              durationSteps: 8
+              velocity: X
+            - voice: lead
+              step: 0
+              notes: [E4]
+              durationSteps: 3
+              velocity: x
+            - voice: lead
+              step: 4
+              notes: [D4]
+              durationSteps: 3
+              velocity: x
+            - voice: lead
+              step: 8
+              notes: [G4]
+              durationSteps: 8
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: major
+          bpm: 96
+          swing: 0
+          bars: 2
+          resolveDownbeat: false
+          kit: '808'
+          keysVoice: epiano
+          leadVoice: square_lead
+          drums:
+            kick: 'X...|....|X...|....'
+            snare: '....|x...|....|x...'
+            hat: 'x.x.|x.x.|x.x.|x.x.'
+          events:
+            - voice: bass
+              step: 0
+              notes: [C3]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 4
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 8
+              notes: [C3]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 12
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 0
+              notes: [C4]
+              durationSteps: 3
+              velocity: x
+            - voice: lead
+              step: 4
+              notes: [D4]
+              durationSteps: 3
+              velocity: x
+            - voice: lead
+              step: 8
+              notes: [E4]
+              durationSteps: 3
+              velocity: x
+            - voice: lead
+              step: 12
+              notes: [F4]
+              durationSteps: 3
+              velocity: x
+          bar2Events:
+            - voice: bass
+              step: 0
+              notes: [C3]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 4
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 8
+              notes: [C3]
+              durationSteps: 8
+              velocity: X
+            - voice: lead
+              step: 0
+              notes: [E4]
+              durationSteps: 3
+              velocity: x
+            - voice: lead
+              step: 4
+              notes: [D4]
+              durationSteps: 3
+              velocity: x
+            - voice: lead
+              step: 8
+              notes: [C4]
+              durationSteps: 8
+              velocity: x
+      correctChoice: B
+      explanation: clip b resolves the melody onto c (1) over the tonic bass, erasing all remaining pull; clip a hangs open on g (5).
+
+  - id: kse-u1-tonic-home-gravity-s2-tonic-gravity
+    blockType: markdown_callout
+    props:
+      title: tonic (1) is home gravity
+      emphasis: neutral
+      ctaLabel: got it
+      body: |
+        **tonic (1)** is the home pitch where a groove settles with zero remaining pull.
+
+        stopping on **5** leaves the phrase suspended and open; dropping back to **1** lands at complete rest.
+
+        tap **drone** on the keyboard to hold tonic underneath while auditioning notes—and hum **1** aloud off-phone to build live-jam key-hunting speed, since the app does not grade mic pitch.
+      audioPreview:
+        kind: pitched
+        keyContext:
+          tonic: C
+          mode: major
+        bpm: 96
+        swing: 0
+        bars: 1
+        resolveDownbeat: false
+        keysVoice: epiano
+        leadVoice: square_lead
+        events:
+          - voice: bass
+            step: 0
+            notes: [C3]
+            durationSteps: 8
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [C3]
+            durationSteps: 4
+            velocity: X
+          - voice: lead
+            step: 0
+            notes: [G4]
+            durationSteps: 4
+            velocity: x
+          - voice: lead
+            step: 4
+            notes: [E4]
+            durationSteps: 4
+            velocity: x
+          - voice: lead
+            step: 8
+            notes: [D4]
+            durationSteps: 4
+            velocity: x
+          - voice: lead
+            step: 12
+            notes: [C4]
+            durationSteps: 4
+            velocity: X
+
+  - id: kse-u1-tonic-home-gravity-s3-cadence-settle-mc
+    blockType: multiple_choice
+    hints:
+      - compare the final sustained lead note of bar 1 against bar 2.
+      - both bars share the exact same bass pattern and volume.
+      - tonic (1) erases all pull, while degree 5 hangs suspended.
+    props:
+      prompt: in this 2-bar clip, why does bar 2 feel settled while bar 1 hangs open?
+      shuffleOptions: true
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: D
+          mode: major
+        bpm: 98
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: '808'
+        keysVoice: epiano
+        leadVoice: square_lead
+        drums:
+          kick: 'X...|....|X...|....'
+          snare: '....|x...|....|x...'
+          hat: 'x.x.|x.x.|x.x.|x.x.'
+        events:
+          - voice: bass
+            step: 0
+            notes: [D3]
+            durationSteps: 4
+            velocity: X
+          - voice: bass
+            step: 4
+            notes: [A2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 8
+            notes: [D3]
+            durationSteps: 8
+            velocity: X
+          - voice: lead
+            step: 0
+            notes: [D4]
+            durationSteps: 3
+            velocity: x
+          - voice: lead
+            step: 4
+            notes: [F#4]
+            durationSteps: 3
+            velocity: x
+          - voice: lead
+            step: 8
+            notes: [A4]
+            durationSteps: 8
+            velocity: x
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [D3]
+            durationSteps: 4
+            velocity: X
+          - voice: bass
+            step: 4
+            notes: [A2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 8
+            notes: [D3]
+            durationSteps: 8
+            velocity: X
+          - voice: lead
+            step: 0
+            notes: [D4]
+            durationSteps: 3
+            velocity: x
+          - voice: lead
+            step: 4
+            notes: [F#4]
+            durationSteps: 3
+            velocity: x
+          - voice: lead
+            step: 8
+            notes: [D4]
+            durationSteps: 8
+            velocity: x
+      options:
+        - id: resolves-to-tonic
+          label: bar 2 lands on tonic 1 while bar 1 stops on 5
+        - id: fifth-is-home
+          label: bar 2 ends on the dominant 5th
+          diagnosticTag: mistakes_fifth_for_tonic
+        - id: first-note-rule
+          label: bar 2 repeats the very first bass hit
+          diagnosticTag: mistakes_first_chord_for_tonic
+        - id: octave-height
+          label: bar 2 only sounds settled because it is louder
+          diagnosticTag: confuses_pitch_height_with_degree
+      correctOptionId: resolves-to-tonic
+      explanation: both bars share identical bass and dynamics, but bar 1 hangs open on a (5) while bar 2 settles home onto d (1).
+
+  - id: kse-u1-tonic-home-gravity-s4-guided-tonic-c
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    hints:
+      - tap play target and toggle drone to hear home pitch underneath the groove.
+      - look for the amber tonic diamond on the left edge of the 2-black-key group.
+      - test keys until one pitch settles cleanly with zero remaining pull.
+    props:
+      prompt: audition keys over the c groove and lock home tonic 1.
+      keyContext:
+        tonic: C
+        mode: major
+      range: 1oct
+      baseOctave: 4
+      selectionMode: single_note
+      matchMode: pitch_class
+      keysVoice: epiano
+      targetNotes:
+        - C4
+      starterNotes: []
+      lockedNotes: []
+      tonicHighlight: full
+      labelMode: tonic_only
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: groove
+        bpm: 96
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: 'X...|....|X...|....'
+          snare: '....|X...|....|X...'
+          hat: 'x.x.|x.x.|x.x.|x.x.'
+        events:
+          - voice: bass
+            step: 0
+            notes: [C3]
+            durationSteps: 4
+            velocity: X
+          - voice: bass
+            step: 6
+            notes: [C3]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 14
+            notes: [G2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [C3]
+            durationSteps: 4
+            velocity: X
+          - voice: bass
+            step: 22
+            notes: [C3]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 24
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 28
+            notes: [C3]
+            durationSteps: 4
+            velocity: X
+      explanation: c is tonal home (1) here—auditioning c against the bass groove and drone erases all tension.
+
+  - id: kse-u1-tonic-home-gravity-s5-pickup-trap-ab
+    blockType: audio_ab_compare
+    tags:
+      - tonic
+    hints:
+      - ignore the brief opening bass note on beat 1 and follow where the groove settles.
+      - listen to whether the sustained lead melts into the bass anchor or pulls against it.
+      - the first note is a quick 5 pickup; true home (1) takes over right after.
+    props:
+      focusTag: tonic
+      prompt: the bass opens on a brief pickup — which clip sustains the true resting tonic (1)?
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: major
+          bpm: 94
+          swing: 0
+          bars: 2
+          resolveDownbeat: false
+          kit: '808'
+          keysVoice: epiano
+          leadVoice: square_lead
+          drums:
+            kick: 'X...|....|X...|....'
+            snare: '....|x...|....|x...'
+            hat: 'x.x.|x.x.|x.x.|x.x.'
+          events:
+            - voice: bass
+              step: 0
+              notes: [D3]
+              durationSteps: 2
+              velocity: x
+            - voice: bass
+              step: 4
+              notes: [G2]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [G2]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 12
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 4
+              notes: [D4]
+              durationSteps: 12
+              velocity: x
+          bar2Events:
+            - voice: bass
+              step: 0
+              notes: [G2]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 4
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 8
+              notes: [G2]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 12
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 0
+              notes: [D4]
+              durationSteps: 14
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: major
+          bpm: 94
+          swing: 0
+          bars: 2
+          resolveDownbeat: false
+          kit: '808'
+          keysVoice: epiano
+          leadVoice: square_lead
+          drums:
+            kick: 'X...|....|X...|....'
+            snare: '....|x...|....|x...'
+            hat: 'x.x.|x.x.|x.x.|x.x.'
+          events:
+            - voice: bass
+              step: 0
+              notes: [D3]
+              durationSteps: 2
+              velocity: x
+            - voice: bass
+              step: 4
+              notes: [G2]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [G2]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 12
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 4
+              notes: [G4]
+              durationSteps: 12
+              velocity: x
+          bar2Events:
+            - voice: bass
+              step: 0
+              notes: [G2]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 4
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 8
+              notes: [G2]
+              durationSteps: 4
+              velocity: X
+            - voice: bass
+              step: 12
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 0
+              notes: [G4]
+              durationSteps: 14
+              velocity: x
+      correctChoice: B
+      explanation: the opening d bass note is just a brief 5 pickup—clip b sustains g (1) and melts into home, while clip a stays tense on 5.
+
+  - id: kse-u1-tonic-home-gravity-s6-blind-hunt-f
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    hints:
+      - loop play target and focus on the low bass note where the groove rests.
+      - audition keys across the keyboard until one note blends in with zero leftover pull.
+      - either octave of the home pitch counts—listen for complete stillness against the bass.
+    props:
+      prompt: loop the groove, test keys by ear, and lock resting tonic 1.
+      keyContext:
+        tonic: F
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      keysVoice: epiano
+      targetNotes:
+        - F4
+      starterNotes: []
+      lockedNotes: []
+      tonicHighlight: none
+      labelMode: note_names
+      showKeyBadge: false
+      allowPlayTarget: true
+      allowDroneToggle: false
+      backingContext:
+        type: groove
+        bpm: 94
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: 'X...|....|X...|....'
+          snare: '....|x...|....|x...'
+          hat: 'x.x.|x.x.|x.x.|x.x.'
+        events:
+          - voice: bass
+            step: 0
+            notes: [F2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 6
+            notes: [F2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 8
+            notes: [C3]
+            durationSteps: 6
+            velocity: x
+          - voice: bass
+            step: 14
+            notes: [C3]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [F4, C5]
+            durationSteps: 6
+            velocity: g
+          - voice: keys
+            step: 8
+            notes: [G4]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 12
+            notes: [A4]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [F2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 22
+            notes: [C3]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 24
+            notes: [F2]
+            durationSteps: 8
+            velocity: X
+          - voice: keys
+            step: 16
+            notes: [G4]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 20
+            notes: [A4]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 24
+            notes: [F4, C5]
+            durationSteps: 8
+            velocity: x
+      explanation: f is tonal home (1) in this groove—either f3 or f4 settles completely against the low bass anchor with zero remaining pull.

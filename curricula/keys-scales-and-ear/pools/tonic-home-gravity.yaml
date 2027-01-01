@@ -1,0 +1,586 @@
+conceptId: tonic-home-gravity
+items:
+  - id: tonic-home-gravity-p1-minor-2-vs-1-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: which clip settles cleanly onto tonic 1 at the end instead of hanging open?
+      focusTag: tonic
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: minor
+          bpm: 98
+          swing: 0
+          bars: 2
+          resolveDownbeat: false
+          kit: '808'
+          drums:
+            kick: X...|....|x...|....
+            snare: ....|x...|....|x...
+            hat: x.x.|x.x.|x.x.|x.x.
+          keysVoice: epiano
+          leadVoice: square_lead
+          events:
+            - voice: bass
+              step: 0
+              notes: [G2]
+              durationSteps: 8
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [D3]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 12
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 16
+              notes: [G2]
+              durationSteps: 6
+              velocity: X
+            - voice: bass
+              step: 22
+              notes: [D3]
+              durationSteps: 2
+              velocity: x
+            - voice: bass
+              step: 24
+              notes: [G2]
+              durationSteps: 8
+              velocity: X
+            - voice: lead
+              step: 0
+              notes: [G4]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 4
+              notes: [Bb4]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 8
+              notes: [C5]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 12
+              notes: [Bb4]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 16
+              notes: [C5]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 20
+              notes: [Bb4]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 24
+              notes: [A4]
+              durationSteps: 8
+              velocity: X
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: minor
+          bpm: 98
+          swing: 0
+          bars: 2
+          resolveDownbeat: false
+          kit: '808'
+          drums:
+            kick: X...|....|x...|....
+            snare: ....|x...|....|x...
+            hat: x.x.|x.x.|x.x.|x.x.
+          keysVoice: epiano
+          leadVoice: square_lead
+          events:
+            - voice: bass
+              step: 0
+              notes: [G2]
+              durationSteps: 8
+              velocity: X
+            - voice: bass
+              step: 8
+              notes: [D3]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 12
+              notes: [G2]
+              durationSteps: 4
+              velocity: x
+            - voice: bass
+              step: 16
+              notes: [G2]
+              durationSteps: 6
+              velocity: X
+            - voice: bass
+              step: 22
+              notes: [D3]
+              durationSteps: 2
+              velocity: x
+            - voice: bass
+              step: 24
+              notes: [G2]
+              durationSteps: 8
+              velocity: X
+            - voice: lead
+              step: 0
+              notes: [G4]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 4
+              notes: [Bb4]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 8
+              notes: [C5]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 12
+              notes: [Bb4]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 16
+              notes: [C5]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 20
+              notes: [Bb4]
+              durationSteps: 4
+              velocity: x
+            - voice: lead
+              step: 24
+              notes: [G4]
+              durationSteps: 8
+              velocity: X
+      correctChoice: B
+      explanation: clip b drops onto tonic 1 so the minor phrase rests completely at home, while clip a hovers on degree 2 a whole step above home.
+    hints:
+      - listen to the final sustained lead note in bar 2 over the low bass anchor.
+      - one ending stops a whole step above home, leaving gentle tension to resolve.
+      - pick the ending that blends into the bass anchor with zero pull left to move.
+    variation:
+      keys: [F, G, A, C]
+      bpm: [88, 108]
+      leadVoices: [square_lead]
+
+  - id: tonic-home-gravity-p2-hang-vs-home-mc
+    blockType: multiple_choice
+    props:
+      prompt: in this 2-bar clip, why does bar 2 sound finished while bar 1 still wants to move?
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: D
+          mode: minor
+        bpm: 96
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: '808'
+        drums:
+          kick: X...|....|x...|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        keysVoice: epiano
+        leadVoice: square_lead
+        events:
+          - voice: bass
+            step: 0
+            notes: [D3]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 6
+            notes: [A2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 8
+            notes: [D3]
+            durationSteps: 8
+            velocity: x
+          - voice: lead
+            step: 0
+            notes: [D4]
+            durationSteps: 3
+            velocity: x
+          - voice: lead
+            step: 3
+            notes: [F4]
+            durationSteps: 3
+            velocity: x
+          - voice: lead
+            step: 6
+            notes: [G4]
+            durationSteps: 2
+            velocity: x
+          - voice: lead
+            step: 8
+            notes: [E4]
+            durationSteps: 8
+            velocity: X
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [D3]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 6
+            notes: [A2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 8
+            notes: [D3]
+            durationSteps: 8
+            velocity: x
+          - voice: lead
+            step: 0
+            notes: [D4]
+            durationSteps: 3
+            velocity: x
+          - voice: lead
+            step: 3
+            notes: [F4]
+            durationSteps: 3
+            velocity: x
+          - voice: lead
+            step: 6
+            notes: [G4]
+            durationSteps: 2
+            velocity: x
+          - voice: lead
+            step: 8
+            notes: [D4]
+            durationSteps: 8
+            velocity: X
+      options:
+        - id: resolves-tonic-1
+          label: bar 2 settles onto resting tonic 1 instead of hanging on 2
+        - id: stops-on-fifth
+          label: bar 2 stops on degree 5 to lock the groove in place
+          diagnosticTag: mistakes_fifth_for_tonic
+        - id: first-note-guarantees-home
+          label: bar 2 repeats the opening bass note so any ending sounds finished
+          diagnosticTag: mistakes_first_chord_for_tonic
+        - id: lower-pitch-always-rests
+          label: any lower lead note automatically sounds finished regardless of the key
+          diagnosticTag: confuses_pitch_height_with_degree
+      correctOptionId: resolves-tonic-1
+      shuffleOptions: true
+      explanation: bar 1 holds degree 2 a whole step above home, leaving forward pull; bar 2 lands squarely on tonic 1 over the bass anchor so the phrase feels complete.
+    hints:
+      - compare the sustained lead note across beats 3 and 4 of bar 1 against bar 2.
+      - bar 1 stops one step above the bass anchor while bar 2 drops cleanly into it.
+      - focus on which scale degree removes all remaining pull instead of hanging open.
+    variation:
+      keys: [C, D, F, G]
+      bpm: [88, 108]
+      leadVoices: [square_lead]
+
+  - id: tonic-home-gravity-p3-blind-cadence-vamp-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: listen to the groove and tap tonic 1 on the keyboard.
+      keyContext:
+        tonic: G
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      tonicHighlight: none
+      labelMode: note_names
+      showKeyBadge: false
+      allowPlayTarget: true
+      allowDroneToggle: false
+      keysVoice: epiano
+      targetNotes: [G3]
+      backingContext:
+        type: groove
+        bpm: 96
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: X...|....|x...|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 8
+            velocity: X
+          - voice: keys
+            step: 0
+            notes: [G3, B3, D4]
+            durationSteps: 6
+            velocity: x
+          - voice: bass
+            step: 8
+            notes: [C3]
+            durationSteps: 8
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [C4, E4, G4]
+            durationSteps: 6
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [D3]
+            durationSteps: 8
+            velocity: x
+          - voice: keys
+            step: 16
+            notes: [D4, F#4, A4]
+            durationSteps: 6
+            velocity: x
+          - voice: bass
+            step: 24
+            notes: [G2]
+            durationSteps: 8
+            velocity: X
+          - voice: keys
+            step: 24
+            notes: [G3, B3, D4]
+            durationSteps: 8
+            velocity: X
+      explanation: tonic 1 is the pitch where the cadence finally rests at the end of bar 2; tapping it in either octave locks cleanly with the home bass.
+    hints:
+      - listen for the final chord in bar 2 where the progression settles back home.
+      - audition keys against the groove until one note melts into the resting bass.
+      - either octave matches tonic 1—pick the pitch with zero pull left to move.
+    variation:
+      keys: [F, G, A, C]
+      bpm: [88, 108]
+      keysVoices: [epiano]
+
+  - id: tonic-home-gravity-p4-bare-minor-hunt-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: no key labels here—find tonic 1 by ear over this minor groove.
+      keyContext:
+        tonic: D
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      tonicHighlight: none
+      labelMode: none
+      showKeyBadge: false
+      allowPlayTarget: true
+      allowDroneToggle: false
+      keysVoice: epiano
+      targetNotes: [D4]
+      backingContext:
+        type: groove
+        bpm: 94
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: X...|..x.|x...|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [D3]
+            durationSteps: 6
+            velocity: X
+          - voice: keys
+            step: 0
+            notes: [D4, F4, A4]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 6
+            notes: [A2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 8
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [D4, F4, A4]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [A2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [D3]
+            durationSteps: 6
+            velocity: X
+          - voice: keys
+            step: 16
+            notes: [D4, F4, A4]
+            durationSteps: 6
+            velocity: x
+          - voice: bass
+            step: 22
+            notes: [A2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 24
+            notes: [D3]
+            durationSteps: 8
+            velocity: X
+          - voice: keys
+            step: 24
+            notes: [D4, F4, A4]
+            durationSteps: 8
+            velocity: X
+      explanation: even on bare keys, tonic 1 is the pitch that settles smoothly into the minor groove's resting bass and closing chord.
+    hints:
+      - focus on the low anchor note that lands on beat 1 and holds to finish bar 2.
+      - ignore the shorter bass dips—audition keys against the sustained resting chord.
+      - either octave counts as a match once your key fuses cleanly with the home bass.
+    variation:
+      keys: [C, D, F, G]
+      bpm: [88, 108]
+      keysVoices: [epiano]
+
+  - id: tonic-home-gravity-p5-pickup-trap-hunt-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: don't trust the first note—find where this groove actually settles home.
+      keyContext:
+        tonic: G
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      tonicHighlight: none
+      labelMode: none
+      showKeyBadge: false
+      allowPlayTarget: true
+      allowDroneToggle: false
+      keysVoice: epiano
+      targetNotes: [G3]
+      backingContext:
+        type: groove
+        bpm: 96
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: X...|....|x...|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [D3]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 4
+            notes: [G2]
+            durationSteps: 4
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 22
+            notes: [D3]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 24
+            notes: [G2]
+            durationSteps: 8
+            velocity: X
+          - voice: lead
+            step: 0
+            notes: [D5]
+            durationSteps: 2
+            velocity: x
+          - voice: lead
+            step: 4
+            notes: [B4]
+            durationSteps: 4
+            velocity: x
+          - voice: lead
+            step: 8
+            notes: [A4]
+            durationSteps: 4
+            velocity: x
+          - voice: lead
+            step: 12
+            notes: [B4]
+            durationSteps: 4
+            velocity: x
+          - voice: lead
+            step: 16
+            notes: [B4]
+            durationSteps: 4
+            velocity: x
+          - voice: lead
+            step: 20
+            notes: [A4]
+            durationSteps: 4
+            velocity: x
+          - voice: lead
+            step: 24
+            notes: [G4]
+            durationSteps: 8
+            velocity: X
+      explanation: the opening note is a brief degree 5 pickup, not home; tonic 1 is the resting pitch the bass locks into and the melody lands on to finish bar 2.
+    hints:
+      - the very first note is only a short pickup—wait for the steady anchor that follows.
+      - listen to the long final lead note and bass rest at the end of bar 2.
+      - test keys against the second half of bar 2 until one pitch stops pulling completely.
+    variation:
+      keys: [F, G, A, C]
+      bpm: [88, 108]
+      keysVoices: [epiano]

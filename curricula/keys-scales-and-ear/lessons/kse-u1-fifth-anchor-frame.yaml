@@ -1,0 +1,468 @@
+id: kse-u1-fifth-anchor-frame
+title: root-fifth anchor frame (1-5)
+summary: hear the hollow fusion of 5 against 1 vs. 4 and lock 5 across white- and black-key roots.
+estimatedMinutes: 5
+teaches:
+  - root-fifth-anchor
+uses:
+  - tonic-home-gravity
+steps:
+  - id: kse-u1-fifth-anchor-frame-s1-fifth-vs-fourth-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: which clip lands on hollow, rock-solid 5 rather than leaning 4?
+      focusTag: degree
+      correctChoice: A
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: major
+          bpm: 96
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: C3
+            includeFifth: false
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [C3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [C4]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [G4]
+              durationSteps: 8
+              velocity: X
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: major
+          bpm: 96
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: C3
+            includeFifth: false
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [C3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [C4]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [F4]
+              durationSteps: 8
+              velocity: X
+      explanation: degree 5 (g) locks into tonic c with a hollow, open stability, while 4 (f) carries a gentle upward rub that wants to settle.
+    hints:
+      - focus on the second keys note landing over the sustained c drone.
+      - one landing fuses cleanly into the drone; the other leans with gentle tension.
+      - the hollow, rock-solid landing is degree 5 rather than leaning 4.
+
+  - id: kse-u1-fifth-anchor-frame-s2-fifth-rule
+    blockType: markdown_callout
+    props:
+      title: degree 5 locks the anchor
+      emphasis: neutral
+      ctaLabel: got it
+      body: |
+        degree 5 sits 7 semitones above tonic 1 (or 5 semitones below) and fuses cleanly with zero rub.
+
+        this 1-5 frame drives power chords and steady bass anchor lines across every genre.
+
+        key-color shortcut: white roots pair with white 5s and black with black — except `b -> f#` and `bb -> f`.
+      audioPreview:
+        kind: pitched
+        keyContext:
+          tonic: C
+          mode: major
+        bpm: 96
+        bars: 1
+        keysVoice: epiano
+        contextIntro:
+          type: drone
+          tonicNote: C3
+          includeFifth: false
+          durationSec: 1.2
+        events:
+          - voice: pad
+            step: 0
+            notes: [C3]
+            durationSteps: 16
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [C4]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 4
+            notes: [G4]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [C4, G4]
+            durationSteps: 8
+            velocity: X
+      keyboardPreview:
+        range: 2oct_stacked
+        baseOctave: 3
+        keyContext:
+          tonic: C
+          mode: major
+        highlightedNotes: [C4, G4]
+        tonicHighlight: full
+        labelMode: degrees
+
+  - id: kse-u1-fifth-anchor-frame-s3-fourth-vs-fifth-mc
+    blockType: multiple_choice
+    props:
+      prompt: in this 2-bar clip, why does bar 2 lock transparently into the bass while bar 1 rubs?
+      shuffleOptions: true
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: A
+          mode: minor
+        bpm: 96
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        keysVoice: epiano
+        kit: '808'
+        drums:
+          kick: 'X...|....|x...|....'
+          snare: '....|x...|....|x...'
+          hat: 'x.x.|x.x.|x.x.|x.x.'
+        events:
+          - voice: bass
+            step: 0
+            notes: [A2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [A2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [A3]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [D4]
+            durationSteps: 8
+            velocity: X
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [A2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [A2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [A3]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [E4]
+            durationSteps: 8
+            velocity: X
+      options:
+        - id: bar2-hits-fifth
+          label: bar 2 lands on hollow 5 (+7 semitones) vs. leaning 4
+        - id: swaps-4-and-5
+          label: bar 2 lands on 4 (+5 semitones) instead of 5
+          diagnosticTag: mistakes_fourth_for_fifth
+        - id: fifth-is-tonic
+          label: bar 2 repeats tonic 1 an octave higher
+          diagnosticTag: mistakes_fifth_for_tonic
+        - id: higher-is-stable
+          label: higher pitches always lock tighter into a groove
+          diagnosticTag: confuses_pitch_height_with_degree
+      correctOptionId: bar2-hits-fifth
+      explanation: bar 1 climbs 5 semitones to leaning degree 4 (d) over the a bass, while bar 2 reaches 7 semitones to hollow degree 5 (e).
+    hints:
+      - compare the second keys note in bar 1 against the steady a bass, then listen to bar 2.
+      - bar 1 stops 5 semitones up (leaning 4), while bar 2 opens 7 semitones up.
+      - the fused lock comes from hitting degree 5, not merely playing a higher pitch.
+
+  - id: kse-u1-fifth-anchor-frame-s4-lock-fifth-c
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: hear 1 to 5 over the c drone and lock degree 5.
+      keyContext:
+        tonic: C
+        mode: major
+      range: 1oct
+      baseOctave: 4
+      selectionMode: pitch_set
+      maxSelected: 2
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: tonic_only
+      showKeyBadge: true
+      lockedNotes: [C4]
+      targetNotes: [C4, G4]
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: drone
+        tonicNote: C3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: g4 sits 7 semitones above c4, locking the hollow 1-5 anchor frame over the c drone.
+    hints:
+      - start on locked tonic c and count 7 semitones upward across white and black keys.
+      - white roots pair with white 5s here — move one white key past leaning 4 (f).
+      - select g above locked c4 and compare play mine with play target.
+
+  - id: kse-u1-fifth-anchor-frame-s5-black-key-root-bb
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: lock degree 5 above black-key root bb (+7 semitones).
+      keyContext:
+        tonic: Bb
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 2
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: note_names
+      showKeyBadge: true
+      lockedNotes: [Bb3]
+      targetNotes: [Bb3, F4]
+      allowPlayTarget: true
+      allowDroneToggle: false
+      backingContext:
+        type: groove
+        bpm: 94
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: 'X...|....|x...|....'
+          snare: '....|x...|....|x...'
+          hat: 'x.x.|x.x.|x.x.|x.x.'
+        events:
+          - voice: bass
+            step: 0
+            notes: [Bb2]
+            durationSteps: 4
+            velocity: X
+          - voice: bass
+            step: 6
+            notes: [Bb2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 8
+            notes: [Bb2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [Bb2]
+            durationSteps: 4
+            velocity: X
+          - voice: bass
+            step: 22
+            notes: [Bb2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 24
+            notes: [Bb2]
+            durationSteps: 4
+            velocity: x
+      explanation: 'bb is one of the two key-color exceptions: counting 7 semitones up from black-key bb3 lands on white-key f4.'
+    hints:
+      - remember the key-color exception for bb — its degree 5 flips onto a white key.
+      - count 7 semitones up from locked bb3 across the b3-c4 half step onto the upper row.
+      - select f4 just left of the 3-black-key group and check play mine against play target.
+
+  - id: kse-u1-fifth-anchor-frame-s6-low-fifth-chroma-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: both clips drop below tonic d — which clip still lands on hollow degree 5?
+      focusTag: degree
+      correctChoice: A
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: D
+            mode: major
+          bpm: 92
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: D3
+            includeFifth: false
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [D3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [D4]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [A3]
+              durationSteps: 8
+              velocity: X
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: D
+            mode: major
+          bpm: 92
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: D3
+            includeFifth: false
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [D3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [D4]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [G3]
+              durationSteps: 8
+              velocity: X
+      explanation: 'degree 5 stays hollow in any octave: dropping 5 semitones from d4 to low a3 locks into tonic d, while g3 is leaning degree 4.'
+    hints:
+      - ignore pitch height — listen to how the lower note blends with the sustained d drone.
+      - dropping 5 semitones from tonic 1 lands on degree 5; dropping 7 lands on degree 4.
+      - pick the lower ending that fuses cleanly instead of leaning upward.
+
+  - id: kse-u1-fifth-anchor-frame-s7-bare-fifth-e
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: lock degree 5 by ear over the e groove with bare keys.
+      keyContext:
+        tonic: E
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      keysVoice: epiano
+      targetNotes: [B3]
+      backingContext:
+        type: groove
+        bpm: 96
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: 'X...|..x.|X...|....'
+          snare: '....|x...|....|x...'
+          hat: 'x.x.|x.x.|x.x.|x.x.'
+        events:
+          - voice: bass
+            step: 0
+            notes: [E2]
+            durationSteps: 4
+            velocity: X
+          - voice: bass
+            step: 6
+            notes: [E2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 8
+            notes: [E2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [E2]
+            durationSteps: 4
+            velocity: X
+          - voice: bass
+            step: 22
+            notes: [E2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 24
+            notes: [E2]
+            durationSteps: 4
+            velocity: x
+      explanation: b locks cleanly 7 semitones above e (or 5 semitones below) in either octave, giving a pure white-to-white 1-5 anchor.
+    hints:
+      - toggle the drone and tap white keys until one locks cleanly with zero rub against e.
+      - e is a white root outside the b/bb exceptions, so degree 5 is also a white key.
+      - count 7 semitones up from the tonic dot on e — degree 5 lands just right of the 3-black-key group.

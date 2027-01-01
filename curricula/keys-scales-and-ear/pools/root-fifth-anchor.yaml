@@ -1,0 +1,300 @@
+conceptId: root-fifth-anchor
+items:
+  - id: root-fifth-anchor-p1-fifth-vs-fourth-f-ab
+    blockType: audio_ab_compare
+    hints:
+      - listen to the second note after the root against the sustained low drone.
+      - one second note leans upward with gentle friction; the other fuses open and hollow.
+      - degree 5 climbs 7 semitones above 1 and locks stably into the drone.
+    variation:
+      keys: [D, E, F, G, A, Bb]
+      keysVoices: [epiano]
+    props:
+      prompt: which clip locks onto hollow degree 5 instead of leaning on 4?
+      focusTag: degree
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: F
+            mode: major
+          bpm: 96
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: F3
+            includeFifth: false
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [F3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [F4]
+              durationSteps: 6
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [Bb4]
+              durationSteps: 8
+              velocity: X
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: F
+            mode: major
+          bpm: 96
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: F3
+            includeFifth: false
+            durationSec: 1.4
+          events:
+            - voice: pad
+              step: 0
+              notes: [F3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [F4]
+              durationSteps: 6
+              velocity: x
+            - voice: keys
+              step: 8
+              notes: [C5]
+              durationSteps: 8
+              velocity: X
+      correctChoice: B
+      explanation: clip b climbs 7 semitones from 1 to degree 5, locking hollow and stable into the drone; clip a stops at degree 4 (+5 semitones), which leans with gentle upward tension.
+
+  - id: root-fifth-anchor-p2-groove-fourth-vs-fifth-mc
+    blockType: multiple_choice
+    hints:
+      - compare the second keys note in bar 1 against the second keys note in bar 2 over the steady bass.
+      - bar 1 stops 5 semitones above the root with soft tension; bar 2 climbs 2 semitones farther into a hollow lock.
+      - the open anchor 7 semitones above the root fuses cleanly with the bass without rubbing.
+    variation:
+      keys: [F, G, A, Bb, C]
+      bpm: [86, 108]
+      keysVoices: [epiano]
+    props:
+      prompt: in this 2-bar clip, why does bar 2 fuse cleanly with the bass while bar 1 leans tense?
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: G
+          mode: minor
+        bpm: 94
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        keysVoice: epiano
+        kit: "808"
+        drums:
+          kick: "X...|....|X...|...."
+          snare: "....|x...|....|x..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [G3]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [C4]
+            durationSteps: 8
+            velocity: X
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [G3]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [D4]
+            durationSteps: 8
+            velocity: X
+      options:
+        - id: bar2-is-fifth
+          label: bar 2 hits hollow degree 5 (+7 semitones) while bar 1 hits 4
+        - id: bar2-is-fourth
+          label: bar 2 lands on degree 4 while bar 1 overshoots to degree 5
+          diagnosticTag: mistakes_fourth_for_fifth
+        - id: bar2-is-tonic
+          label: bar 2 returns straight to tonic 1 instead of leaving the root
+          diagnosticTag: mistakes_fifth_for_tonic
+        - id: bar2-higher-only
+          label: bar 2 blends cleaner only because its melody note is higher
+          diagnosticTag: confuses_pitch_height_with_degree
+      correctOptionId: bar2-is-fifth
+      shuffleOptions: true
+      explanation: bar 1 climbs 5 semitones to degree 4, creating a soft rub against the bass; bar 2 reaches 7 semitones to degree 5, which locks transparently into the root.
+
+  - id: root-fifth-anchor-p3-lock-fifth-shell-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    hints:
+      - tap play target and listen for the hollow, open ring of degree 5 above the locked root.
+      - count 7 semitones up from the locked tonic, counting both white and black keys along the top edge.
+      - stopping at +5 semitones lands on tense degree 4; step 2 semitones higher to lock the 1–5 frame.
+    variation:
+      keys: [C, D, E, F, G, A]
+      keysVoices: [epiano]
+    props:
+      prompt: hear 1 to 5 over the drone and lock degree 5 above the root
+      keyContext:
+        tonic: E
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 2
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: tonic_only
+      showKeyBadge: true
+      lockedNotes: [E3]
+      targetNotes: [E3, B3]
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: drone
+        tonicNote: E3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: degree 5 sits 7 semitones above the locked root, forming the hollow 1–5 frame that blends cleanly into the drone.
+
+  - id: root-fifth-anchor-p4-b-to-fsharp-exception-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    hints:
+      - start on locked b3 on the lower manual and climb into the upper manual past c4.
+      - counting 7 semitones up crosses both white-key half steps (b–c and e–f), pushing degree 5 onto a black key.
+      - white f4 is only 6 semitones above b3 (a tense tritone); step 1 semitone higher to lock hollow degree 5.
+    props:
+      prompt: lock degree 5 above b (+7 semitones — watch the white-to-black flip)
+      keyContext:
+        tonic: B
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 2
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: note_names
+      showKeyBadge: true
+      lockedNotes: [B3]
+      targetNotes: [B3, F#4]
+      allowPlayTarget: true
+      allowDroneToggle: false
+      visualLandmarkDrill: true
+      backingContext:
+        type: drone
+        tonicNote: B3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: b is the lone white-key root whose degree 5 flips onto a black key (f#4) because crossing both b–c and e–f leaves white f4 one semitone short at +6.
+
+  - id: root-fifth-anchor-p5-bare-fifth-groove-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    hints:
+      - use the tonic dot as home 1, then audition bare keys over the looping bass groove.
+      - toggle the drone if you want a steady tonic reference while comparing keys.
+      - count 7 semitones up from the tonic dot (or 5 semitones down) to lock hollow degree 5 in either octave.
+    variation:
+      keys: [F, G, A, Bb, C]
+      bpm: [86, 108]
+      keysVoices: [epiano]
+    props:
+      prompt: find hollow degree 5 by ear over the groove on bare keys
+      keyContext:
+        tonic: G
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      keysVoice: epiano
+      targetNotes: [D4]
+      backingContext:
+        type: groove
+        bpm: 96
+        swing: 0
+        bars: 2
+        kit: "808"
+        drums:
+          kick: "X...|....|X...|...."
+          snare: "....|x...|....|x..."
+          hat: "x.x.|x.x.|x.x.|x.x."
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 14
+            notes: [G2]
+            durationSteps: 2
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 24
+            notes: [G2]
+            durationSteps: 6
+            velocity: x
+      explanation: degree 5 sits 7 semitones above the tonic dot (or 5 semitones below it) and locks hollow into the bass groove in either octave.
