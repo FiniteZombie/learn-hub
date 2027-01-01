@@ -142,9 +142,9 @@ Surface: Remote (or **Settings -> feedback outbox & settings -> run antigravity 
 4. @verifier runs `npm run check`, `npm run build`, and `npx playwright test`, writes a spoiler-free `changes/<course-id>-unit-1.yaml`, and opens an auto-merge PR.
 ```
 
-### 7. music expansion — phase 1–2: multi-course ux + cross-course compiler
+### 7. music expansion — phase 1–2: multi-course ux + cross-course compiler *(shipped)*
 
-Follows `docs/specs/music-curriculum-roadmap.md` (5 parallelizable courses, strict Box >= 2 cross-course gating from Lesson 1), using the **prototypes-first** UX workflow so you can tap real mobile screens before locking details.
+Follows `docs/specs/music-curriculum-roadmap.md` (5 parallelizable courses, strict Box >= 2 cross-course gating from Lesson 1), using the **prototypes-first** UX workflow so you can tap real mobile screens before locking details. *(Shipped on `main` — keep as a reference pattern for future multi-screen UX expansions.)*
 
 **Session 1 (Prototypes-First `/swarm` — no `src/app/` edits)** — Surface: Remote or Laptop · Model: `Gemini Neon (High)`
 
@@ -167,9 +167,9 @@ Coordinator assigns one disjoint option-*.html file per worker (preserving OLED 
 /plan Read the chosen prototype under public/prototypes/multi-course-ux/ (plus any tracking issue comments or docs/specs/multi-course-ux.md), docs/specs/music-curriculum-roadmap.md, .agents/rules/app-engineering.md, and scripts/compile-curriculum.ts. Plan and implement the chosen multi-course UX plus global cross-course `lesson.uses` validation and global cycle detection in scripts/compile-curriculum.ts (preserving duplicate-ID checks across courses). Verify with unit tests, mobile Playwright e2e coverage (411x816 and 360x800), screenshot inspection, changes/multi-course-ux.yaml, and an auto-merge PR.
 ```
 
-### 8. music expansion — phase 3–4: wave 1 batched research, blueprints & block rfcs
+### 8. music expansion — phase 3–4: wave 1 batched research, blueprints & block rfcs *(shipped)*
 
-Batch Wave 1 (`keys-scales-and-ear`, `chords-and-progressions`, `melody-and-lead`) research and blueprint/RFC contracts so the pitched Web Audio synth, scale-degree naming (`1, b3, 5, b7`), shared `piano_keyboard` props, and cross-course `conceptId` handoffs are unified once up front.
+Batch Wave 1 (`keys-scales-and-ear`, `chords-and-progressions`, `melody-and-lead`) research and blueprint/RFC contracts so the pitched Web Audio synth, scale-degree naming (`1, b3, 5, b7`), shared `piano_keyboard` props, and cross-course `conceptId` handoffs are unified once up front. *(Wave 1 shipped on `main` — reuse this 2-session pattern when starting Wave 2 `loop-to-track-arrangement`.)*
 
 **Session 3 (Wave 1 Shared Research)** — Surface: Remote or Laptop · Model: `Gemini Neon (High)`
 
@@ -193,13 +193,15 @@ Have @verifier run `npm run check`, add a spoiler-free changes/wave1-music-resea
 
 ### 9. music expansion — phase 5+: vertical course-by-course build & playtest
 
-Build and ship one course vertically at a time so real Pixel 11 Pro feedback sharpens the pitched synth, widgets, and `PEDAGOGY_PLAYBOOK.md` before the next course's units are authored.
+Build and ship one course vertically at a time so real Pixel 11 Pro feedback sharpens the pitched synth, widgets, and `PEDAGOGY_PLAYBOOK.md` before the next course's units are authored. Run **Step A1 → Step A2 → Step B** straight through (each PR updates this recipe inline if any path, contract, or next-step prerequisite shifts), then pause to playtest on your phone before authoring Units 3–5 or starting Course 3.
 
 **Step A1 (Shared pitched foundation — shipped):** `src/contract/pitch.ts`, `PitchedAudioSpecSchema`, `KeyboardPreviewSchema`, `pitchedBus` + 4 pure-synth voice families (`src/audio/pitchedVoices.ts`), `KeyboardPreview` + upgraded core blocks (`markdown_callout`, `multiple_choice`, `audio_ab_compare`), pitched compiler sanity checks, and pitched review-pool variation are on `main`.
 
 **Step A2 (`piano_keyboard` block + pitched workflow prep — shipped):** `piano_keyboard` (`RFC-003`), compiler sanity checks, review-pool variation, audio keyboard choreography, `PlaygroundView` wide-rail fix + 4 fixtures, unit/Playwright tests, and pitched-course support in `scripts/workflows/author-unit.py` (initial `course.yaml` bootstrap from `blueprint.md`, `pitched-music-foundations.md` + `pitch.ts` context, and block-aware authoring/blind-QA checklists) are on `main`.
 
-**Step B (Author Units 1–2, then playtest on phone)** — Run Recipe #6 with `{"course": "keys-scales-and-ear", "units": [1, 2]}`. Playtest on the Pixel 11 Pro and submit in-app flags for any key-size, timbre, or copy tweaks before authoring Units 3–5, then repeat Steps A–B for `chords-and-progressions` (`RFC-004`), `melody-and-lead` (`RFC-005`), and Wave 2 `loop-to-track-arrangement` (research + blueprint/RFC + `arrangement_matrix` + units).
+**Step B (Author `keys-scales-and-ear` Units 1–2, then playtest on phone)** — Surface: Laptop `/run-workflow` · Model: `Gemini Neon (High)`
+
+Run Recipe #6 with `{"course": "keys-scales-and-ear", "units": [1, 2]}` (`author-unit.py` already applies inline kaizen to `docs/dev-playbook.md` in its `ship-pr` phase if needed). Playtest on the Pixel 11 Pro and submit in-app flags for any key-size, timbre, or copy tweaks before authoring Units 3–5. Then do a quick status check via Recipe #1 before starting the next course's block RFC (`chords-and-progressions` `RFC-004`, `melody-and-lead` `RFC-005`, and Wave 2 `loop-to-track-arrangement`).
 
 ---
 
@@ -245,14 +247,12 @@ Check **Actions -> Deploy Pages** in GitHub first (`CI` can be green on `main` w
 
 ## backlog
 
-Unordered, pull-when-wanted menu (zero session numbers, zero mandatory bookkeeping). `drum-sequencing` Units 1–5 are shipped and live.
+Unordered, pull-when-wanted menu (zero session numbers, zero mandatory bookkeeping). `drum-sequencing` Units 1–5, Multi-Course 5-City UX + cross-course compiler, and Wave 1 shared research / blueprints / block RFCs (`RFC-003`..`RFC-005`) are shipped on `main`.
 
-- **Multi-Course UX & Cross-Course Compiler** (`docs/specs/music-curriculum-roadmap.md` Phases 1–2): prototypes-first `/swarm` (`design-prototypes`) -> optional visual-anchored `/grill-me` -> `/plan` UI + global cross-course `lesson.uses` validation in `scripts/compile-curriculum.ts`.
-- **Music Curriculum Expansion — Wave 1** (`docs/specs/music-curriculum-roadmap.md` Phases 3–7; 100% keyboard geometry + scale-degree numbers + pitched step-grid, zero sheet music):
-  - **Shared Research + Coordinated Blueprints/RFCs:** pitched Web Audio synth voices + `RFC-003` (`piano_keyboard`), `RFC-004` (`chord_loop_builder`), `RFC-005` (`melodic_sequencer`).
-  - **`keys-scales-and-ear`:** tonic/key hunting, functional intervals & scale degrees, keyboard tentpoles across non-C keys, Major/Minor/Pentatonic/Dorian/Mixolydian (~5 units).
-  - **`chords-and-progressions`:** triads, `sus2/sus4`, inversions & lazy-hand voice leading, `maj7/m7/7/add9`, progression gravity & borrowed-chord color (~5 units).
-  - **`melody-and-lead`:** groove-first rhythmic motifs & rests, chord-tone targeting, pentatonic + spice-note improv frames, 2-bar phrasing, bass-vs-lead pocket (~4–5 units).
+- **Music Curriculum Expansion — Wave 1 Vertical Builds** (`docs/specs/music-curriculum-roadmap.md` Phases 5–7; 100% keyboard geometry + scale-degree numbers + pitched step-grid, zero sheet music):
+  - **`keys-scales-and-ear` (next up — Recipe #9):** pitched Web Audio foundation + `piano_keyboard` (`RFC-003`) -> Units 1–2 -> phone playtest -> Units 3–5 (tonic/key hunting, functional intervals & scale degrees, keyboard tentpoles across non-C keys, Major/Minor/Pentatonic/Dorian/Mixolydian).
+  - **`chords-and-progressions`:** `chord_loop_builder` (`RFC-004`) -> Units 1–2 -> phone playtest -> Units 3–5 (triads, `sus2/sus4`, inversions & lazy-hand voice leading, `maj7/m7/7/add9`, progression gravity & borrowed-chord color).
+  - **`melody-and-lead`:** `melodic_sequencer` (`RFC-005`) -> Units 1–2 -> phone playtest -> Units 3–5 (groove-first rhythmic motifs & rests, chord-tone targeting, pentatonic + spice-note improv frames, 2-bar phrasing, bass-vs-lead pocket).
 - **Music Curriculum Expansion — Wave 2** (`docs/specs/music-curriculum-roadmap.md` Phase 8):
   - **`loop-to-track-arrangement`:** subtractive 4-stem loop carving, transitions/re-rooting, compressed section miniatures across pop/indie, experimental hip-hop, electronic, and post-hardcore (`arrangement_matrix`, ~3–4 units).
 - **Off-Phone Scale Drill Sheet (in-app practice guide):** lightweight reference/drills sheet walking through real-life mechanical scale practice drills for guitar, bass, and synth keys (no interactive fretboard quiz block or real-time audio grading).
