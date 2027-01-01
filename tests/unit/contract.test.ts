@@ -487,11 +487,39 @@ describe('storage, backup envelope, feedback, and changes schemas', () => {
     assert.equal(settings.cropStatusBarDefault, false);
     assert.equal(settings.githubRepo, 'learn-hub');
     assert.equal(settings.themeMode, 'dark');
+    assert.equal(settings.audioLatencyMode, 'auto');
+    assert.equal(settings.manualAudioLatencyMs, 0);
     assert.equal(settings.backupNudgeDismissedAt, undefined);
 
     assert.equal(SettingsSchema.parse({ version: 1, themeMode: 'light' }).themeMode, 'light');
     assert.equal(SettingsSchema.parse({ version: 1, themeMode: 'system' }).themeMode, 'system');
     assert.equal(SettingsSchema.safeParse({ version: 1, themeMode: 'sepia' }).success, false);
+
+    assert.equal(
+      SettingsSchema.parse({ version: 1, audioLatencyMode: 'manual', manualAudioLatencyMs: 185 })
+        .audioLatencyMode,
+      'manual',
+    );
+    assert.equal(
+      SettingsSchema.parse({ version: 1, manualAudioLatencyMs: 185.6 }).manualAudioLatencyMs,
+      186,
+    );
+    assert.equal(
+      SettingsSchema.parse({ version: 1, manualAudioLatencyMs: -40 }).manualAudioLatencyMs,
+      0,
+    );
+    assert.equal(
+      SettingsSchema.parse({ version: 1, manualAudioLatencyMs: 950 }).manualAudioLatencyMs,
+      600,
+    );
+    assert.equal(
+      SettingsSchema.safeParse({ version: 1, audioLatencyMode: 'bluetooth' }).success,
+      false,
+    );
+    assert.equal(
+      SettingsSchema.safeParse({ version: 1, manualAudioLatencyMs: Number.NaN }).success,
+      false,
+    );
 
     const dismissedSettings = SettingsSchema.parse({
       version: 1,

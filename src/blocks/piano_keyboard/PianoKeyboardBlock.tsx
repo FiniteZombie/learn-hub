@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   getAudioCurrentTime,
+  getVisualAudioCurrentTime,
   playKeyboardSequence,
   startKeyboardDrone,
   stopKeyboardDrone,
@@ -21,6 +22,7 @@ import {
   WHITE_SEMITONES,
   clearKeyboardSelection,
   createKeyboardState,
+  evaluateSoundingNoteWindows,
   formatKeyboardKeyLabel,
   getActiveMidi,
   isBlackMidi,
@@ -29,6 +31,7 @@ import {
   submitKeyboardAttempt,
   toggleKeyboardKey,
 } from './model.ts';
+import type { TrackedNoteWindow } from './model.ts';
 import './pianoKeyboard.css';
 
 export interface PianoKeyboardBlockProps {
@@ -58,7 +61,7 @@ export function PianoKeyboardBlock({
 
   const keyRefs = useRef(new Map<number, HTMLButtonElement>());
   const pointerDownRef = useRef(new Map<number, { x: number; y: number }>());
-  const windowsRef = useRef<ScheduledNoteWindow[]>([]);
+  const windowsRef = useRef<TrackedNoteWindow[]>([]);
   const rafRef = useRef<number | null>(null);
   const transportModeRef = useRef<TransportMode>('stopped');
   transportModeRef.current = transportMode;
@@ -106,32 +109,30 @@ export function PianoKeyboardBlock({
   const startPlayheadLoop = (): void => {
     if (typeof window === 'undefined' || rafRef.current !== null) return;
     const tick = (): void => {
-      const now = getAudioCurrentTime();
+      const rawNow = getAudioCurrentTime();
+      const visualNow = getVisualAudioCurrentTime();
       const windows = windowsRef.current;
-      if (now === null || windows.length === 0) {
+      if ((rawNow === null && visualNow === null) || windows.length === 0) {
         clearSoundingClasses();
         rafRef.current = null;
         return;
       }
 
-      let maxEnd = 0;
-      const sounding = new Set<number>();
-      for (const w of windows) {
-        if (w.endTime > maxEnd) maxEnd = w.endTime;
-        if (now >= w.startTime && now < w.endTime) {
-          sounding.add(w.midi);
-        }
-      }
+      const { soundingMidi, hasRemaining } = evaluateSoundingNoteWindows(
+        windows,
+        rawNow,
+        visualNow,
+      );
 
       for (const [midi, el] of keyRefs.current.entries()) {
-        if (sounding.has(midi)) {
+        if (soundingMidi.has(midi)) {
           el.classList.add('kb-key-sounding');
         } else {
           el.classList.remove('kb-key-sounding');
         }
       }
 
-      if (now <= maxEnd + 0.05) {
+      if (hasRemaining) {
         rafRef.current = window.requestAnimationFrame(tick);
       } else {
         windowsRef.current = [];
@@ -143,7 +144,10 @@ export function PianoKeyboardBlock({
   };
 
   const addOneShotWindow = (w: ScheduledNoteWindow): void => {
-    windowsRef.current = [...windowsRef.current.filter((x) => x.endTime > w.startTime - 0.1), w];
+    windowsRef.current = [
+      ...windowsRef.current.filter((x) => x.clock === 'visual' || x.endTime > w.startTime - 0.1),
+      { ...w, clock: 'raw' },
+    ];
     startPlayheadLoop();
   };
 
@@ -218,7 +222,7 @@ export function PianoKeyboardBlock({
       isScale: isScaleSequence,
       onNoteWindowsScheduled: (scheduled) => {
         if (transportReqRef.current !== reqId) return;
-        windowsRef.current = [...scheduled];
+        windowsRef.current = scheduled.map((w) => ({ ...w, clock: 'visual' }));
         startPlayheadLoop();
       },
       onStop: (reason) => {
@@ -303,7 +307,7 @@ export function PianoKeyboardBlock({
         isScale: isScaleSequence,
         onNoteWindowsScheduled: (scheduled) => {
           if (transportReqRef.current !== reqId) return;
-          windowsRef.current = [...scheduled];
+          windowsRef.current = scheduled.map((w) => ({ ...w, clock: 'visual' }));
           startPlayheadLoop();
         },
         onStop: (reason) => {

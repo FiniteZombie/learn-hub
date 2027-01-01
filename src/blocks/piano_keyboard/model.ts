@@ -765,3 +765,40 @@ export function formatKeyboardKeyLabel(
   }
   return midiToNoteName(midi, props.keyContext).replace(/[2-6]$/, '').toLowerCase();
 }
+
+export interface TrackedNoteWindow {
+  readonly midi: number;
+  readonly startTime: number;
+  readonly endTime: number;
+  readonly clock: 'visual' | 'raw';
+}
+
+export interface SoundingNoteEvaluation {
+  readonly soundingMidi: Set<number>;
+  readonly hasRemaining: boolean;
+}
+
+// Sequence playback windows use latency-compensated visual audio time; direct key taps use raw clock for zero input lag.
+export function evaluateSoundingNoteWindows(
+  windows: readonly TrackedNoteWindow[],
+  rawNow: number | null,
+  visualNow: number | null,
+): SoundingNoteEvaluation {
+  const soundingMidi = new Set<number>();
+  let hasRemaining = false;
+
+  for (const w of windows) {
+    const now = w.clock === 'visual' ? visualNow : rawNow;
+    if (now === null) {
+      continue;
+    }
+    if (now >= w.startTime && now < w.endTime) {
+      soundingMidi.add(w.midi);
+    }
+    if (now <= w.endTime + 0.05) {
+      hasRemaining = true;
+    }
+  }
+
+  return { soundingMidi, hasRemaining };
+}

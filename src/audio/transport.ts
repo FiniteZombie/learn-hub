@@ -16,6 +16,12 @@ import type {
   PitchedEvent,
   PitchedEventInput,
 } from '../contract/index.ts';
+import {
+  EMPTY_AUTO_LATENCY_ESTIMATE,
+  clampAudioLatencyMs,
+  computeAudioLatencyStatus,
+  estimateContextAutoLatency,
+} from './latency.ts';
 import { PlayheadTracker, StepRingBuffer } from './playhead.ts';
 import {
   clampBpm,
@@ -29,6 +35,9 @@ import {
 } from './timing.ts';
 import {
   CADENCE_BREATH_SEC,
+  CALIBRATION_CLICK_BPM,
+  CALIBRATION_CLICK_HISTORY_LIMIT,
+  CALIBRATION_CLICK_INTERVAL_SEC,
   LOOKAHEAD_INTERVAL_MS,
   PITCHED_BUS_GAIN,
   PITCHED_BUS_HPF_HZ,
@@ -42,7 +51,14 @@ import type {
   AudioContextStateExtended,
   AudioDiagnostics,
   AudioEngineEnv,
+  AudioLatencyConfig,
+  AudioLatencyMode,
+  AudioLatencyStatus,
   AudioNodeLike,
+  AutoLatencyEstimate,
+  CalibrationBeatEvent,
+  CalibrationClickOptions,
+  CalibrationClickSchedule,
   GainNodeLike,
   KeyboardPlaybackOptions,
   LiveFeelUpdate,
@@ -138,6 +154,7 @@ export class AudioEngine {
   private readonly ringBuffer = new StepRingBuffer();
   private readonly playhead: PlayheadTracker;
   private readonly diagListeners = new Set<(diag: AudioDiagnostics) => void>();
+  private readonly latencyListeners = new Set<(status: AudioLatencyStatus) => void>();
 
   private ctx: AudioContextLike | null = null;
   private masterGain: GainNodeLike | null = null;
@@ -160,6 +177,16 @@ export class AudioEngine {
   private sequenceOnStop: ((reason: StopReason) => void) | null = null;
   private sequenceRunId = 0;
   private droneRunId = 0;
+  private calibrationActive = false;
+  private calibrationRunId = 0;
+  private calibrationTimer: number | null = null;
+  private calibrationGain: GainNodeLike | null = null;
+  private calibrationGainCtx: AudioContextLike | null = null;
+  private calibrationBpm = CALIBRATION_CLICK_BPM;
+  private calibrationIntervalSec = CALIBRATION_CLICK_INTERVAL_SEC;
+  private calibrationStartedAt: number | null = null;
+  private calibrationBeats: CalibrationBeatEvent[] = [];
+  private calibrationOnStop: ((reason: StopReason) => void) | null = null;
   private fanfareGain: GainNodeLike | null = null;
   private fanfareGainCtx: AudioContextLike | null = null;
   private activeFanfare: FanfareHandle | null = null;
@@ -170,7 +197,12 @@ export class AudioEngine {
   private wakeLock: WakeLockSentinelLike | null = null;
   private wakeLockStatus: WakeLockStatus = 'unsupported';
   private removeVisibilityListener: (() => void) | null = null;
+  private removeDeviceChangeListener: (() => void) | null = null;
   private boundContextStateHandler: (() => void) | null = null;
+
+  private audioLatencyMode: AudioLatencyMode = 'auto';
+  private manualAudioLatencyMs = 0;
+  private autoLatencyEstimate: AutoLatencyEstimate = EMPTY_AUTO_LATENCY_ESTIMATE;
 
   private runId = 0;
   private fanfareRunId = 0;
@@ -235,6 +267,29 @@ export class AudioEngine {
             document.removeEventListener('visibilitychange', cb);
           };
         }),
+      addDeviceChangeListener:
+        env.addDeviceChangeListener ??
+        ((cb) => {
+          if (
+            typeof navigator === 'undefined' ||
+            !navigator.mediaDevices ||
+            typeof navigator.mediaDevices.addEventListener !== 'function'
+          ) {
+            return () => {};
+          }
+          try {
+            navigator.mediaDevices.addEventListener('devicechange', cb);
+          } catch {
+            return () => {};
+          }
+          return () => {
+            try {
+              navigator.mediaDevices.removeEventListener('devicechange', cb);
+            } catch {
+              // Ignore teardown errors on restricted mediaDevices implementations.
+            }
+          };
+        }),
       requestAnimationFrame:
         env.requestAnimationFrame ??
         ((cb) => (typeof window !== 'undefined' ? window.requestAnimationFrame(cb) : 0)),
@@ -250,7 +305,7 @@ export class AudioEngine {
     this.wakeLockStatus = this.env.hasWakeLockSupport() ? 'released' : 'unsupported';
     this.playhead = new PlayheadTracker(
       this.ringBuffer,
-      () => (this.ctx && this.ctx.state === 'running' ? this.ctx.currentTime : null),
+      () => this.getVisualAudioCurrentTime(),
       {
         requestAnimationFrame: this.env.requestAnimationFrame,
         cancelAnimationFrame: this.env.cancelAnimationFrame,
@@ -258,7 +313,59 @@ export class AudioEngine {
     );
   }
 
+  getLatencyStatus(): AudioLatencyStatus {
+    return computeAudioLatencyStatus(
+      {
+        mode: this.audioLatencyMode,
+        manualLatencyMs: this.manualAudioLatencyMs,
+      },
+      this.autoLatencyEstimate,
+    );
+  }
+
+  setLatencyConfig(config: Partial<AudioLatencyConfig>): AudioLatencyStatus {
+    let changed = false;
+    if (config.mode !== undefined && config.mode !== this.audioLatencyMode) {
+      this.audioLatencyMode = config.mode;
+      changed = true;
+    }
+    if (config.manualLatencyMs !== undefined) {
+      const clamped = clampAudioLatencyMs(config.manualLatencyMs);
+      if (clamped !== this.manualAudioLatencyMs) {
+        this.manualAudioLatencyMs = clamped;
+        changed = true;
+      }
+    }
+    const status = this.getLatencyStatus();
+    if (changed) {
+      this.emitLatencyStatus(status);
+      this.emitDiagnostics();
+    }
+    return status;
+  }
+
+  subscribeLatencyStatus(listener: (status: AudioLatencyStatus) => void): () => void {
+    this.latencyListeners.add(listener);
+    listener(this.getLatencyStatus());
+    return () => {
+      this.latencyListeners.delete(listener);
+    };
+  }
+
+  refreshLatencyEstimate(): AudioLatencyStatus {
+    this.updateAutoLatencyEstimate(true);
+    return this.getLatencyStatus();
+  }
+
+  getVisualAudioCurrentTime(): number | null {
+    if (!this.ctx || this.ctx.state !== 'running') {
+      return null;
+    }
+    return this.ctx.currentTime - this.getEffectiveLatencySec();
+  }
+
   getDiagnostics(): AudioDiagnostics {
+    const latency = this.getLatencyStatus();
     return {
       audioState: normalizeAudioState(this.ctx?.state),
       isPlaying: this.hasActiveAudio(),
@@ -272,6 +379,12 @@ export class AudioEngine {
       phraseBars: this.phraseBars,
       visibilityStops: this.visibilityStops,
       runId: this.runId,
+      audioLatencyMode: latency.audioLatencyMode,
+      autoLatencyMs: latency.autoLatencyMs,
+      autoLatencySupported: latency.autoLatencySupported,
+      manualAudioLatencyMs: latency.manualAudioLatencyMs,
+      effectiveLatencyMs: latency.effectiveLatencyMs,
+      isCalibrationClickActive: this.calibrationActive,
     };
   }
 
@@ -308,11 +421,148 @@ export class AudioEngine {
     return this.voices;
   }
 
+  isCalibrationClickActive(): boolean {
+    return this.calibrationActive;
+  }
+
+  getCalibrationClickSchedule(): CalibrationClickSchedule {
+    return {
+      active: this.calibrationActive,
+      bpm: this.calibrationBpm,
+      intervalSec: this.calibrationIntervalSec,
+      startedAt: this.calibrationStartedAt,
+      beats: [...this.calibrationBeats],
+    };
+  }
+
+  async startCalibrationClick(options: CalibrationClickOptions = {}): Promise<boolean> {
+    this.stopInternal('replaced', false, false);
+    const runId = this.runId;
+    const calRunId = (this.calibrationRunId += 1);
+
+    if (this.env.getVisibilityState() === 'hidden') {
+      this.emitDiagnostics();
+      return false;
+    }
+    const ctx = this.getOrCreateContext();
+    if (!ctx) {
+      this.emitDiagnostics();
+      return false;
+    }
+    try {
+      await ctx.resume();
+    } catch {
+      this.emitDiagnostics();
+      return false;
+    }
+    this.updateAutoLatencyEstimate(true);
+    if (
+      runId !== this.runId ||
+      calRunId !== this.calibrationRunId ||
+      this.env.getVisibilityState() === 'hidden' ||
+      ctx.state !== 'running'
+    ) {
+      this.emitDiagnostics();
+      return false;
+    }
+
+    const bpm = clampBpm(options.bpm ?? CALIBRATION_CLICK_BPM);
+    const intervalSec = 60 / bpm;
+    const accentEvery =
+      options.accentEvery === undefined ? 4 : Math.max(0, Math.round(options.accentEvery));
+
+    const clickGain = ctx.createGain();
+    clickGain.gain.setValueAtTime(1, ctx.currentTime);
+    clickGain.connect(this.getOrCreateMasterBus(ctx));
+
+    let nextBeatTime = ctx.currentTime + START_EPSILON_SEC;
+    let beatIndex = 0;
+
+    this.calibrationActive = true;
+    this.calibrationGain = clickGain;
+    this.calibrationGainCtx = ctx;
+    this.calibrationBpm = bpm;
+    this.calibrationIntervalSec = intervalSec;
+    this.calibrationStartedAt = nextBeatTime;
+    this.calibrationBeats = [];
+    this.calibrationOnStop = options.onStop ?? null;
+
+    void this.acquireWakeLock(runId);
+
+    const scheduleClickAhead = (): void => {
+      if (
+        !this.calibrationActive ||
+        runId !== this.runId ||
+        calRunId !== this.calibrationRunId ||
+        this.env.getVisibilityState() === 'hidden' ||
+        ctx.state !== 'running'
+      ) {
+        if (this.calibrationActive && calRunId === this.calibrationRunId) {
+          this.stopInternal(
+            this.env.getVisibilityState() === 'hidden'
+              ? 'visibility_hidden'
+              : 'context_not_running',
+            false,
+            false,
+          );
+        }
+        return;
+      }
+
+      if (nextBeatTime < ctx.currentTime) {
+        nextBeatTime = ctx.currentTime + START_EPSILON_SEC;
+        this.catchUpBurstsPrevented += 1;
+      }
+
+      const horizon = ctx.currentTime + SCHEDULE_AHEAD_SEC;
+      while (nextBeatTime <= horizon) {
+        const isAccent = accentEvery > 1 && beatIndex % accentEvery === 0;
+        this.voices.triggerVoice(ctx, clickGain, 'rim', isAccent ? 'X' : 'x', nextBeatTime);
+        const beat: CalibrationBeatEvent = {
+          beatIndex,
+          time: nextBeatTime,
+          isAccent,
+        };
+        this.calibrationBeats.push(beat);
+        if (this.calibrationBeats.length > CALIBRATION_CLICK_HISTORY_LIMIT) {
+          this.calibrationBeats.shift();
+        }
+        options.onBeatScheduled?.(beat);
+        nextBeatTime += intervalSec;
+        beatIndex += 1;
+      }
+    };
+
+    scheduleClickAhead();
+    if (this.calibrationActive && calRunId === this.calibrationRunId) {
+      this.calibrationTimer = this.env.setInterval(scheduleClickAhead, LOOKAHEAD_INTERVAL_MS);
+    }
+
+    this.emitDiagnostics();
+    return true;
+  }
+
+  stopCalibrationClick(reason: StopReason = 'manual'): void {
+    this.stopCalibrationClickInternal(
+      reason,
+      !this.ctx || this.ctx.state !== 'running' || this.env.getVisibilityState() === 'hidden',
+    );
+    if (!this.hasActiveAudio()) {
+      this.releaseWakeLock();
+    }
+    this.emitDiagnostics();
+  }
+
+  private getEffectiveLatencySec(): number {
+    return this.getLatencyStatus().effectiveLatencySec;
+  }
+
   private hasActiveAudio(): boolean {
     return (
       this.activeSession !== null ||
       this.sequenceGain !== null ||
-      this.droneVoiceIds.length > 0
+      this.droneVoiceIds.length > 0 ||
+      this.calibrationActive
     );
   }
 
@@ -333,6 +583,7 @@ export class AudioEngine {
       this.emitDiagnostics();
       return null;
     }
+    this.updateAutoLatencyEstimate(true);
     if (
       expectedRunId !== this.runId ||
       this.env.getVisibilityState() === 'hidden' ||
@@ -379,6 +630,7 @@ export class AudioEngine {
       this.emitDiagnostics();
       return false;
     }
+    this.updateAutoLatencyEstimate(true);
     if (
       droneRunId !== this.droneRunId ||
       this.env.getVisibilityState() === 'hidden' ||
@@ -467,6 +719,7 @@ export class AudioEngine {
       this.emitDiagnostics();
       return false;
     }
+    this.updateAutoLatencyEstimate(true);
     if (
       runId !== this.runId ||
       seqRunId !== this.sequenceRunId ||
@@ -765,7 +1018,10 @@ export class AudioEngine {
 
     void this.acquireWakeLock(runId);
 
-    const cleanupMs = Math.max(60, Math.ceil((maxEndTime - ctx.currentTime + 0.08) * 1000));
+    const cleanupMs = Math.max(
+      60,
+      Math.ceil((maxEndTime + this.getEffectiveLatencySec() - ctx.currentTime + 0.08) * 1000),
+    );
     this.sequenceStopTimer = this.env.setTimeout(() => {
       if (seqRunId === this.sequenceRunId && this.sequenceGain === seqGain) {
         this.stopKeyboardSequenceInternal('ended', false);
@@ -837,6 +1093,7 @@ export class AudioEngine {
       this.emitDiagnostics();
       return false;
     }
+    this.updateAutoLatencyEstimate(true);
     if (
       expectedRunId !== this.runId ||
       this.env.getVisibilityState() === 'hidden' ||
@@ -872,6 +1129,7 @@ export class AudioEngine {
       this.emitDiagnostics();
       return false;
     }
+    this.updateAutoLatencyEstimate(true);
 
     if (
       fanfareRunId !== this.fanfareRunId ||
@@ -961,6 +1219,7 @@ export class AudioEngine {
       this.emitDiagnostics();
       return false;
     }
+    this.updateAutoLatencyEstimate(true);
 
     if (
       runId !== this.runId ||
@@ -1153,6 +1412,7 @@ export class AudioEngine {
       this.emitDiagnostics();
       return false;
     }
+    this.updateAutoLatencyEstimate(true);
 
     // Abort if stopped, hidden, or context entered a non-running state (e.g. "interrupted").
     if (
@@ -1368,7 +1628,9 @@ export class AudioEngine {
           this.env.clearInterval(this.schedulerTimer);
           this.schedulerTimer = null;
         }
-        const tailEndTime = Math.max(lastScheduledTime + 0.45, session.maxPitchedEndTime + 0.1);
+        const tailEndTime =
+          Math.max(lastScheduledTime + 0.45, session.maxPitchedEndTime + 0.1) +
+          this.getEffectiveLatencySec();
         const remainingMs = Math.max(50, (tailEndTime - ctx.currentTime) * 1000);
         this.stopTimer = this.env.setTimeout(() => {
           if (runId === this.runId && this.activeSession === session) {
@@ -1395,11 +1657,14 @@ export class AudioEngine {
     this.stopInternal('manual', false);
     this.removeVisibilityListener?.();
     this.removeVisibilityListener = null;
+    this.removeDeviceChangeListener?.();
+    this.removeDeviceChangeListener = null;
     if (this.ctx && this.boundContextStateHandler && this.ctx.removeEventListener) {
       this.ctx.removeEventListener('statechange', this.boundContextStateHandler);
     }
     this.boundContextStateHandler = null;
     this.diagListeners.clear();
+    this.latencyListeners.clear();
   }
 
   private stopInternal(
@@ -1424,6 +1689,7 @@ export class AudioEngine {
     const immediateDisconnect =
       reason === 'visibility_hidden' || !this.ctx || this.ctx.state !== 'running';
 
+    this.stopCalibrationClickInternal(reason, immediateDisconnect);
     this.stopKeyboardSequenceInternal(reason, immediateDisconnect);
 
     if (!preserveDrone) {
@@ -1495,6 +1761,53 @@ export class AudioEngine {
       prevSession.onStop?.(reason);
     }
     this.emitDiagnostics();
+  }
+
+  private stopCalibrationClickInternal(reason: StopReason, immediateDisconnect: boolean): void {
+    this.calibrationRunId += 1;
+    const wasActive = this.calibrationActive;
+    this.calibrationActive = false;
+    if (this.calibrationTimer !== null) {
+      this.env.clearInterval(this.calibrationTimer);
+      this.calibrationTimer = null;
+    }
+    const gain = this.calibrationGain;
+    const ctx = this.calibrationGainCtx;
+    const onStop = this.calibrationOnStop;
+    this.calibrationGain = null;
+    this.calibrationGainCtx = null;
+    this.calibrationStartedAt = null;
+    this.calibrationBeats = [];
+    this.calibrationOnStop = null;
+
+    if (gain) {
+      if (ctx && !immediateDisconnect && ctx.state === 'running') {
+        const now = ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setTargetAtTime(0.0001, now, 0.003);
+        this.env.setTimeout(() => {
+          try {
+            gain.disconnect?.();
+          } catch {
+            // Ignore already-disconnected gain nodes.
+          }
+        }, 30);
+      } else {
+        if (ctx) {
+          gain.gain.cancelScheduledValues(ctx.currentTime);
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        }
+        try {
+          gain.disconnect?.();
+        } catch {
+          // Ignore already-disconnected gain nodes.
+        }
+      }
+    }
+
+    if (onStop && (wasActive || gain !== null)) {
+      onStop(reason);
+    }
   }
 
   private stopPersistentDroneInternal(reason: StopReason, immediateDisconnect: boolean): void {
@@ -1768,6 +2081,7 @@ export class AudioEngine {
 
   private getOrCreateContext(): AudioContextLike | null {
     this.ensureVisibilityListener();
+    this.ensureDeviceChangeListener();
     if (!this.ctx || this.ctx.state === 'closed') {
       if (this.ctx && this.boundContextStateHandler && this.ctx.removeEventListener) {
         this.ctx.removeEventListener('statechange', this.boundContextStateHandler);
@@ -1794,6 +2108,16 @@ export class AudioEngine {
         this.env.clearTimeout(this.sequenceStopTimer);
         this.sequenceStopTimer = null;
       }
+      this.calibrationActive = false;
+      if (this.calibrationTimer !== null) {
+        this.env.clearInterval(this.calibrationTimer);
+        this.calibrationTimer = null;
+      }
+      this.calibrationGain = null;
+      this.calibrationGainCtx = null;
+      this.calibrationStartedAt = null;
+      this.calibrationBeats = [];
+      this.calibrationOnStop = null;
       this.fanfareGain = null;
       this.fanfareGainCtx = null;
       this.activeFanfare = null;
@@ -1814,6 +2138,7 @@ export class AudioEngine {
       this.ctx = created;
       this.voices.resetContextCache();
       this.getOrCreateMasterBus(created);
+      this.updateAutoLatencyEstimate(true);
       if (created.addEventListener) {
         const onStateChange = (): void => {
           if (this.ctx !== created) {
@@ -1823,8 +2148,10 @@ export class AudioEngine {
             created.state !== 'running' &&
             (this.hasActiveAudio() || this.activeFanfare !== null)
           ) {
+            this.updateAutoLatencyEstimate(false);
             this.stopInternal('context_not_running', false);
           } else {
+            this.updateAutoLatencyEstimate(true);
             this.emitDiagnostics();
           }
         };
@@ -1847,16 +2174,18 @@ export class AudioEngine {
           }
           this.stopInternal('visibility_hidden', false);
         } else {
-          // Invalidate any in-flight start()/triggerOneShotVoice()/playFanfare() awaiting resume() and silence ringing voices.
+          // Invalidate any in-flight play/calibration/fanfare calls awaiting resume() and silence ringing voices.
           this.runId += 1;
           this.droneRunId += 1;
           this.sequenceRunId += 1;
+          this.calibrationRunId += 1;
           this.fanfareRunId += 1;
           if (this.ctx) {
             this.voices.silenceActiveVoices(this.ctx.currentTime);
           }
           this.silenceOneShotGain(true);
           this.silencePitchedOneShotGain(true);
+          this.stopCalibrationClickInternal('visibility_hidden', true);
           this.stopPersistentDroneInternal('visibility_hidden', true);
           this.stopKeyboardSequenceInternal('visibility_hidden', true);
           this.stopFanfareInternal(true);
@@ -1871,6 +2200,40 @@ export class AudioEngine {
         }
       }
     });
+  }
+
+  private ensureDeviceChangeListener(): void {
+    if (this.removeDeviceChangeListener) {
+      return;
+    }
+    this.removeDeviceChangeListener = this.env.addDeviceChangeListener(() => {
+      this.updateAutoLatencyEstimate(true);
+    });
+  }
+
+  private updateAutoLatencyEstimate(emitOnChange: boolean): void {
+    const next = estimateContextAutoLatency(this.ctx);
+    const prev = this.autoLatencyEstimate;
+    const changed =
+      next.baseLatencyMs !== prev.baseLatencyMs ||
+      next.outputLatencyMs !== prev.outputLatencyMs ||
+      next.autoLatencyMs !== prev.autoLatencyMs ||
+      next.autoLatencySupported !== prev.autoLatencySupported ||
+      next.outputLatencySupported !== prev.outputLatencySupported;
+    this.autoLatencyEstimate = next;
+    if (changed && emitOnChange) {
+      this.emitLatencyStatus(this.getLatencyStatus());
+      this.emitDiagnostics();
+    }
+  }
+
+  private emitLatencyStatus(status: AudioLatencyStatus): void {
+    if (this.latencyListeners.size === 0) {
+      return;
+    }
+    for (const listener of this.latencyListeners) {
+      listener(status);
+    }
   }
 
   private async acquireWakeLock(expectedRunId: number): Promise<void> {
@@ -1996,6 +2359,44 @@ export function resetAudioDiagnostics(): void {
 
 export function getAudioCurrentTime(): number | null {
   return getSharedAudioEngine().getCurrentTime();
+}
+
+export function getVisualAudioCurrentTime(): number | null {
+  return getSharedAudioEngine().getVisualAudioCurrentTime();
+}
+
+export function setAudioLatencyConfig(config: Partial<AudioLatencyConfig>): AudioLatencyStatus {
+  return getSharedAudioEngine().setLatencyConfig(config);
+}
+
+export function getAudioLatencyStatus(): AudioLatencyStatus {
+  return getSharedAudioEngine().getLatencyStatus();
+}
+
+export function subscribeAudioLatencyStatus(
+  listener: (status: AudioLatencyStatus) => void,
+): () => void {
+  return getSharedAudioEngine().subscribeLatencyStatus(listener);
+}
+
+export function refreshAudioLatencyEstimate(): AudioLatencyStatus {
+  return getSharedAudioEngine().refreshLatencyEstimate();
+}
+
+export async function startCalibrationClick(options?: CalibrationClickOptions): Promise<boolean> {
+  return getSharedAudioEngine().startCalibrationClick(options);
+}
+
+export function stopCalibrationClick(): void {
+  getSharedAudioEngine().stopCalibrationClick();
+}
+
+export function isCalibrationClickActive(): boolean {
+  return getSharedAudioEngine().isCalibrationClickActive();
+}
+
+export function getCalibrationClickSchedule(): CalibrationClickSchedule {
+  return getSharedAudioEngine().getCalibrationClickSchedule();
 }
 
 export async function triggerKeyboardNote(

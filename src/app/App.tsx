@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import {
   playCelebrationFanfare,
   playPatternAudio,
+  setAudioLatencyConfig,
   stopCelebrationFanfare,
   stopPatternAudio,
 } from '../audio/index.ts';
@@ -361,6 +362,13 @@ export function App() {
       active = false;
     };
   }, [checkSharedImages, triggerOutboxFlush]);
+
+  useEffect(() => {
+    setAudioLatencyConfig({
+      mode: settings.audioLatencyMode,
+      manualLatencyMs: settings.manualAudioLatencyMs,
+    });
+  }, [settings.audioLatencyMode, settings.manualAudioLatencyMs]);
 
   useEffect(() => {
     setResolvedTheme(applyThemeToDocument(settings.themeMode));
