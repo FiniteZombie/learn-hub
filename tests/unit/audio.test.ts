@@ -9,6 +9,7 @@ import {
   AudioEngine,
   CLAP_BURST_OFFSETS,
   HAT_HIGHPASS_HZ,
+  KICK_VELOCITY_PROFILES,
   LOOKAHEAD_INTERVAL_MS,
   MASTER_HEADROOM_GAIN,
   NOISE_BUFFER_OFFSETS,
@@ -874,6 +875,225 @@ describe('7-voice pure synth bank and velocity-to-timbre mapping', () => {
     assert.ok(
       db(ohXNorm, ohG) >= 7.0,
       `open_hat x/g <=10 kHz RMS delta (${db(ohXNorm, ohG).toFixed(2)} dB) must be >= 7.0 dB`,
+    );
+  });
+
+  it('delivers clear phone-speaker band (>=180 Hz) and post-master contrast between X, x, and g on kick', () => {
+    const bank = new VoiceBank();
+
+    // Verify per-velocity graph wiring: velocity-scaled saturation curves, pitch sweep, lowpass, and beater transient.
+    const snapshots = (['g', 'x', 'X'] as const).map((token) => {
+      const ctx = new FakeAudioContext(48000);
+      const dest = ctx.createGain();
+      bank.triggerVoice(ctx, dest, 'kick', token, 1.0);
+
+      assert.equal(ctx.filters.length, 1, `kick(${token}) uses one velocity lowpass`);
+      assert.equal(ctx.shapers.length, 1, `kick(${token}) uses one velocity-scaled waveshaper`);
+      const filter = ctx.filters[0]!;
+      const shaper = ctx.shapers[0]!;
+      const bodyOsc = ctx.oscs[0]!;
+      const vca = ctx.gains[1]!;
+      assert.equal(filter.type, 'lowpass');
+      assert.ok(shaper.curve !== null && shaper.curve.length >= 2);
+      assert.ok(shaper.connectedTo.includes(filter));
+      assert.ok(filter.connectedTo.includes(vca));
+      assert.ok(vca.connectedTo.includes(dest));
+
+      // Probe shaper nonlinearity at +0.5 input (index ~75% along [-1, 1] curve) to verify drive scales with velocity.
+      const probeIdx = Math.round(((0.5 + 1) / 2) * (shaper.curve.length - 1));
+      const clickOsc = ctx.oscs[1] ?? null;
+      const clickVca = ctx.gains[2] ?? null;
+      if (token === 'g') {
+        assert.equal(clickOsc, null, 'ghost kick omits beater click oscillator');
+      } else {
+        assert.ok(clickOsc !== null && clickVca !== null, `kick(${token}) includes triangle beater transient`);
+        assert.equal(clickOsc.type, 'triangle');
+        assert.ok(clickVca.connectedTo.includes(filter));
+      }
+
+      return {
+        token,
+        pitchStartHz: bodyOsc.frequency.calls.find((c) => c.op === 'set')?.value ?? 0,
+        lowpassHz: filter.frequency.value,
+        peakGain: vca.gain.calls.find((c) => c.op === 'linear')?.value ?? 0,
+        shaperHalfOut: shaper.curve[probeIdx] ?? 0,
+        clickPeakGain: clickVca?.gain.calls.find((c) => c.op === 'linear')?.value ?? 0,
+      };
+    });
+
+    const [kickG, kickXNorm, kickXAcc] = snapshots as [
+      (typeof snapshots)[number],
+      (typeof snapshots)[number],
+      (typeof snapshots)[number],
+    ];
+    assert.ok(
+      kickXAcc.pitchStartHz > kickXNorm.pitchStartHz && kickXNorm.pitchStartHz > kickG.pitchStartHz,
+      'kick pitch-drop start rises g < x < X',
+    );
+    assert.ok(
+      kickXAcc.shaperHalfOut > kickXNorm.shaperHalfOut &&
+        kickXNorm.shaperHalfOut > kickG.shaperHalfOut,
+      'kick waveshaper saturation drive rises g < x < X',
+    );
+    assert.ok(
+      kickXAcc.lowpassHz > kickXNorm.lowpassHz && kickXNorm.lowpassHz > kickG.lowpassHz,
+      'kick lowpass opens g < x < X',
+    );
+    assert.ok(
+      kickXAcc.clickPeakGain > kickXNorm.clickPeakGain &&
+        kickXNorm.clickPeakGain > kickG.clickPeakGain,
+      'kick beater click gain rises g < x < X',
+    );
+    assert.ok(
+      KICK_VELOCITY_PROFILES.X.decaySec >= KICK_VELOCITY_PROFILES.x.decaySec * 1.35,
+      'kick X decay should feel noticeably fuller than normal x',
+    );
+    assert.ok(
+      KICK_VELOCITY_PROFILES.x.decaySec >= KICK_VELOCITY_PROFILES.g.decaySec * 1.5,
+      'kick x decay should stay clearly fuller than ghost g',
+    );
+
+    // Discrete-time DSP check through MASTER_HEADROOM_GAIN + tanh(1.25x) soft-clipper, solo and layered with hat(x).
+    const fs = 48000;
+    function makeBiquad(type: 'lowpass' | 'highpass', f0: number, qDb: number) {
+      const w0 = (2 * Math.PI * f0) / fs;
+      const cosw0 = Math.cos(w0);
+      const sinw0 = Math.sin(w0);
+      const qLin = Math.pow(10, qDb / 20);
+      const alpha = sinw0 / (2 * qLin);
+      const b0Raw = type === 'lowpass' ? (1 - cosw0) / 2 : (1 + cosw0) / 2;
+      const b1Raw = type === 'lowpass' ? 1 - cosw0 : -(1 + cosw0);
+      const b2Raw = b0Raw;
+      const a0 = 1 + alpha;
+      const b0 = b0Raw / a0;
+      const b1 = b1Raw / a0;
+      const b2 = b2Raw / a0;
+      const a1 = (-2 * cosw0) / a0;
+      const a2 = (1 - alpha) / a0;
+      let x1 = 0;
+      let x2 = 0;
+      let y1 = 0;
+      let y2 = 0;
+      return (x: number) => {
+        const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        x2 = x1;
+        x1 = x;
+        y2 = y1;
+        y1 = y;
+        return y;
+      };
+    }
+
+    function measureKickPostMaster(token: 'g' | 'x' | 'X', withLayeredHatX: boolean) {
+      const p = KICK_VELOCITY_PROFILES[token];
+      const totalSamples = Math.floor(0.34 * fs);
+      const lp = makeBiquad('lowpass', p.lowpassHz, p.lowpassQ);
+      const phoneHp = makeBiquad('highpass', 180, 0);
+      const phoneLp = makeBiquad('lowpass', 1400, 0);
+      const hatHp = makeBiquad('highpass', HAT_HIGHPASS_HZ, 0.5);
+      const hatLp = makeBiquad('lowpass', 9200, 0);
+      const hatTimbre = computeVoiceTimbre('hat', 'x');
+      let seed = 12345;
+      const nextRand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return (seed / 0xffffffff) * 2 - 1;
+      };
+
+      let bodyPhase = 0;
+      let clickPhase = 0;
+      let sumAll = 0;
+      let sumPhoneKickBand = 0;
+      let peakAll = 0;
+
+      for (let i = 0; i < totalSamples; i += 1) {
+        const t = i / fs;
+        const f =
+          t < p.pitchDropSec
+            ? p.pitchStartHz * Math.pow(p.pitchEndHz / p.pitchStartHz, t / p.pitchDropSec)
+            : p.pitchEndHz;
+        bodyPhase += (2 * Math.PI * f) / fs;
+        const body = Math.tanh(p.shaperDrive * Math.sin(bodyPhase));
+
+        let click = 0;
+        if (p.clickGain > 0 && p.clickDecaySec > 0 && t < p.clickDecaySec) {
+          const cf =
+            p.clickStartHz * Math.pow(p.clickEndHz / p.clickStartHz, t / p.clickDecaySec);
+          clickPhase += (2 * Math.PI * cf) / fs;
+          const tri = (2 / Math.PI) * Math.asin(Math.sin(clickPhase));
+          const cEnv =
+            t < 0.002
+              ? 0.0001 + (p.clickGain - 0.0001) * (t / 0.002)
+              : p.clickGain *
+                Math.pow(0.0001 / p.clickGain, (t - 0.002) / (p.clickDecaySec - 0.002));
+          click = tri * cEnv;
+        }
+
+        const vcaEnv =
+          t < 0.004
+            ? 0.0001 + (p.gain - 0.0001) * (t / 0.004)
+            : t < p.decaySec
+              ? p.gain * Math.pow(0.0001 / p.gain, (t - 0.004) / (p.decaySec - 0.004))
+              : 0;
+        let mix = lp(body + click) * vcaEnv;
+
+        if (withLayeredHatX && t < hatTimbre.decaySec) {
+          const hEnv =
+            t < 0.001
+              ? 0.0001 + (hatTimbre.gain - 0.0001) * (t / 0.001)
+              : hatTimbre.gain *
+                Math.pow(0.0001 / hatTimbre.gain, (t - 0.001) / (hatTimbre.decaySec - 0.001));
+          mix += hatLp(hatHp(nextRand())) * hEnv;
+        }
+
+        const out = Math.tanh(1.25 * MASTER_HEADROOM_GAIN * mix);
+        const phoneBand = phoneLp(phoneHp(out));
+        sumAll += out * out;
+        sumPhoneKickBand += phoneBand * phoneBand;
+        peakAll = Math.max(peakAll, Math.abs(out));
+      }
+
+      return {
+        energyAll: Math.sqrt(sumAll / fs),
+        energyPhoneBand: Math.sqrt(sumPhoneKickBand / fs),
+        peakAll,
+      };
+    }
+
+    const db = (a: number, b: number) => 20 * Math.log10(a / b);
+
+    const soloG = measureKickPostMaster('g', false);
+    const soloXNorm = measureKickPostMaster('x', false);
+    const soloXAcc = measureKickPostMaster('X', false);
+    assert.ok(
+      db(soloXAcc.energyAll, soloXNorm.energyAll) >= 6.5,
+      `solo kick X/x full-band energy delta (${db(soloXAcc.energyAll, soloXNorm.energyAll).toFixed(2)} dB) must be >= 6.5 dB`,
+    );
+    assert.ok(
+      db(soloXAcc.energyPhoneBand, soloXNorm.energyPhoneBand) >= 9.0,
+      `solo kick X/x phone-band (180-1400 Hz) energy delta (${db(soloXAcc.energyPhoneBand, soloXNorm.energyPhoneBand).toFixed(2)} dB) must be >= 9.0 dB`,
+    );
+    assert.ok(
+      db(soloXAcc.peakAll, soloXNorm.peakAll) >= 5.0,
+      `solo kick X/x post-master peak delta (${db(soloXAcc.peakAll, soloXNorm.peakAll).toFixed(2)} dB) must be >= 5.0 dB`,
+    );
+    assert.ok(
+      db(soloXNorm.energyAll, soloG.energyAll) >= 8.0,
+      `solo kick x/g full-band energy delta (${db(soloXNorm.energyAll, soloG.energyAll).toFixed(2)} dB) must be >= 8.0 dB`,
+    );
+    assert.ok(
+      db(soloXNorm.energyPhoneBand, soloG.energyPhoneBand) >= 9.0,
+      `solo kick x/g phone-band energy delta (${db(soloXNorm.energyPhoneBand, soloG.energyPhoneBand).toFixed(2)} dB) must be >= 9.0 dB`,
+    );
+
+    const layeredXNorm = measureKickPostMaster('x', true);
+    const layeredXAcc = measureKickPostMaster('X', true);
+    assert.ok(
+      db(layeredXAcc.energyPhoneBand, layeredXNorm.energyPhoneBand) >= 9.0,
+      `kick+hat(x) X/x phone-band energy delta (${db(layeredXAcc.energyPhoneBand, layeredXNorm.energyPhoneBand).toFixed(2)} dB) must be >= 9.0 dB`,
+    );
+    assert.ok(
+      db(layeredXAcc.peakAll, layeredXNorm.peakAll) >= 4.5,
+      `kick+hat(x) X/x post-master peak delta (${db(layeredXAcc.peakAll, layeredXNorm.peakAll).toFixed(2)} dB) must be >= 4.5 dB`,
     );
   });
 });
