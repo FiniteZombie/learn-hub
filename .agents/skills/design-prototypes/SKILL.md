@@ -1,43 +1,49 @@
 ---
 name: design-prototypes
-description: Build, verify, and publish side-by-side interactive HTML UX prototypes under public/prototypes/<slug>/ for GitHub Issue owner review (Stage 1) and implement the selected direction cleanly in a fresh session (Stage 2). Use when an issue or owner request asks for interactive design options before editing src/app/.
+description: Explore interactive mobile HTML UX prototypes before editing src/app/ — using native Antigravity HTML Artifacts for live chats (Mode A, default) or public/prototypes/<slug>/ + GitHub Pages for async unattended issues (Mode B) — then implement cleanly in a fresh Stage 2 session.
 ---
 # design-prototypes
 
-Two-stage workflow for exploratory UI changes on `learn-hub` so the owner can compare live mobile prototypes on GitHub Pages and pick (or refine) one before any live `src/app/` code changes.
+Two-stage workflow for exploratory UI changes on `learn-hub` so the owner can tap real mobile screens and iterate before any live `src/app/` code changes.
 
-## stage 1 — prototype exploration (do not edit `src/app/`)
+## shared guardrails (both modes)
 
-1. **Scope & guardrails:**
-   - Keep `src/app/**`, `curricula/**`, and protected paths (`tests/smoke/**`, `playwright.config.ts`, `.github/**`) untouched.
-   - Zero new npm dependencies; prototypes must be self-contained HTML/CSS/JS with zero external URLs or CDN assets.
-   - Never include real lesson answers, target drum step patterns, or solution strings in prototype copy.
-2. **Confirm PWA / Service Worker isolation (`vite.config.ts`):**
-   - Ensure `VitePWA({ workbox: { ... } })` includes both:
-     - `globIgnores: ['prototypes/**']` (prevents bloating installed phone PWA precache), and
-     - `navigateFallbackDenylist: [/\/prototypes(?:\/|$)/]` (prevents an installed PWA Service Worker from hijacking `/learn-hub/prototypes/...` with `index.html`).
-3. **Author `public/prototypes/<slug>/`:**
-   - Create `index.html` (comparison hub with option cards, thumbnail previews, comparison matrix, and link back to Issue `#<N>`) plus 2–3 genuinely distinct `option-a.html`, `option-b.html`, `option-c.html` interactive prototypes.
-   - Match the current app's visual system (OLED cyberpunk synth-city dark mode default + light theme toggle, lowercase UI labels, colorblind-safe states paired with shape/stroke/glyph, `prefers-reduced-motion: reduce` support, `>= 48 px` touch targets, `>= 12 px` readable text, zero overflow at `411×816` and `360×800`).
-   - Default to the realistic scenario from the owner's feedback/screenshots, and include a collapsible demo toolbar (scenarios, dark/light toggle, option links) that hides completely when `?clean=1` is passed.
-4. **Capture previews, inspect visually & add e2e coverage:**
-   - Build (`npm run build`) and capture crisp `411×816` (DPR 2) PNG previews under `public/prototypes/<slug>/previews/` using `?clean=1` against `./node_modules/.bin/vite preview` spawned directly (not via `npx`, and always terminated in `finally` so Vite 8's `vite:command-lock` never blocks subsequent Playwright runs; use a distinct `PLAYWRIGHT_PORT` if running in parallel).
-   - Visually inspect every generated PNG with `view_file` to catch clipped text, weak hierarchy, or element overlap.
-   - Add or extend `tests/e2e/prototypes.spec.ts` to verify all prototype pages across `pixel-11-pro` (`411×816`) and `narrow-360` (`360×800`) for zero console/page errors, zero document overflow, `>= 47.5 px` interactive controls, key interaction invariants, and built `dist/sw.js` exclusion of `prototypes/`.
-5. **Ship Stage 1 PR & post structured issue comments:**
-   - Add `changes/<slug>-prototypes.yaml` (`date`, UTC `timestamp`, lowercase spoiler-free `summary`, `feedbackIds`, `placeholders: []`).
-   - Run `npm run check && npm run build && npx playwright test` (full suite).
-   - Open PR with **`Refs #<N>`** (never `Closes #<N>` — keep the issue open!) and enable `gh pr merge <PR> -R FiniteZombie/learn-hub --auto --squash --delete-branch`.
-   - Post **1 hub/workflow comment + 1 comment per option** on Issue `#<N>`, each ending with `<!-- agent:prototype-explorer -->`:
-     - Live GitHub Pages link (`https://finitezombie.github.io/learn-hub/prototypes/<slug>/option-X.html`, noting ~1–2 min deploy after PR merges).
-     - Embedded `main` preview PNGs (`https://github.com/FiniteZombie/learn-hub/blob/main/public/prototypes/<slug>/previews/<file>.png?raw=true`).
-     - Concise layout hierarchy, interaction behavior, pros/trade-offs, and simple pick instructions (reply `"option A"`, `"option B"`, `"option C"`, `"this one"`, or a trait mix/refinement).
-   - Label the issue `needs-you`: `gh issue edit <N> -R FiniteZombie/learn-hub --add-label needs-you`.
+- Keep `src/app/**`, `curricula/**`, and protected paths (`tests/smoke/**`, `playwright.config.ts`, `.github/**`) untouched during Stage 1.
+- Zero new npm dependencies; prototypes are self-contained HTML/CSS/SVG/JS with zero external URLs or CDN assets.
+- Never include real lesson answers, target drum step patterns, or solution strings in prototype copy.
+- Match `learn-hub` ergonomics: OLED cyberpunk dark default (+ optional light toggle), lowercase UI labels, colorblind-safe states (blue/cyan = good, red = bad, amber/yellow = warning, gray/white = neutral — never red vs. green alone, always paired with shape/stroke/extrusion/glyph), `prefers-reduced-motion: reduce`, `>= 48 px` touch targets, `>= 12 px` text, zero overflow at `411×816` and `360×800`.
+- When exploring orthogonal dimensions (e.g., spatial layouts + visual themes), split them into separate prototypes so layout choices aren't confounded by palette choices. For theme explorations, preserve invariant functional grammar (height/pips/status cues) while varying **shape language** (node silhouettes, road/conduit geometry, background motifs) rather than doing palette swaps.
+
+## stage 1a — interactive artifacts-first (default for live laptop & remote chats)
+
+Use this whenever the owner is in a live Antigravity chat (zero git commits, zero PRs, zero GitHub Issues during exploration):
+
+1. **Author into artifact scratch (zero repo writes):**
+   - In `/swarm`, workers run on `inherit` workspace and write disjoint self-contained `.html` drafts into `<coordinator-artifact-dir>/scratch/`.
+   - Use dual framing: on wide viewports (`> 480 px`, e.g. Antigravity's Side Pane), wrap the app in a centered `411×816` OLED phone frame (with a `360×800` toggle + external scenario/theme controls); on narrow viewports (`<= 480 px`) or `?clean=1`, hide desktop chrome and render full-bleed.
+2. **Scratch Playwright verification (no committed test debt):**
+   - Run a single `@verifier` worker with a scratch Node + Playwright script serving `<coordinator-artifact-dir>/scratch/` on an ephemeral localhost port (closed in `finally`) across `411×816` and `360×800` (`?clean=1`): verify zero console/page errors, zero horizontal overflow, and `>= 48 px` phone controls.
+   - Save `411×816` OLED screenshots into the verifier's brain dir, flag them with `Screenshot: <path> | ...` for the Swarm Overview timeline, and have the coordinator inspect every PNG via `read_file` before publishing.
+3. **Publish to Side Pane without burning tokens:**
+   - For each verified `.html` file, register it in `<coordinator-artifact-dir>/` via a minimal `write_file` stub (`ArtifactMetadata: { UserFacing: true, RequestFeedback: false }`), copy the full scratch `.html` over it, and run a 1-line `edit_file` touch with `ArtifactMetadata` so the Side Pane loads the full interactive preview.
+   - Present clickable links to each artifact, a concise trade-off comparison, and an optional 1-line local `node` static-server command (`0.0.0.0:4179`) for checking real OLED blacks and thumb reach on the Pixel 11 Pro over LAN.
+4. **Iterate live in-chat:**
+   - Keep builder workers and `@verifier` alive (`waiting`) so follow-up tweaks, remixes, and uploaded reference photos turn around in minutes.
+5. **Lock-in handoff (only when the owner says to lock it in):**
+   - Write the finalized spec to `docs/specs/<slug>.md`.
+   - Copy **only the 1–2 final approved reference `.html` files** into `public/prototypes/<slug>/` (excluded from Workbox precache/fallback by `vite.config.ts`) and link them from `docs/specs/<slug>.md` so a fresh Stage 2 `/plan` session has exact visual references without abandoned-option or `prototypes.spec.ts` CI bloat.
+   - Add `changes/<slug>-spec.yaml`, run `npm run check && npm run build` (verifying `dist/sw.js` excludes `prototypes/`), and open one auto-merge PR.
+
+## stage 1b — async github pages review (unattended phone-flag / github issues only)
+
+Use this **only** when running asynchronously from a GitHub Issue / phone feedback item with no live chat:
+
+1. Confirm `vite.config.ts` keeps `globIgnores: ['prototypes/**']` and `navigateFallbackDenylist: [/\/prototypes(?:\/|$)/]`.
+2. Author `public/prototypes/<slug>/index.html` + 2–3 distinct `option-*.html` files (collapsible demo toolbar hidden on `?clean=1`), build, capture & inspect `411×816` PNGs under `previews/` using `./node_modules/.bin/vite preview` (terminated in `finally`), and extend `tests/e2e/prototypes.spec.ts`.
+3. Add `changes/<slug>-prototypes.yaml`, run `npm run check && npm run build && npx playwright test`, open an auto-merge PR with **`Refs #<N>`** (never `Closes`), post 1 hub + per-option preview comments ending in `<!-- agent:prototype-explorer -->`, and label `#<N>` `needs-you`.
 
 ## stage 2 — post-selection implementation (fresh session)
 
-1. **Start fresh for context efficiency:** run Stage 2 in a **new single-agent Orchestrator session** on updated `main` (not inside the exploration `/swarm` thread) since live UI implementation touches one tightly coupled surface (`src/app/`).
-2. **Read the full issue thread:** run `gh issue view <N> -R FiniteZombie/learn-hub --comments` and inspect the referenced `public/prototypes/<slug>/` files on `main`.
-3. **Iterate or implement:**
-   - If the owner asked for prototype refinements before coding, update `public/prototypes/<slug>/` + previews + comments, keep `needs-you`, and ship another `Refs #<N>` PR.
-   - Once the owner has picked a direction, remove `needs-you` (if still present), implement the chosen design in `src/app/` preserving all protected smoke/e2e invariants and relevant `docs/specs/*.md`, add `changes/<slug>.yaml`, run `npm run check && npm run build && npx playwright test`, and capture & inspect dark/light screenshots at `411×816` and `360×800` in scratch storage (spawning `./node_modules/.bin/vite preview` directly and terminating it in `finally`) to verify visual polish (blur, contrast, disabled fills, non-overlap) before opening an auto-merge PR with `Closes #<N>`.
+1. Run Stage 2 in a **new single-agent `Orchestrator` `/plan` session** on updated `main`.
+2. Read `docs/specs/<slug>.md` and its linked `public/prototypes/<slug>/*.html` references (plus `gh issue view <N> -R FiniteZombie/learn-hub --comments` if originated from Mode B).
+3. Implement in `src/app/` preserving all protected smoke/e2e invariants, add `changes/<slug>.yaml`, run `npm run check && npm run build && npx playwright test`, visually inspect `411×816` & `360×800` screenshots in scratch storage, and open an auto-merge PR (`Closes #<N>` if tracking an issue).
