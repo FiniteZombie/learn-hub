@@ -21,6 +21,7 @@ import {
   checkPlompLeveltLils,
   isPitchedAudioSpec,
   midiToNoteName,
+  midiToPitchClass,
   noteNameToMidi,
   normalizeStepPattern,
   patternHasGhost,
@@ -46,6 +47,7 @@ import type {
   KeyboardPreview,
   MultipleChoiceProps,
   PatternAudioSpec,
+  PianoKeyboardProps,
   PitchedAudioSpec,
   PitchedEvent,
   ReviewPoolItem,
@@ -1644,6 +1646,599 @@ function checkFeelMatcherSanity(
   }
 }
 
+function sortUniqueNumbers(values: readonly number[]): number[] {
+  return [...new Set(values)].sort((a, b) => a - b);
+}
+
+function voiceLeadingDistance(a: readonly number[], b: readonly number[]): number {
+  const sa = [...a].sort((x, y) => x - y);
+  const sb = [...b].sort((x, y) => x - y);
+  if (sa.length === 0 || sb.length === 0) return 0;
+  if (sa.length === sb.length) {
+    let sum = 0;
+    for (let i = 0; i < sa.length; i += 1) {
+      sum += Math.abs(sa[i]! - sb[i]!);
+    }
+    return sum;
+  }
+  let sum = 0;
+  for (const x of sb) {
+    let best = Number.POSITIVE_INFINITY;
+    for (const y of sa) best = Math.min(best, Math.abs(x - y));
+    sum += best;
+  }
+  for (const y of sa) {
+    let best = Number.POSITIVE_INFINITY;
+    for (const x of sb) best = Math.min(best, Math.abs(y - x));
+    sum += best;
+  }
+  return sum;
+}
+
+function checkMinimalMotionUniqueness(
+  prevMidi: readonly number[],
+  targetMidi: readonly number[],
+  lockedMidi: readonly number[],
+  baseMidi: number,
+  maxMidi: number,
+  context: string,
+  errors: string[],
+): void {
+  const sortedTarget = [...targetMidi].sort((a, b) => a - b);
+  const targetDist = voiceLeadingDistance(prevMidi, sortedTarget);
+  const pcCounts = new Map<number, number>();
+  for (const m of sortedTarget) {
+    const pc = midiToPitchClass(m);
+    pcCounts.set(pc, (pcCounts.get(pc) ?? 0) + 1);
+  }
+  const pcGroups: Array<{ pool: number[]; count: number }> = [];
+  for (const [pc, count] of pcCounts.entries()) {
+    const pool: number[] = [];
+    for (let m = baseMidi; m <= maxMidi; m += 1) {
+      if (midiToPitchClass(m) === pc) pool.push(m);
+    }
+    pcGroups.push({ pool, count });
+  }
+
+  const choose = (pool: readonly number[], k: number, start = 0): number[][] => {
+    if (k === 0) return [[]];
+    const out: number[][] = [];
+    for (let i = start; i <= pool.length - k; i += 1) {
+      for (const rest of choose(pool, k - 1, i + 1)) {
+        out.push([pool[i]!, ...rest]);
+      }
+    }
+    return out;
+  };
+
+  const lockedSet = new Set(lockedMidi);
+  const candidates: number[][] = [];
+  const build = (groupIdx: number, acc: number[]): void => {
+    if (groupIdx === pcGroups.length) {
+      if (acc.length !== sortedTarget.length) return;
+      for (const lm of lockedSet) {
+        if (!acc.includes(lm)) return;
+      }
+      candidates.push([...acc].sort((a, b) => a - b));
+      return;
+    }
+    const group = pcGroups[groupIdx]!;
+    for (const pick of choose(group.pool, group.count)) {
+      build(groupIdx + 1, [...acc, ...pick]);
+    }
+  };
+  build(0, []);
+
+  for (const cand of candidates) {
+    const isSameAsTarget =
+      cand.length === sortedTarget.length && cand.every((m, i) => m === sortedTarget[i]);
+    if (isSameAsTarget) continue;
+    const dist = voiceLeadingDistance(prevMidi, cand);
+    if (dist <= targetDist) {
+      const targetLabel = sortedTarget.map((m) => midiToNoteName(m)).join('-');
+      const candLabel = cand.map((m) => midiToNoteName(m)).join('-');
+      errors.push(
+        `${context}: previousVoicing minimal-motion target (${targetLabel}, ${targetDist} st) is not uniquely minimal; competing voicing (${candLabel}) has ${dist} st motion.`,
+      );
+      return;
+    }
+  }
+}
+
+function matchesKeyboardNotes(
+  userMidi: readonly number[],
+  targetMidi: readonly number[],
+  matchMode: PianoKeyboardProps['matchMode'],
+  selectionMode: PianoKeyboardProps['selectionMode'],
+): boolean {
+  if (userMidi.length === 0) return false;
+  const sortedUser = sortUniqueNumbers(userMidi);
+  const sortedTarget = sortUniqueNumbers(targetMidi);
+  if (matchMode === 'exact_midi') {
+    return (
+      sortedUser.length === sortedTarget.length &&
+      sortedUser.every((m, i) => m === sortedTarget[i])
+    );
+  }
+  const userPcs = sortUniqueNumbers(sortedUser.map(midiToPitchClass));
+  const targetPcs = sortUniqueNumbers(sortedTarget.map(midiToPitchClass));
+  const pcMatch =
+    userPcs.length === targetPcs.length && userPcs.every((pc, i) => pc === targetPcs[i]);
+  if (!pcMatch) return false;
+  if (selectionMode === 'pitch_set' && sortedUser.length !== sortedTarget.length) {
+    return false;
+  }
+  if (matchMode === 'pitch_class_with_bass') {
+    return midiToPitchClass(sortedUser[0]!) === midiToPitchClass(sortedTarget[0]!);
+  }
+  return true;
+}
+
+function parseUniqueMidiInWindow(
+  notes: readonly string[],
+  baseMidi: number,
+  maxMidi: number,
+  fieldLabel: string,
+  context: string,
+  errors: string[],
+): number[] {
+  const seen = new Set<number>();
+  const out: number[] = [];
+  for (const note of notes) {
+    const midi = noteNameToMidi(note);
+    if (!Number.isFinite(midi) || midi < baseMidi || midi > maxMidi) {
+      errors.push(
+        `${context}.${fieldLabel}: note "${note}" (MIDI ${midi}) lies outside visible keyboard window ${midiToNoteName(baseMidi)}..${midiToNoteName(maxMidi)} (MIDI ${baseMidi}..${maxMidi}).`,
+      );
+      continue;
+    }
+    if (seen.has(midi)) {
+      errors.push(`${context}.${fieldLabel}: duplicate MIDI pitch "${note}" (${midi}).`);
+      continue;
+    }
+    seen.add(midi);
+    out.push(midi);
+  }
+  return out;
+}
+
+function checkPianoKeyboardSanity(
+  props: PianoKeyboardProps,
+  tags: string[] | undefined,
+  variation: VariationRange | undefined,
+  context: string,
+  errors: string[],
+  warnings: string[],
+): void {
+  const baseMidi = (props.baseOctave + 1) * 12;
+  const maxMidi = baseMidi + (props.range === '1oct' ? 11 : 23);
+  const skipLilCheck = tags?.includes('register_mud_demo') ?? false;
+
+  // 1. Visible keyboard window & duplicate MIDI checks.
+  const targetMidi = parseUniqueMidiInWindow(
+    props.targetNotes,
+    baseMidi,
+    maxMidi,
+    'targetNotes',
+    context,
+    errors,
+  );
+  const starterMidi = parseUniqueMidiInWindow(
+    props.starterNotes,
+    baseMidi,
+    maxMidi,
+    'starterNotes',
+    context,
+    errors,
+  );
+  const lockedMidi = parseUniqueMidiInWindow(
+    props.lockedNotes,
+    baseMidi,
+    maxMidi,
+    'lockedNotes',
+    context,
+    errors,
+  );
+  const prevMidi = props.previousVoicing
+    ? parseUniqueMidiInWindow(
+        props.previousVoicing,
+        baseMidi,
+        maxMidi,
+        'previousVoicing',
+        context,
+        errors,
+      )
+    : undefined;
+
+  // 2. Mode, cardinality & non-pre-solved checks.
+  if (props.selectionMode === 'single_note') {
+    if (props.targetNotes.length !== 1) {
+      errors.push(
+        `${context}: single_note mode requires targetNotes.length === 1 (got ${props.targetNotes.length}).`,
+      );
+    }
+    if (props.lockedNotes.length > 0) {
+      errors.push(`${context}: single_note mode cannot define lockedNotes.`);
+    }
+    if (props.previousVoicing !== undefined) {
+      errors.push(`${context}: single_note mode cannot define previousVoicing.`);
+    }
+    if (props.playPreviousThenMine) {
+      errors.push(`${context}: single_note mode cannot set playPreviousThenMine: true.`);
+    }
+    if (props.matchMode === 'pitch_class_with_bass') {
+      errors.push(`${context}: single_note mode cannot use matchMode "pitch_class_with_bass".`);
+    }
+  }
+
+  if (props.playPreviousThenMine && props.previousVoicing === undefined) {
+    errors.push(`${context}: playPreviousThenMine: true requires previousVoicing to be defined.`);
+  }
+
+  if (props.maxSelected !== undefined && props.maxSelected < props.targetNotes.length) {
+    errors.push(
+      `${context}: maxSelected (${props.maxSelected}) must be >= targetNotes.length (${props.targetNotes.length}).`,
+    );
+  }
+
+  const starterSet = new Set(starterMidi);
+  const targetSet = new Set(targetMidi);
+  const targetPcSet = new Set(targetMidi.map(midiToPitchClass));
+  for (const lm of lockedMidi) {
+    if (starterSet.has(lm)) {
+      errors.push(
+        `${context}: lockedNotes pitch ${midiToNoteName(lm)} must be disjoint from starterNotes.`,
+      );
+    }
+    const inTarget =
+      props.matchMode === 'exact_midi'
+        ? targetSet.has(lm)
+        : targetPcSet.has(midiToPitchClass(lm));
+    if (!inTarget) {
+      errors.push(
+        `${context}: lockedNotes pitch ${midiToNoteName(lm)} is not part of targetNotes under matchMode "${props.matchMode}".`,
+      );
+    }
+  }
+  if (lockedMidi.length > 0 && lockedMidi.length >= targetMidi.length && targetMidi.length > 0) {
+    errors.push(
+      `${context}: lockedNotes must be a strict subset of targetNotes (leaves no keys to solve).`,
+    );
+  }
+
+  const initialMidi = sortUniqueNumbers([...lockedMidi, ...starterMidi]);
+  if (
+    targetMidi.length > 0 &&
+    initialMidi.length > 0 &&
+    matchesKeyboardNotes(initialMidi, targetMidi, props.matchMode, props.selectionMode)
+  ) {
+    errors.push(
+      `${context}: initial active set (lockedNotes ∪ starterNotes) already satisfies targetNotes (pre-solved).`,
+    );
+  }
+
+  // 3. Locked bass register, Plomp-Levelt LILs & bass-chord clearance.
+  let bassMidi: number | undefined;
+  if (props.lockedBassNote !== undefined) {
+    const parsedBass = noteNameToMidi(props.lockedBassNote);
+    const bassBounds = VOICE_REGISTER_BOUNDS.bass;
+    if (!Number.isFinite(parsedBass) || parsedBass < bassBounds.min || parsedBass > bassBounds.max) {
+      errors.push(
+        `${context}.lockedBassNote: "${props.lockedBassNote}" (MIDI ${parsedBass}) is outside bass register ${bassBounds.min}..${bassBounds.max}.`,
+      );
+    } else {
+      bassMidi = parsedBass;
+      if (bassBounds.warnBelow !== undefined && parsedBass < bassBounds.warnBelow) {
+        warnings.push(
+          `${context}.lockedBassNote: "${props.lockedBassNote}" (MIDI ${parsedBass}) lies below preferred bass floor MIDI ${bassBounds.warnBelow}.`,
+        );
+      }
+      if (!skipLilCheck) {
+        const targetClearance = checkBassChordClearance(parsedBass, targetMidi);
+        if (targetClearance) {
+          errors.push(`${context}: ${targetClearance}`);
+        }
+        if (prevMidi && prevMidi.length > 0) {
+          const prevClearance = checkBassChordClearance(parsedBass, prevMidi);
+          if (prevClearance) {
+            errors.push(`${context}.previousVoicing: ${prevClearance}`);
+          }
+        }
+      }
+    }
+  }
+
+  if (!skipLilCheck) {
+    if (
+      props.selectionMode === 'pitch_set' &&
+      props.playbackStyle !== 'arpeggio' &&
+      targetMidi.length >= 2
+    ) {
+      const lil = checkPlompLeveltLils(targetMidi);
+      for (const msg of lil.errors) errors.push(`${context}.targetNotes: ${msg}`);
+      for (const msg of lil.warnings) warnings.push(`${context}.targetNotes: ${msg}`);
+    }
+    if (prevMidi && prevMidi.length >= 2) {
+      const lil = checkPlompLeveltLils(prevMidi);
+      for (const msg of lil.errors) errors.push(`${context}.previousVoicing: ${msg}`);
+      for (const msg of lil.warnings) warnings.push(`${context}.previousVoicing: ${msg}`);
+    }
+  }
+
+  // 4. Backing context checks.
+  if (props.backingContext.type === 'drone') {
+    const droneMidi = noteNameToMidi(props.backingContext.tonicNote);
+    if (
+      !Number.isFinite(droneMidi) ||
+      droneMidi < DRONE_TONIC_MIDI_RANGE.min ||
+      droneMidi > DRONE_TONIC_MIDI_RANGE.max
+    ) {
+      errors.push(
+        `${context}.backingContext: drone tonicNote "${props.backingContext.tonicNote}" must fall in C3..B3 (MIDI ${DRONE_TONIC_MIDI_RANGE.min}..${DRONE_TONIC_MIDI_RANGE.max}).`,
+      );
+    }
+  } else if (props.backingContext.type === 'cadence') {
+    const keysBounds = VOICE_REGISTER_BOUNDS.keys;
+    for (let c = 0; c < props.backingContext.chords.length; c += 1) {
+      const chord = props.backingContext.chords[c]!;
+      const midiNotes: number[] = [];
+      const seen = new Set<number>();
+      for (const note of chord) {
+        const midi = noteNameToMidi(note);
+        if (!Number.isFinite(midi) || midi < keysBounds.min || midi > keysBounds.max) {
+          errors.push(
+            `${context}.backingContext.chords[${c}]: note "${note}" must fall in keys register MIDI ${keysBounds.min}..${keysBounds.max}.`,
+          );
+          continue;
+        }
+        if (seen.has(midi)) {
+          errors.push(`${context}.backingContext.chords[${c}]: duplicate MIDI pitch "${note}" (${midi}).`);
+          continue;
+        }
+        seen.add(midi);
+        midiNotes.push(midi);
+      }
+      if (!skipLilCheck && midiNotes.length >= 2) {
+        const lil = checkPlompLeveltLils(midiNotes);
+        for (const msg of lil.errors) errors.push(`${context}.backingContext.chords[${c}]: ${msg}`);
+        for (const msg of lil.warnings) warnings.push(`${context}.backingContext.chords[${c}]: ${msg}`);
+      }
+    }
+  } else if (props.backingContext.type === 'groove') {
+    checkPitchedEventList(
+      props.backingContext.events,
+      props.backingContext.bars * 16,
+      `${context}.backingContext.groove.events`,
+      errors,
+      warnings,
+      { skipLilCheck },
+    );
+    if (props.backingContext.drums) {
+      checkSimultaneousOpenAndClosedHat(
+        props.backingContext.drums,
+        `${context}.backingContext.groove.drums`,
+        errors,
+      );
+      checkGhostMasking(
+        props.backingContext.drums,
+        `${context}.backingContext.groove.drums`,
+        warnings,
+      );
+    }
+  }
+
+  // 5. previousVoicing minimal-motion uniqueness check.
+  if (
+    prevMidi &&
+    prevMidi.length > 0 &&
+    targetMidi.length > 0 &&
+    props.matchMode === 'exact_midi'
+  ) {
+    checkMinimalMotionUniqueness(prevMidi, targetMidi, lockedMidi, baseMidi, maxMidi, context, errors);
+  }
+
+  // 6. Tonal-context framing guard for single-note ear probes.
+  if (
+    props.selectionMode === 'single_note' &&
+    props.allowPlayTarget &&
+    props.backingContext.type === 'none'
+  ) {
+    errors.push(
+      `${context}: single_note ear probe with allowPlayTarget: true requires backingContext.type !== "none" (drone, cadence, or groove).`,
+    );
+  }
+
+  // 7. Review-pool transposition & visualLandmarkDrill safety.
+  if (variation) {
+    const requestsTransposition =
+      variation.keys !== undefined ||
+      variation.transposeSemitones !== undefined ||
+      variation.octaveShift !== undefined;
+    if (requestsTransposition && (props.visualLandmarkDrill || !props.allowPlayTarget)) {
+      errors.push(
+        `${context}: visualLandmarkDrill/silent geometry piano_keyboard items cannot set variation.keys, variation.transposeSemitones, or variation.octaveShift.`,
+      );
+    } else if (requestsTransposition) {
+      const baseOffsets: number[] = [];
+      if (variation.transposeSemitones) {
+        const [min, max] = variation.transposeSemitones;
+        if (min < TRANSPOSE_MIN_SEMITONES || max > TRANSPOSE_MAX_SEMITONES) {
+          errors.push(
+            `${context}: variation.transposeSemitones [${min}, ${max}] must stay within [${TRANSPOSE_MIN_SEMITONES}, +${TRANSPOSE_MAX_SEMITONES}].`,
+          );
+        } else {
+          for (let s = min; s <= max; s += 1) baseOffsets.push(s);
+        }
+      }
+      if (variation.keys) {
+        for (const targetKey of variation.keys) {
+          const signed = shortestSignedSemitoneOffset(props.keyContext.tonic, targetKey);
+          if (signed < TRANSPOSE_MIN_SEMITONES || signed > TRANSPOSE_MAX_SEMITONES) {
+            errors.push(
+              `${context}: variation.keys entry "${targetKey}" transposes ${signed} semitones from "${props.keyContext.tonic}", outside [${TRANSPOSE_MIN_SEMITONES}, +${TRANSPOSE_MAX_SEMITONES}].`,
+            );
+            continue;
+          }
+          baseOffsets.push(signed);
+        }
+      }
+
+      const uniqueBase = baseOffsets.length > 0 ? [...new Set(baseOffsets)] : [0];
+      const simOffsets = new Set<number>(uniqueBase);
+      if (variation.octaveShift?.includes(1)) {
+        for (const s of uniqueBase) simOffsets.add(s + 12);
+      }
+
+      for (const offset of simOffsets) {
+        if (offset === 0) continue;
+        const offsetLabel = offset >= 0 ? `+${offset}` : `${offset}`;
+        const checkShiftedWindow = (list: readonly number[], fieldLabel: string): number[] => {
+          const out: number[] = [];
+          for (const m of list) {
+            const shifted = m + offset;
+            if (shifted < MIN_MIDI || shifted > MAX_MIDI || shifted < baseMidi || shifted > maxMidi) {
+              errors.push(
+                `${context}: invalid transposition (${offsetLabel} st): ${fieldLabel} note ${midiToNoteName(m)} shifts outside visible window ${midiToNoteName(baseMidi)}..${midiToNoteName(maxMidi)}.`,
+              );
+            } else {
+              out.push(shifted);
+            }
+          }
+          return out;
+        };
+
+        const sTarget = checkShiftedWindow(targetMidi, 'targetNotes');
+        checkShiftedWindow(starterMidi, 'starterNotes');
+        const sLocked = checkShiftedWindow(lockedMidi, 'lockedNotes');
+        const sPrev = prevMidi ? checkShiftedWindow(prevMidi, 'previousVoicing') : undefined;
+
+        if (bassMidi !== undefined) {
+          const sBass = bassMidi + offset;
+          const bassBounds = VOICE_REGISTER_BOUNDS.bass;
+          if (sBass < bassBounds.min || sBass > bassBounds.max) {
+            errors.push(
+              `${context}: invalid transposition (${offsetLabel} st): lockedBassNote shifts outside bass register ${bassBounds.min}..${bassBounds.max}.`,
+            );
+          } else if (!skipLilCheck) {
+            const targetClr = checkBassChordClearance(sBass, sTarget);
+            if (targetClr) {
+              errors.push(`${context}: invalid transposition (${offsetLabel} st): ${targetClr}`);
+            }
+            if (sPrev && sPrev.length > 0) {
+              const prevClr = checkBassChordClearance(sBass, sPrev);
+              if (prevClr) {
+                errors.push(`${context}: invalid transposition (${offsetLabel} st): previousVoicing ${prevClr}`);
+              }
+            }
+          }
+        }
+
+        if (!skipLilCheck) {
+          if (
+            props.selectionMode === 'pitch_set' &&
+            props.playbackStyle !== 'arpeggio' &&
+            sTarget.length >= 2
+          ) {
+            const lil = checkPlompLeveltLils(sTarget);
+            for (const msg of lil.errors) {
+              errors.push(`${context}: invalid transposition (${offsetLabel} st): targetNotes ${msg}`);
+            }
+          }
+          if (sPrev && sPrev.length >= 2) {
+            const lil = checkPlompLeveltLils(sPrev);
+            for (const msg of lil.errors) {
+              errors.push(`${context}: invalid transposition (${offsetLabel} st): previousVoicing ${msg}`);
+            }
+          }
+        }
+
+        if (props.backingContext.type === 'drone') {
+          const sDrone = noteNameToMidi(props.backingContext.tonicNote) + offset;
+          if (sDrone < DRONE_TONIC_MIDI_RANGE.min || sDrone > DRONE_TONIC_MIDI_RANGE.max) {
+            errors.push(
+              `${context}: invalid transposition (${offsetLabel} st): drone tonicNote shifts outside C3..B3 (${DRONE_TONIC_MIDI_RANGE.min}..${DRONE_TONIC_MIDI_RANGE.max}).`,
+            );
+          }
+        } else if (props.backingContext.type === 'cadence') {
+          const keysBounds = VOICE_REGISTER_BOUNDS.keys;
+          for (const chord of props.backingContext.chords) {
+            const sChord = chord.map((n) => noteNameToMidi(n) + offset);
+            for (const m of sChord) {
+              if (m < keysBounds.min || m > keysBounds.max) {
+                errors.push(
+                  `${context}: invalid transposition (${offsetLabel} st): cadence chord note MIDI ${m} exits keys register ${keysBounds.min}..${keysBounds.max}.`,
+                );
+              }
+            }
+            if (!skipLilCheck && sChord.length >= 2) {
+              const lil = checkPlompLeveltLils(sChord);
+              for (const msg of lil.errors) {
+                errors.push(`${context}: invalid transposition (${offsetLabel} st): cadence ${msg}`);
+              }
+            }
+          }
+        } else if (props.backingContext.type === 'groove') {
+          const simErrors: string[] = [];
+          const simWarnings: string[] = [];
+          const shiftedEvents: PitchedEvent[] = [];
+          for (const ev of props.backingContext.events) {
+            const shiftedNotes: string[] = [];
+            for (const n of ev.notes) {
+              const t = transposeNoteName(n, offset, props.keyContext);
+              if (!t) {
+                simErrors.push(`note "${n}" shifts outside MIDI ${MIN_MIDI}..${MAX_MIDI}.`);
+                break;
+              }
+              shiftedNotes.push(t);
+            }
+            if (shiftedNotes.length === ev.notes.length) {
+              shiftedEvents.push({ ...ev, notes: shiftedNotes });
+            }
+          }
+          if (simErrors.length === 0) {
+            checkPitchedEventList(
+              shiftedEvents,
+              props.backingContext.bars * 16,
+              `groove@${offsetLabel}`,
+              simErrors,
+              simWarnings,
+              { skipLilCheck },
+            );
+          }
+          for (const msg of simErrors) {
+            errors.push(`${context}: invalid transposition (${offsetLabel} st): ${msg}`);
+          }
+        }
+
+        if (
+          sPrev &&
+          sPrev.length === prevMidi?.length &&
+          sTarget.length === targetMidi.length &&
+          props.matchMode === 'exact_midi'
+        ) {
+          checkMinimalMotionUniqueness(
+            sPrev,
+            sTarget,
+            sLocked,
+            baseMidi,
+            maxMidi,
+            `${context}@${offsetLabel}`,
+            errors,
+          );
+        }
+      }
+    }
+  }
+
+  // 8. Prompt word budget.
+  const promptWords = countWords(props.prompt);
+  if (promptWords > MAX_MOBILE_PROMPT_WORDS) {
+    warnings.push(
+      `${context}: piano_keyboard prompt has ${promptWords} words (recommended <= ${MAX_MOBILE_PROMPT_WORDS} words for mobile).`,
+    );
+  }
+}
+
 function checkStepSanity(
   step: Step | ReviewPoolItem,
   context: string,
@@ -1701,6 +2296,16 @@ function checkStepSanity(
       checkFeelMatcherSanity(
         step.props,
         step.judge,
+        'variation' in step ? step.variation : undefined,
+        context,
+        errors,
+        warnings,
+      );
+      break;
+    case 'piano_keyboard':
+      checkPianoKeyboardSanity(
+        step.props,
+        step.tags,
         'variation' in step ? step.variation : undefined,
         context,
         errors,

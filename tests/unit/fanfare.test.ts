@@ -446,11 +446,20 @@ describe('CelebrationOverlay invariants', () => {
       'audio_ab_compare',
       'step_sequencer_16',
       'feel_matcher',
+      'piano_keyboard',
     ]) {
       const start = rendererSrc.indexOf(`case '${block}':`);
       const next = rendererSrc.indexOf("case '", start + 1);
       const slice = rendererSrc.slice(start, next === -1 ? rendererSrc.length : next);
       assert.ok(slice.includes('onStepPassed={onStepPassed}'), `${block} missing onStepPassed`);
     }
+  });
+
+  it('uses token-only colors in pianoKeyboard.css', () => {
+    const kbCss = readFileSync(
+      path.resolve(process.cwd(), 'src', 'blocks', 'piano_keyboard', 'pianoKeyboard.css'),
+      'utf8',
+    );
+    assert.equal(/#[0-9a-fA-F]{3,8}|rgba?\(/.test(kbCss), false);
   });
 });

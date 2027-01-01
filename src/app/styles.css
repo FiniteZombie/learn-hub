@@ -54,6 +54,9 @@
   --kb-white-ink: #0f172a;
   --kb-black-cap: #0b0f19;
   --kb-black-ink: #e2e8f0;
+  --kb-hatch-bad: repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255, 92, 114, 0.28) 4px, rgba(255, 92, 114, 0.28) 8px);
+  --kb-cap-shadow: 0 3px 6px rgba(0, 0, 0, 0.65);
+  --kb-good-glow: 0 0 10px rgba(0, 229, 255, 0.45) inset;
   --disabled-bg: #1c2230;
   --disabled-border: #2a3142;
   --map-rooftop: #0c1324;
@@ -220,6 +223,9 @@
   --kb-white-ink: #0f172a;
   --kb-black-cap: #1e293b;
   --kb-black-ink: #f8fafc;
+  --kb-hatch-bad: repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(190, 18, 60, 0.2) 4px, rgba(190, 18, 60, 0.2) 8px);
+  --kb-cap-shadow: 0 2px 5px rgba(15, 23, 42, 0.25);
+  --kb-good-glow: 0 0 0 2px rgba(2, 132, 199, 0.25) inset;
   --disabled-bg: #e2e8f0;
   --disabled-border: #cbd5e1;
   --map-rooftop: #ffffff;

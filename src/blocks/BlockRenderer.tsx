@@ -5,6 +5,7 @@ import { AudioAbCompareBlock } from './audio_ab_compare/AudioAbCompareBlock.tsx'
 import { FeelMatcherBlock } from './feel_matcher/FeelMatcherBlock.tsx';
 import { MarkdownCalloutBlock } from './markdown_callout/MarkdownCalloutBlock.tsx';
 import { MultipleChoiceBlock } from './multiple_choice/MultipleChoiceBlock.tsx';
+import { PianoKeyboardBlock } from './piano_keyboard/PianoKeyboardBlock.tsx';
 import { StepSequencer16Block } from './step_sequencer_16/StepSequencer16Block.tsx';
 
 export interface BlockRendererProps {
@@ -71,6 +72,15 @@ export function BlockRenderer({
     case 'feel_matcher':
       return (
         <FeelMatcherBlock
+          key={step.id}
+          step={step}
+          onComplete={onComplete}
+          onStepPassed={onStepPassed}
+        />
+      );
+    case 'piano_keyboard':
+      return (
+        <PianoKeyboardBlock
           key={step.id}
           step={step}
           onComplete={onComplete}

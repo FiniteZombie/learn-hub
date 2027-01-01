@@ -5,7 +5,14 @@ import {
   DrumPatternSchema,
   DrumTrackNameSchema,
 } from './pattern.ts';
-import { AudioSpecSchema, KeyboardPreviewSchema } from './pitch.ts';
+import {
+  AudioSpecSchema,
+  KeyContextSchema,
+  KeyboardPreviewSchema,
+  KeysTimbrePresetSchema,
+  NoteNameSchema,
+  PitchedEventSchema,
+} from './pitch.ts';
 
 export const BlockResultSchema = z
   .object({
@@ -295,6 +302,122 @@ export const FeelMatcherPropsSchema = z
     'Teaches well: Stage 1 active ear-matching of tempo, half-time/double-time octave framing, and 16th-note swing feel outside the 4x4 grid. Do not use for hit/velocity editing (use step_sequencer_16).',
   );
 
+export const KeyboardRangeSchema = z
+  .enum(['1oct', '2oct_stacked'])
+  .describe('7-white-key C-B tier: single octave (12 keys) or dual-manual stacked 2 octaves (24 keys + linear minimap).');
+
+export const KeyboardSelectionModeSchema = z
+  .enum(['single_note', 'pitch_set'])
+  .describe('single_note moves selection on tap (ear/degree hunts); pitch_set toggles multi-note chords/scales.');
+
+export const KeyboardMatchModeSchema = z
+  .enum(['pitch_class', 'pitch_class_with_bass', 'exact_midi'])
+  .describe('pitch_class = octave-agnostic; pitch_class_with_bass = pitch classes + lowest bass pc; exact_midi = exact octave/voicing.');
+
+export const KeyboardPlaybackStyleSchema = z
+  .enum(['arpeggio', 'block', 'arpeggio_then_block'])
+  .describe('How multi-note selections play on play target / play mine (arpeggio_then_block unmasks phone-speaker chords).');
+
+export const KeyboardBackingContextSchema = z
+  .discriminatedUnion('type', [
+    z.strictObject({ type: z.literal('none') }),
+    z.strictObject({
+      type: z.literal('drone'),
+      tonicNote: NoteNameSchema.describe('Sustained pad tonic anchor (C3..B3).'),
+      includeFifth: z.boolean().default(false),
+      durationSec: z.number().min(1.0).max(2.2).default(1.4),
+    }),
+    z.strictObject({
+      type: z.literal('cadence'),
+      chords: z.array(z.array(NoteNameSchema).min(2).max(5)).min(2).max(4),
+      introSec: z.number().min(1.4).max(2.2).default(1.8),
+    }),
+    z.strictObject({
+      type: z.literal('groove'),
+      bpm: z.number().min(60).max(160).default(100),
+      swing: z.number().min(0).max(1).default(0),
+      bars: z.union([z.literal(1), z.literal(2)]).default(2),
+      kit: DrumKitSchema.default('808'),
+      drums: DrumPatternSchema.optional(),
+      events: z.array(PitchedEventSchema).min(1).describe('Locked bass/pad/keys groove loop behind ear-hunt drills.'),
+    }),
+  ])
+  .describe('Tonal context establishing key/groove before and under play target / play mine.');
+
+export const PianoKeyboardJudgeSchema = z
+  .array(z.literal('pitch'))
+  .min(1)
+  .describe('Deterministic grading dimension for piano_keyboard.');
+
+export const PianoKeyboardPropsSchema = z
+  .strictObject({
+    prompt: z.string().min(1).describe('Short lowercase instruction (<= 18 words, max 2 mobile lines).'),
+    keyContext: KeyContextSchema.describe('Key/mode for enharmonic spelling, degree labels, and drone pitch.'),
+    range: KeyboardRangeSchema.default('2oct_stacked'),
+    baseOctave: z.union([z.literal(3), z.literal(4)]).default(3).describe('Lowest C octave (3 -> C3-B3/C3-B4; 4 -> C4-B4/C4-B5).'),
+    selectionMode: KeyboardSelectionModeSchema,
+    matchMode: KeyboardMatchModeSchema,
+    playbackStyle: KeyboardPlaybackStyleSchema.default('arpeggio_then_block'),
+    keysVoice: KeysTimbrePresetSchema.default('epiano'),
+    targetNotes: z
+      .array(NoteNameSchema)
+      .min(1)
+      .max(7)
+      .describe('Canonical target SPN notes inside visible keyboard range (also used as visual 3-try reveal).'),
+    starterNotes: z
+      .array(NoteNameSchema)
+      .max(7)
+      .default([])
+      .describe('Optional pre-toggled editable keys (e.g. Natural Minor before flipping b6 -> 6).'),
+    lockedNotes: z
+      .array(NoteNameSchema)
+      .max(6)
+      .default([])
+      .describe('Optional non-editable anchor keys (e.g. 1 and 5 shell) included in play mine and grading.'),
+    previousVoicing: z
+      .array(NoteNameSchema)
+      .min(2)
+      .max(5)
+      .optional()
+      .describe('Optional read-only ghost chord overlay for lazy-hand voice-leading drills.'),
+    playPreviousThenMine: z
+      .boolean()
+      .default(false)
+      .describe('When previousVoicing is set, play previousVoicing (0.6 s) -> active/target chord (0.9 s).'),
+    lockedBassNote: NoteNameSchema.optional().describe('Optional mono bass pitch (C2..G3) sounded underneath chords.'),
+    maxSelected: z
+      .number()
+      .int()
+      .min(1)
+      .max(7)
+      .optional()
+      .describe('Optional cap on total active keys (including lockedNotes) in pitch_set mode.'),
+    highlightBassKey: z
+      .boolean()
+      .default(false)
+      .describe('Mark the lowest selected key with a ▼ bass indicator for inversion/slash drills.'),
+    tonicHighlight: z.enum(['full', 'dot', 'none']).default('full'),
+    labelMode: z.enum(['degrees', 'note_names', 'tonic_only', 'none']).default('degrees'),
+    showKeyBadge: z.boolean().default(true).describe('False on blind ear-hunt steps so key name stays unspoiled.'),
+    allowPlayTarget: z
+      .boolean()
+      .default(true)
+      .describe('Show play target button (false for pure visual black-key tentpole geometry checks).'),
+    allowDroneToggle: z
+      .boolean()
+      .default(false)
+      .describe('Expose persistent ◉ drone audition toggle anchored to keyContext.tonic.'),
+    backingContext: KeyboardBackingContextSchema.default({ type: 'none' }),
+    visualLandmarkDrill: z
+      .boolean()
+      .default(false)
+      .describe('True when testing named-key visual landmarks; forbids review-pool key transposition.'),
+    explanation: z.string().min(1).describe('1-2 sentence lowercase explanation shown on pass or 3-try reveal.'),
+  })
+  .describe(
+    'Teaches well: functional scale-degree/tonic ear hunting, visual black-key tentpoles, scale/mode builds, triads, inversions, and lazy-hand voice leading. Do not use for 4-bar chord progressions (use chord_loop_builder) or melodic rhythm grids (use melodic_sequencer).',
+  );
+
 export const MarkdownCalloutStepSchema = z
   .object({
     ...StepCommonShape,
@@ -337,12 +460,22 @@ export const FeelMatcherStepSchema = z
   })
   .describe('Graded Stage 1 tempo/swing feel-matching step.');
 
+export const PianoKeyboardStepSchema = z
+  .object({
+    ...StepCommonShape,
+    blockType: z.literal('piano_keyboard'),
+    judge: PianoKeyboardJudgeSchema.default(['pitch']),
+    props: PianoKeyboardPropsSchema,
+  })
+  .describe('Graded portrait touch keyboard step shared across Courses 2 and 3.');
+
 export const InteractiveStepSchema = z
   .discriminatedUnion('blockType', [
     MultipleChoiceStepSchema,
     AudioAbCompareStepSchema,
     StepSequencer16StepSchema,
     FeelMatcherStepSchema,
+    PianoKeyboardStepSchema,
   ])
   .describe('Any graded block allowed inside lessons and spaced-repetition review pools.');
 
@@ -353,6 +486,7 @@ export const StepSchema = z
     AudioAbCompareStepSchema,
     StepSequencer16StepSchema,
     FeelMatcherStepSchema,
+    PianoKeyboardStepSchema,
   ])
   .describe('Any lesson step block supported by the current contract.');
 
@@ -363,6 +497,7 @@ export const BlockTypeSchema = z
     'audio_ab_compare',
     'step_sequencer_16',
     'feel_matcher',
+    'piano_keyboard',
   ])
   .describe('Registered blockType identifiers in the current contract.');
 
@@ -377,11 +512,19 @@ export type StepSequencer16Props = z.infer<typeof StepSequencer16PropsSchema>;
 export type SwingPresetId = z.infer<typeof SwingPresetIdSchema>;
 export type FeelMatcherJudge = z.infer<typeof FeelMatcherJudgeSchema>;
 export type FeelMatcherProps = z.infer<typeof FeelMatcherPropsSchema>;
+export type KeyboardRange = z.infer<typeof KeyboardRangeSchema>;
+export type KeyboardSelectionMode = z.infer<typeof KeyboardSelectionModeSchema>;
+export type KeyboardMatchMode = z.infer<typeof KeyboardMatchModeSchema>;
+export type KeyboardPlaybackStyle = z.infer<typeof KeyboardPlaybackStyleSchema>;
+export type KeyboardBackingContext = z.infer<typeof KeyboardBackingContextSchema>;
+export type PianoKeyboardJudge = z.infer<typeof PianoKeyboardJudgeSchema>;
+export type PianoKeyboardProps = z.infer<typeof PianoKeyboardPropsSchema>;
 export type MarkdownCalloutStep = z.infer<typeof MarkdownCalloutStepSchema>;
 export type MultipleChoiceStep = z.infer<typeof MultipleChoiceStepSchema>;
 export type AudioAbCompareStep = z.infer<typeof AudioAbCompareStepSchema>;
 export type StepSequencer16Step = z.infer<typeof StepSequencer16StepSchema>;
 export type FeelMatcherStep = z.infer<typeof FeelMatcherStepSchema>;
+export type PianoKeyboardStep = z.infer<typeof PianoKeyboardStepSchema>;
 export type InteractiveStep = z.infer<typeof InteractiveStepSchema>;
 export type Step = z.infer<typeof StepSchema>;
 
@@ -408,5 +551,9 @@ export const BLOCK_CATALOG: Record<
   feel_matcher: {
     interactive: true,
     description: FeelMatcherPropsSchema.description ?? '',
+  },
+  piano_keyboard: {
+    interactive: true,
+    description: PianoKeyboardPropsSchema.description ?? '',
   },
 };

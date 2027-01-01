@@ -116,7 +116,7 @@ export function PlaygroundView({ playAudio, stopAudio }: PlaygroundViewProps) {
         maxWidth: '100%',
         gap: '14px',
         boxSizing: 'border-box',
-        overflowX: 'hidden',
+        overflowX: 'visible',
       }}
     >
       <div
@@ -252,20 +252,41 @@ export function PlaygroundView({ playAudio, stopAudio }: PlaygroundViewProps) {
         </div>
       ) : activeFixture ? (
         <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            flex: 1,
-            minHeight: '360px',
-            minWidth: 0,
-            maxWidth: '100%',
-            padding: '12px',
-            borderRadius: '14px',
-            backgroundColor: COLORS.bg,
-            border: `1px solid ${COLORS.borderSubtle}`,
-            boxSizing: 'border-box',
-            overflowX: 'hidden',
-          }}
+          style={
+            activeFixture.step.blockType === 'piano_keyboard'
+              ? {
+                  display: 'flex',
+                  flexDirection: 'column',
+                  flex: 1,
+                  minHeight: '360px',
+                  minWidth: 0,
+                  marginInline: '-8px',
+                  width: 'calc(100% + 16px)',
+                  maxWidth: 'none',
+                  padding: '12px 8px',
+                  borderRadius: '0',
+                  backgroundColor: COLORS.bg,
+                  borderTop: `1px solid ${COLORS.borderSubtle}`,
+                  borderBottom: `1px solid ${COLORS.borderSubtle}`,
+                  borderInline: 0,
+                  boxSizing: 'border-box',
+                  overflowX: 'visible',
+                }
+              : {
+                  display: 'flex',
+                  flexDirection: 'column',
+                  flex: 1,
+                  minHeight: '360px',
+                  minWidth: 0,
+                  maxWidth: '100%',
+                  padding: '12px',
+                  borderRadius: '14px',
+                  backgroundColor: COLORS.bg,
+                  border: `1px solid ${COLORS.borderSubtle}`,
+                  boxSizing: 'border-box',
+                  overflowX: 'hidden',
+                }
+          }
         >
           <BlockRenderer
             key={`${activeFixture.id}-${resetCount}`}

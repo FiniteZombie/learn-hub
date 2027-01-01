@@ -215,6 +215,20 @@ def run_cmd(
     return proc
 
 
+def is_pitched_course(course: str, blueprint_text: str) -> bool:
+    """Detect pitched courses so authoring/QA prompts load pitch contracts and LIL rules."""
+    if course != "drum-sequencing":
+        return True
+    markers = (
+        "piano_keyboard",
+        "PitchedAudioSpec",
+        "pitched-music-foundations.md",
+        "chord_loop_builder",
+        "melodic_sequencer",
+    )
+    return any(marker in blueprint_text for marker in markers)
+
+
 def list_research_files(repo_root: Path, research_dir: Path) -> list[str]:
     if not research_dir.exists():
         return []
@@ -425,9 +439,84 @@ async def author_one_unit(
     multi_unit_run: bool,
     dry_run_pr: bool,
     research_hint: str,
+    pitched_course: bool,
 ) -> dict:
     def unit_phase(name: str) -> None:
         phase(f"unit-{unit}-{name}" if multi_unit_run else name)
+
+    course_yaml_exists = (repo_root / "curricula" / course / "course.yaml").exists()
+    pitch_contract_line = "\n- `src/contract/pitch.ts`" if pitched_course else ""
+
+    if not course_yaml_exists:
+        course_yaml_read_note = (
+            f"- `curricula/{course}/course.yaml` (does NOT exist yet — create it in Task 1)"
+        )
+        course_yaml_task_note = f"""1. Create initial `curricula/{course}/course.yaml` conforming to `CourseYamlSchema` (`src/contract/curriculum.ts`) strictly following `curricula/{course}/blueprint.md`:
+   - Populate `id: {course}`, lowercase `title`, `shortTitle`, `cityTheme`, `motif`, `wave`, and lowercase `summary` directly from `blueprint.md`.
+   - Populate `concepts` and `units` with ONLY Unit {unit}'s real concepts and unit entry (lowercase titles/summaries).
+   - Populate `upcomingUnits` with all remaining planned units from `blueprint.md` (each with `id`, lowercase `title`, lowercase `summary`, and `lessonCount`), ensuring zero ID collisions with live `units`.
+   - Keep `curricula/ids.ledger.json` untouched for unrelated courses."""
+    else:
+        course_yaml_read_note = f"- `curricula/{course}/course.yaml`"
+        course_yaml_task_note = f"""1. Update `curricula/{course}/course.yaml` for Unit {unit} strictly following `blueprint.md`:
+   - If Unit {unit} is Unit 1 and Phase 0 placeholder entries (`unit-0-placeholder`, concept `pulse-check`, lesson `placeholder-loop`) are present:
+     - Replace `unit-0-placeholder` and `pulse-check` with Unit 1's real concepts and unit entry, and update the top-level course `summary` so it describes the real course (lowercase).
+     - Remove the placeholder YAML files `curricula/{course}/lessons/placeholder-loop.yaml` and `curricula/{course}/pools/pulse-check.yaml` if they exist.
+   - If Unit {unit} > 1 (or earlier real units already exist): preserve all existing real concepts and units, add Unit {unit}'s concepts and unit entry without modifying earlier units, and remove any matching entry (same `id`) from `upcomingUnits` in `curricula/{course}/course.yaml` so `compile-curriculum` passes without collision errors."""
+
+    if pitched_course:
+        plan_lesson_block_rules = """     - Exact step-by-step block sequence from `blueprint.md` (using `piano_keyboard`, `audio_ab_compare`, `multiple_choice`, and `markdown_callout` with `PitchedAudioSpec` / `keyboardPreview` where specified), key/mode contexts (`keyContext`), visible keyboard range (`1oct` / `2oct_stacked`, `baseOctave`), `selectionMode`, `matchMode`, `playbackStyle`, `backingContext`, `lockedNotes`/`starterNotes`/`previousVoicing`, `judge: [pitch]`, required snake_case `diagnosticTag`s on every distractor (and NEVER on `correctOptionId`), and any honest scope-boundary note.
+     - Keep everything 100% keyboard geometry + scale-degree numbers (`1, b3, 5, b7`) — zero sheet music, zero fretboard widgets, zero tap-timing grading, and zero verbal key-coordinate MC options (e.g. `"3rd black key"`, `"key 6"`). Use `piano_keyboard` (`allowPlayTarget: false`, `visualLandmarkDrill: true`) for visual tentpole checks.
+     - Enforce tonal-context framing (`backingContext.type !== 'none'` on every `single_note` ear probe with `allowPlayTarget: true`), Plomp-Levelt LILs (`m2 >= E4`, `M2 >= C4`, `m3 >= E3`, `M3 >= D3`, `P4/TT >= C3`, bass-to-chord `>= P5`), and strictly unique minimal semitone motion when `previousVoicing` + `matchMode: exact_midi` are used.
+     - For any comparative `multiple_choice` step backed by `PitchedAudioSpec`, specify a 2-bar contrast clip (`bars: 2`, `events` = bar 1, `bar2Events` = distinct bar 2, `resolveDownbeat: false` for state contrasts) — or switch to `audio_ab_compare`.
+     - Respect sound-before-symbol pacing (`<= 2` consecutive identical graded block types except a brisk 2–3 step `audio_ab_compare` burst, zero back-to-back `markdown_callout`)."""
+        plan_pool_variation_rules = """     - Exact block mix and safe `variation` ranges from `blueprint.md` (`keys` / `transposeSemitones` bounded `[-4, +5]` ONLY on functional ear/transposable items — NEVER on `visualLandmarkDrill: true` or `allowPlayTarget: false`; `keysVoices` strictly within `['epiano', 'pluck', 'organ']` — never `'pad'`; `leadVoices` within `['square_lead', 'warm_saw']`; safe `bpm`/`swing`/`kits` for `groove` backings).
+     - Explicitly forbid verbal key-coordinate MC labels, sheet-music terminology, comparative single-bar MC wording without `bar2Events`, and transposing named-key visual landmark drills."""
+        author_hard_rules = """   - **Pitched contract (`src/contract/pitch.ts`, `src/contract/blocks.ts`) & `scripts/compile-curriculum.ts` sanity rules:**
+     - Author pitches strictly as canonical SPN strings in `C2..C6` (`MIDI 36..84`, zero `##`/`bb`, spelled from parent major key via `keyContext`).
+     - Voice registers: `bass` mono `36..55` (prefer `>= 40`), `keys` poly `48..79`, `pad` poly `48..79` (prefer `<= 76`), `lead` mono `60..84` (prefer `<= 81`). `drone.tonicNote` in `C3..B3` (`48..59`). Event `step < bars * 16` (`< 16` for `bar2Events`).
+     - Plomp-Levelt LILs (unless tagged `register_mud_demo` / `focusTag: register_mud`): `m2 >= E4 (64)`, `M2 >= C4 (60)`, `m3 >= E3 (52)` (hard `D3 50`), `M3 >= D3 (50)` (hard `C3 48`), `P4/TT >= C3 (48)`, and `lockedBassNote` / `bass` events `>= 7` semitones (`P5`) below lowest chord tone.
+     - If `drums` / `bar2Drums` are included inside `PitchedAudioSpec` or `backingContext.groove`: 16-step track strings (`X`, `x`, `g`, `.`), `<= 4` tracks union, zero simultaneous `open_hat` + `hat` on the same step, and place `g` ghosts off same-step `X` low/mid masks.
+   - On `piano_keyboard`:
+     - All notes in `targetNotes`, `starterNotes`, `lockedNotes`, and `previousVoicing` must be unique MIDI inside visible window `[baseMidi, baseMidi + (11 | 23)]` (`baseOctave` `3` or `4`).
+     - `single_note`: `targetNotes.length === 1`, `lockedNotes: []`, no `previousVoicing`, `playPreviousThenMine: false`, `matchMode !== 'pitch_class_with_bass'`, and `backingContext.type !== 'none'` when `allowPlayTarget: true`.
+     - `lockedNotes`: disjoint from `starterNotes` and strict subset of `targetNotes` under `matchMode`; `maxSelected >= targetNotes.length`; `playPreviousThenMine: true` requires `previousVoicing`; initial active set (`lockedNotes ∪ starterNotes`) MUST NOT already satisfy `targetNotes`.
+     - `previousVoicing` + `matchMode: exact_midi`: `targetNotes` must achieve the STRICTLY UNIQUE minimum total semitone motion inside the visible window.
+     - Review-pool `variation`: NEVER set `keys`, `transposeSemitones`, or `octaveShift` when `visualLandmarkDrill: true` or `allowPlayTarget: false`; keep `keysVoices` strictly in `['epiano', 'pluck', 'organ']`; `prompt <= 18` words lowercase.
+   - On `audio_ab_compare` (with `PitchedAudioSpec` `kind: "pitched"`): clips must be distinct on their declared `focusTag` (`tonic`, `degree`, `mode`, `scale_tentpole`, `chord_quality`, `inversion`, `voice_leading`, `extension`, `progression`, `bass_movement`, `register_mud`, `melody_space`, `chord_tone`, `spice_note`, `contour_cadence`, `register_pocket`, etc.).
+   - On `multiple_choice`: `shuffleOptions: true`, 2-6 unique option IDs and labels, snake_case `diagnosticTag` (`^[a-z0-9_]+$`) on EVERY wrong option and NEVER on `correctOptionId`; FORBIDDEN verbal key coordinates (`"3rd black key"`, `"key 6"`), verbal grid coordinates, and comparative wording on single-bar clips without `bar2Events`."""
+        critic_criteria = """1. Sound-before-symbol pacing (lessons): ear discrimination / listening before naming/theory; concise mobile copy; lowercase UI labels.
+2. Musical realism, pitched clarity & acoustics: SPN pitches lie in safe voice registers (`bass 36..55`, `keys/pad 48..79`, `lead 60..84`), chords obey Plomp-Levelt LILs (`m2>=E4`, `M2>=C4`, `m3>=E3`, `M3>=D3`, `P4/TT>=C3`, bass clearance `>= P5`) except explicit `register_mud` negative demos, `single_note` ear probes include `backingContext` (`drone`/`cadence`/`groove`), parallel modal switches keep the shared tonic (`Dorian = Minor + 6`, `Mixolydian = Major + b7`), and any `previousVoicing` + `exact_midi` target achieves strictly unique minimal semitone motion. If light `drums` are present, verify zero simultaneous `open_hat`+`hat` collisions.
+3. Visual/audio-copy alignment & distractors: fail any `multiple_choice` with verbal key-coordinate labels (`"3rd black key"`, `"key 6"`), sheet-music/fretboard wording, missing `diagnosticTag` on wrong options or stray `diagnosticTag` on `correctOptionId`, `shuffleOptions: false`, or comparative prompt wording on a 1-bar clip without `bar2Events`; explanations match the actual notes/intervals without contradicting audio or spoiling answers in `hints`.
+4. Review pool quality (pools): 4-6 varied items using unseen melodies/voicings/keys (not copy-pasted from the paired teaching lesson), safe `variation` ranges (ZERO transposition on `visualLandmarkDrill: true` or `allowPlayTarget: false`; `keysVoices` strictly in `['epiano', 'pluck', 'organ']`; `transposeSemitones` inside `[-4, +5]`).
+5. Colorblind-safe wording & honest scope: no red-vs-green reliance, no contradictions between prompt, target notes, hints, and explanation.
+6. Pacing & anti-duplication: flag back-to-back `markdown_callout`, `> 2` consecutive identical graded block types (other than a brisk 2–3 step `audio_ab_compare` burst), `> 18`-word `piano_keyboard` prompts, or adjacent `piano_keyboard` steps duplicating the exact same target notes."""
+    else:
+        plan_lesson_block_rules = """     - Exact step-by-step block sequence from `blueprint.md` (use real `feel_matcher` where specified since RFC-002 is shipped!), musical patterns/anchors, BPM/swing values, track locking/starter specs, `judge` arrays, required snake_case `diagnosticTag`s on every distractor (and NEVER on `correctOptionId`), and any honest scope-boundary note.
+     - Use interactive `step_sequencer_16` (`allowPlayTarget: false` or `true`) for any 4×4 grid-placement check; forbid verbal `row X, col Y` / `cols 2 & 4` `multiple_choice` options and forbid calling `patternPreview` (a 1×16 horizontal strip) a `"4x4"` grid.
+     - For any comparative `multiple_choice` step (diagnosing *why* a subdivision/velocity/ghost/dropout change alters feel), specify a 2-bar contrast clip (`bars: 2`, `tracks` = baseline bar 1, `bar2Tracks` = shifted bar 2, `resolveDownbeat: false` for side-by-side state contrasts or `true` for turnarounds) with explicit `"in this 2-bar clip, ... bar 2 vs bar 1"` wording—or switch to `audio_ab_compare`.
+     - Respect 7-voice unmasking (`kick < tom < rim < snare < clap < hat`/`open_hat`, zero simultaneous `open_hat` + `hat` on the same step, `g` ghosts placed off same-step `X` low/mid masks, contrasted layered voices at `x`/`X`) and pacing (`<= 2` consecutive identical graded block types except a brisk 2–3 step `audio_ab_compare` burst, zero back-to-back `markdown_callout`)."""
+        plan_pool_variation_rules = """     - Exact block mix and safe `variation` ranges from `blueprint.md` (`kits: ["808"]`; never set `variation.bpm` on `feel_matcher` when `bpm` is judged or on BPM-band `multiple_choice`/`audio_ab_compare` `focusTag: tempo`; never set `variation.swing` on `feel_matcher` when `swing` is judged or on `audio_ab_compare` `focusTag: swing` or across straight/swung boundaries).
+     - Explicitly forbid verbal grid-coordinate MC labels, `"4x4"` wording on `patternPreview`, and comparative single-clip MC wording without `bar2Tracks`."""
+        author_hard_rules = """   - Every drum track string is 16 steps (`X`, `x`, `g`, `.`) with optional `|` beat separators (e.g. `"X...|X...|X...|X..."`).
+   - Cap active tracks at `<= 4` per step (union across `targetTracks`, `starterTracks`, `bar1Context` or `tracks`/`bar2Tracks`).
+   - **7-voice audio clarity & 2-bar spec:**
+     - Zero simultaneous `open_hat` + `hat` hits on the exact same step index (`hat` fires after `open_hat` and mutes it immediately).
+     - `bar2Tracks` requires `bars >= 2` and must differ from `tracks` — exception: in a 2-bar `audio_ab_compare` contrasting a static repeat against a `resolveDownbeat: true` variation/fill, explicitly set `bar2Tracks` equal to `tracks` with `bars: 2` and `resolveDownbeat: true` on the static-repeat clip so both clips play matching 33-step resolutions (`src/audio/transport.ts` forces `resolveDownbeat: false` whenever `bar2Tracks` is omitted).
+     - Keep contrasted layered voices (`clap`/`rim` over `snare`, `tom` over `kick`) at `x`/`X`, and place `g` ghost hits on unmasked weak slots rather than directly underneath a same-step `X` low/mid voice (`kick`, `tom`, `rim`, `snare`, `clap`).
+     - On `audio_ab_compare`: clips must be non-silent and distinct; `focusTag: tempo` requires `>= 10%` BPM separation and no `variation.bpm`; `focusTag: swing` requires `>= 0.35` swing delta, at least one odd-step (`e`/`a`) hit on every clip with `swing > 0`, and no `variation.swing`; `focusTag: velocity` requires a shared hit step with different velocity tokens; `focusTag: ghost_note` requires `g` in the correct clip.
+   - On `step_sequencer_16`: `starterTracks` and `bar1Context` keys must exist in `targetTracks`; `lockedTracks` must exist in `targetTracks`, match `starterTracks` if provided, and leave `>= 1` editable track; initial editable grid must NOT already equal `targetTracks`; `judge` including `velocity` requires `>= 2` distinct non-rest velocity tokens (`X`/`x`/`g`) on editable `targetTracks`; prompts must be concise lowercase (`<= 18` words, max 2 mobile lines).
+   - On `feel_matcher`: when `bpm` is judged, `bpmTolerance` (or default `max(8, round(targetBpm*0.08))`) must be `>= max(5, round(targetBpm*0.06))` and `|initialBpm - targetBpm| > tolerance`; when `bpm` is NOT judged, `initialBpm == targetBpm`; when `swing` is judged, `targetSwingPreset != initialSwingPreset`, both in `swingPresets`, and pattern must contain at least one odd-step (`e`/`a`, 0-based odd index) hit; when `swing` is NOT judged, `initialSwingPreset == targetSwingPreset`; pool items cannot set `variation.bpm` when `bpm` is judged or `variation.swing` when `swing` is judged; prompts `<= 18` words.
+   - On `multiple_choice`: `shuffleOptions: true`, 2-6 unique option IDs and unique labels, snake_case `diagnosticTag` (`^[a-z0-9_]+$`) on EVERY wrong option and NEVER on `correctOptionId`, no duplicate options.
+     - FORBIDDEN: verbal `row X, col Y` / `cols 2 & 4` labels in options (use `step_sequencer_16` for 4×4 placement).
+     - FORBIDDEN: calling `patternPreview` (a 1×16 horizontal beat strip) a `"4x4"` grid or referencing row/col coordinates in prompt, hints, options, or explanation.
+     - FORBIDDEN: comparative wording (`"... than ..."`, `"vs"`, `"compared to"`, `"bar 2"`) on single-bar `audio` without `bar2Tracks` — use a genuine 2-bar contrast clip (`bars: 2`, `bar2Tracks !== tracks`, `resolveDownbeat: false` for side-by-side state contrasts, bar-explicit copy) or `audio_ab_compare`."""
+        critic_criteria = """1. Sound-before-symbol pacing (lessons): ear discrimination / listening before naming/theory; concise mobile copy; lowercase UI labels.
+2. Musical realism & acoustic clarity: every 16-step pattern string matches what its prompt and explanation actually describe (verify exact beat/subdivision indices: 0-based 0,4,8,12 = beats 1,2,3,4; 2,6,10,14 = `&`; odd indices = `e`/`a`); `open_hat` choke hits actually close within 1-2 steps when described; ZERO simultaneous `open_hat` + `hat` collisions on the same step; `g` ghost hits are not masked under same-step `X` low/mid hits (`kick`, `tom`, `rim`, `snare`, `clap`); contrasted layered voices (`clap`/`rim` over `snare`) use `x`/`X`; voice descriptions match pure-synth character; tempos and swing values are musically realistic and JND-safe (`>= 10%` tempo separation on A/B tempo checks, `>= 0.35` swing delta + odd-step hits on every `swing > 0` clip in A/B swing checks).
+3. Visual/audio-copy alignment & distractors: fail any `multiple_choice` with verbal `row X, col Y` / `cols 2 & 4` labels, `"4x4"` wording alongside `patternPreview` (1×16 strip), missing `diagnosticTag` on wrong options or stray `diagnosticTag` on `correctOptionId`, `shuffleOptions: false`, or comparative prompt wording on a 1-bar/identical-repeat `audio` clip; explanations never contradict the audio/pattern or spoil answers prematurely.
+4. Review pool quality (pools): 4-6 varied items using unseen patterns (not copy-pasted from the paired teaching lesson), safe `variation` ranges (no BPM jitter on BPM-band checks or `focusTag: tempo` ABs, no swing jitter on `focusTag: swing` ABs or across straight/swung boundaries, `kits: ["808"]`).
+5. Colorblind-safe wording & honest scope: no red-vs-green reliance, no contradictions between prompt, target pattern, hints, and explanation.
+6. Pacing & anti-duplication: flag back-to-back `markdown_callout`, `> 2` consecutive identical graded block types (other than a brisk 2–3 step `audio_ab_compare` burst), `> 18`-word `step_sequencer_16`/`feel_matcher` prompts, or adjacent sequencer steps duplicating the exact same target tap."""
 
     # -----------------------------------------------------------------------
     # Phase 1: Plan unit, update course.yaml + ids.ledger.json
@@ -443,16 +532,12 @@ Read these files first:
 - `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`
 - `.agents/skills/curriculum-architect/SKILL.md`
 - `.agents/rules/schema-governance.md`
-- `src/contract/index.ts`, `src/contract/blocks.ts`, `src/contract/pattern.ts`, `src/contract/curriculum.ts`
-- `curricula/{course}/course.yaml`
+- `src/contract/index.ts`, `src/contract/blocks.ts`, `src/contract/pattern.ts`, `src/contract/curriculum.ts`{pitch_contract_line}
+{course_yaml_read_note}
 - `curricula/ids.ledger.json`
 
 Tasks:
-1. Update `curricula/{course}/course.yaml` for Unit {unit} strictly following `blueprint.md`:
-   - If Unit {unit} is Unit 1 and Phase 0 placeholder entries (`unit-0-placeholder`, concept `pulse-check`, lesson `placeholder-loop`) are present:
-     - Replace `unit-0-placeholder` and `pulse-check` with Unit 1's real concepts and unit entry, and update the top-level course `summary` so it describes the real course (lowercase).
-     - Remove the placeholder YAML files `curricula/{course}/lessons/placeholder-loop.yaml` and `curricula/{course}/pools/pulse-check.yaml` if they exist.
-   - If Unit {unit} > 1 (or earlier real units already exist): preserve all existing real concepts and units, add Unit {unit}'s concepts and unit entry without modifying earlier units, and remove any matching entry (same `id`) from `upcomingUnits` in `curricula/{course}/course.yaml` so `compile-curriculum` passes without collision errors.
+{course_yaml_task_note}
 2. Update `curricula/ids.ledger.json`:
    - If `pulse-check` or `placeholder-loop` are currently in active `concepts` / `lessons` and are being retired by Unit 1: move `pulse-check` into `retired.concepts` and `placeholder-loop` into `retired.lessons` (never delete or reuse them).
    - Add every new Unit {unit} `conceptId` to `concepts` and every new Unit {unit} `lessonId` to `lessons` (no duplicates).
@@ -464,15 +549,11 @@ Tasks:
    - Every lesson `brief` MUST be completely self-contained for an isolated authoring agent:
      - Exact `id`, `title` (lowercase), `summary` (lowercase), `estimatedMinutes`, `teaches`, `uses`.
      - Exact globally unique step ID prefix (`<lessonId>-s1-...`, `<lessonId>-s2-...`, etc.) so parallel authors can never collide on `step.id`.
-     - Exact step-by-step block sequence from `blueprint.md` (use real `feel_matcher` where specified since RFC-002 is shipped!), musical patterns/anchors, BPM/swing values, track locking/starter specs, `judge` arrays, required snake_case `diagnosticTag`s on every distractor (and NEVER on `correctOptionId`), and any honest scope-boundary note.
-     - Use interactive `step_sequencer_16` (`allowPlayTarget: false` or `true`) for any 4×4 grid-placement check; forbid verbal `row X, col Y` / `cols 2 & 4` `multiple_choice` options and forbid calling `patternPreview` (a 1×16 horizontal strip) a `"4x4"` grid.
-     - For any comparative `multiple_choice` step (diagnosing *why* a subdivision/velocity/ghost/dropout change alters feel), specify a 2-bar contrast clip (`bars: 2`, `tracks` = baseline bar 1, `bar2Tracks` = shifted bar 2, `resolveDownbeat: false` for side-by-side state contrasts or `true` for turnarounds) with explicit `"in this 2-bar clip, ... bar 2 vs bar 1"` wording—or switch to `audio_ab_compare`.
-     - Respect 7-voice unmasking (`kick < tom < rim < snare < clap < hat`/`open_hat`, zero simultaneous `open_hat` + `hat` on the same step, `g` ghosts placed off same-step `X` low/mid masks, contrasted layered voices at `x`/`X`) and pacing (`<= 2` consecutive identical graded block types except a brisk 2–3 step `audio_ab_compare` burst, zero back-to-back `markdown_callout`).
+{plan_lesson_block_rules}
    - Every pool `brief` MUST be completely self-contained for an isolated authoring agent:
      - Exact `conceptId`, target item count (4-6 items per blueprint), exact globally unique item ID prefix (`<conceptId>-p1-...`, `<conceptId>-p2-...`, etc.).
-     - Exact block mix and safe `variation` ranges from `blueprint.md` (`kits: ["808"]`; never set `variation.bpm` on `feel_matcher` when `bpm` is judged or on BPM-band `multiple_choice`/`audio_ab_compare` `focusTag: tempo`; never set `variation.swing` on `feel_matcher` when `swing` is judged or on `audio_ab_compare` `focusTag: swing` or across straight/swung boundaries).
-     - Explicitly forbid verbal grid-coordinate MC labels, `"4x4"` wording on `patternPreview`, and comparative single-clip MC wording without `bar2Tracks`.
-     - Explicit note of the paired teaching lesson's exact patterns/tempos so the pool author invents UNSEEN patterns (never copy-pasted from the teaching lesson).
+{plan_pool_variation_rules}
+     - Explicit note of the paired teaching lesson's exact material so the pool author invents UNSEEN transfer items (never copy-pasted from the teaching lesson).
 
 Verify your edits to `curricula/{course}/course.yaml` and `curricula/ids.ledger.json` are valid YAML/JSON before calling `finish`."""
 
@@ -536,7 +617,7 @@ Verify your edits to `curricula/{course}/course.yaml` and `curricula/ids.ledger.
 Read these contract and pedagogy references before writing:
 - `src/contract/blocks.ts`
 - `src/contract/pattern.ts`
-- `src/contract/curriculum.ts`
+- `src/contract/curriculum.ts`{pitch_contract_line}
 - `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`
 - Research files: {research_hint}
 
@@ -545,23 +626,11 @@ Self-contained brief for `{target_path}`:
 
 Hard requirements:
 1. Follow `src/contract/` Zod schemas and `scripts/compile-curriculum.ts` sanity rules strictly:
-   - Every drum track string is 16 steps (`X`, `x`, `g`, `.`) with optional `|` beat separators (e.g. `"X...|X...|X...|X..."`).
-   - Cap active tracks at `<= 4` per step (union across `targetTracks`, `starterTracks`, `bar1Context` or `tracks`/`bar2Tracks`).
-   - **7-voice audio clarity & 2-bar spec:**
-     - Zero simultaneous `open_hat` + `hat` hits on the exact same step index (`hat` fires after `open_hat` and mutes it immediately).
-     - `bar2Tracks` requires `bars >= 2` and must differ from `tracks` — exception: in a 2-bar `audio_ab_compare` contrasting a static repeat against a `resolveDownbeat: true` variation/fill, explicitly set `bar2Tracks` equal to `tracks` with `bars: 2` and `resolveDownbeat: true` on the static-repeat clip so both clips play matching 33-step resolutions (`src/audio/transport.ts` forces `resolveDownbeat: false` whenever `bar2Tracks` is omitted).
-     - Keep contrasted layered voices (`clap`/`rim` over `snare`, `tom` over `kick`) at `x`/`X`, and place `g` ghost hits on unmasked weak slots rather than directly underneath a same-step `X` low/mid voice (`kick`, `tom`, `rim`, `snare`, `clap`).
-     - On `audio_ab_compare`: clips must be non-silent and distinct; `focusTag: tempo` requires `>= 10%` BPM separation and no `variation.bpm`; `focusTag: swing` requires `>= 0.35` swing delta, at least one odd-step (`e`/`a`) hit on every clip with `swing > 0`, and no `variation.swing`; `focusTag: velocity` requires a shared hit step with different velocity tokens; `focusTag: ghost_note` requires `g` in the correct clip.
-   - On `step_sequencer_16`: `starterTracks` and `bar1Context` keys must exist in `targetTracks`; `lockedTracks` must exist in `targetTracks`, match `starterTracks` if provided, and leave `>= 1` editable track; initial editable grid must NOT already equal `targetTracks`; `judge` including `velocity` requires `>= 2` distinct non-rest velocity tokens (`X`/`x`/`g`) on editable `targetTracks`; prompts must be concise lowercase (`<= 18` words, max 2 mobile lines).
-   - On `feel_matcher`: when `bpm` is judged, `bpmTolerance` (or default `max(8, round(targetBpm*0.08))`) must be `>= max(5, round(targetBpm*0.06))` and `|initialBpm - targetBpm| > tolerance`; when `bpm` is NOT judged, `initialBpm == targetBpm`; when `swing` is judged, `targetSwingPreset != initialSwingPreset`, both in `swingPresets`, and pattern must contain at least one odd-step (`e`/`a`, 0-based odd index) hit; when `swing` is NOT judged, `initialSwingPreset == targetSwingPreset`; pool items cannot set `variation.bpm` when `bpm` is judged or `variation.swing` when `swing` is judged; prompts `<= 18` words.
-   - On `multiple_choice`: `shuffleOptions: true`, 2-6 unique option IDs and unique labels, snake_case `diagnosticTag` (`^[a-z0-9_]+$`) on EVERY wrong option and NEVER on `correctOptionId`, no duplicate options.
-     - FORBIDDEN: verbal `row X, col Y` / `cols 2 & 4` labels in options (use `step_sequencer_16` for 4×4 placement).
-     - FORBIDDEN: calling `patternPreview` (a 1×16 horizontal beat strip) a `"4x4"` grid or referencing row/col coordinates in prompt, hints, options, or explanation.
-     - FORBIDDEN: comparative wording (`"... than ..."`, `"vs"`, `"compared to"`, `"bar 2"`) on single-bar `audio` without `bar2Tracks` — use a genuine 2-bar contrast clip (`bars: 2`, `bar2Tracks !== tracks`, `resolveDownbeat: false` for side-by-side state contrasts, bar-explicit copy) or `audio_ab_compare`.
+{author_hard_rules}
    - Lowercase for all user-facing titles, labels, prompts, option labels, and explanations (except uppercase velocity token `X` when referring to the accent symbol).
    - Colorblind-safe copy only: never rely on red vs green wording.
    - Hint & learner-copy clarity: never leak 0-based code indexing ("odd steps") into learner-facing copy for `e`/`a` 16ths (say "weak `e`/`a` 16ths"), and never spoil answers in `hints` by naming `clip a`/`clip b` or exact winning option/preset labels.
-   - Sound-before-symbol pacing (zero back-to-back `markdown_callout`, `<= 2` consecutive identical graded block types except a 2–3 step `audio_ab_compare` burst), zero spoilers/contradictions, realistic musical drum patterns, and genuinely unseen patterns in review pools.
+   - Sound-before-symbol pacing (zero back-to-back `markdown_callout`, `<= 2` consecutive identical graded block types except a 2–3 step `audio_ab_compare` burst), zero spoilers/contradictions, realistic musical material, and genuinely unseen items in review pools.
 2. Write the file to `{target_path}` and validate ONLY this single file using:
    `node scripts/compile-curriculum.ts --check-file {target_path}`
    (Do NOT run whole-course `npm run compile-curriculum` because sibling files are authored in parallel.)
@@ -661,12 +730,7 @@ Read these files first:
 {paired_instruction}
 
 Check every concrete criterion:
-1. Sound-before-symbol pacing (lessons): ear discrimination / listening before naming/theory; concise mobile copy; lowercase UI labels.
-2. Musical realism & acoustic clarity: every 16-step pattern string matches what its prompt and explanation actually describe (verify exact beat/subdivision indices: 0-based 0,4,8,12 = beats 1,2,3,4; 2,6,10,14 = `&`; odd indices = `e`/`a`); `open_hat` choke hits actually close within 1-2 steps when described; ZERO simultaneous `open_hat` + `hat` collisions on the same step; `g` ghost hits are not masked under same-step `X` low/mid hits (`kick`, `tom`, `rim`, `snare`, `clap`); contrasted layered voices (`clap`/`rim` over `snare`) use `x`/`X`; voice descriptions match pure-synth character; tempos and swing values are musically realistic and JND-safe (`>= 10%` tempo separation on A/B tempo checks, `>= 0.35` swing delta + odd-step hits on every `swing > 0` clip in A/B swing checks).
-3. Visual/audio-copy alignment & distractors: fail any `multiple_choice` with verbal `row X, col Y` / `cols 2 & 4` labels, `"4x4"` wording alongside `patternPreview` (1×16 strip), missing `diagnosticTag` on wrong options or stray `diagnosticTag` on `correctOptionId`, `shuffleOptions: false`, or comparative prompt wording on a 1-bar/identical-repeat `audio` clip; explanations never contradict the audio/pattern or spoil answers prematurely.
-4. Review pool quality (pools): 4-6 varied items using unseen patterns (not copy-pasted from the paired teaching lesson), safe `variation` ranges (no BPM jitter on BPM-band checks or `focusTag: tempo` ABs, no swing jitter on `focusTag: swing` ABs or across straight/swung boundaries, `kits: ["808"]`).
-5. Colorblind-safe wording & honest scope: no red-vs-green reliance, no contradictions between prompt, target pattern, hints, and explanation.
-6. Pacing & anti-duplication: flag back-to-back `markdown_callout`, `> 2` consecutive identical graded block types (other than a brisk 2–3 step `audio_ab_compare` burst), `> 18`-word `step_sequencer_16`/`feel_matcher` prompts, or adjacent sequencer steps duplicating the exact same target tap.
+{critic_criteria}
 
 Important grading discipline:
 - Report ONLY concrete, actionable defects (include step/item ID and exact issue).
@@ -697,7 +761,7 @@ Return your audit result via `finish`."""
 Read before editing:
 - `{path_str}`
 - `.agents/skills/curriculum-architect/PEDAGOGY_PLAYBOOK.md`
-- `src/contract/blocks.ts`, `src/contract/pattern.ts`, `src/contract/curriculum.ts`{paired_note}
+- `src/contract/blocks.ts`, `src/contract/pattern.ts`, `src/contract/curriculum.ts`{pitch_contract_line}{paired_note}
 
 Defects to fix:
 {defects_md}
@@ -870,7 +934,17 @@ async def run_workflow_main() -> None:
     if not blueprint_path.exists():
         raise RuntimeError(f"Missing course blueprint: {blueprint_path}")
 
+    blueprint_text = blueprint_path.read_text(encoding="utf-8")
+    pitched_course = is_pitched_course(course, blueprint_text)
+
     research_files = list_research_files(repo_root, research_dir)
+    if pitched_course:
+        shared_pitched_doc = repo_root / "docs" / "research" / "pitched-music-foundations.md"
+        if shared_pitched_doc.exists():
+            rel = shared_pitched_doc.relative_to(repo_root).as_posix()
+            if rel not in research_files:
+                research_files.append(rel)
+                research_files.sort()
     research_hint = (
         ", ".join(research_files)
         if research_files
@@ -890,6 +964,7 @@ async def run_workflow_main() -> None:
             multi_unit_run=multi_unit_run,
             dry_run_pr=dry_run_pr,
             research_hint=research_hint,
+            pitched_course=pitched_course,
         )
         results.append({"unit": unit, **result} if not single_unit_mode else result)
 

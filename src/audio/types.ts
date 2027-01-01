@@ -1,4 +1,13 @@
-import type { DrumPattern, DrumTrackName, DrumVelocityChar } from '../contract/index.ts';
+import type {
+  DrumPattern,
+  DrumTrackName,
+  DrumVelocityChar,
+  KeyboardBackingContext,
+  KeyboardPlaybackStyle,
+  KeyboardSelectionMode,
+  KeysTimbrePreset,
+  PitchedVoiceFamily,
+} from '../contract/index.ts';
 
 export const LOOKAHEAD_INTERVAL_MS = 25;
 export const SCHEDULE_AHEAD_SEC = 0.1;
@@ -209,4 +218,38 @@ export interface PlayheadDomTargets {
   bar1Element?: PlayheadElementRef;
   bar2Element?: PlayheadElementRef;
   onStepChange?: (event: ScheduledStepEvent | null) => void;
+}
+
+export interface ScheduledNoteWindow {
+  readonly midi: number;
+  readonly startTime: number;
+  readonly endTime: number;
+}
+
+export interface TriggerPitchedNoteOptions {
+  midi: number;
+  family?: PitchedVoiceFamily;
+  keysVoice?: KeysTimbrePreset;
+  durationSec?: number;
+  velocity?: ActiveVelocityChar;
+}
+
+export interface PersistentDroneOptions {
+  tonicMidi: number;
+  includeFifth?: boolean;
+  onStop?: (reason: StopReason) => void;
+}
+
+export interface KeyboardPlaybackOptions {
+  notes: readonly number[];
+  previousVoicing?: readonly number[];
+  playPreviousThenMine?: boolean;
+  lockedBassMidi?: number;
+  selectionMode: KeyboardSelectionMode;
+  playbackStyle: KeyboardPlaybackStyle;
+  keysVoice: KeysTimbrePreset;
+  backingContext: KeyboardBackingContext;
+  isScale?: boolean;
+  onNoteWindowsScheduled?: (windows: readonly ScheduledNoteWindow[]) => void;
+  onStop?: (reason: StopReason) => void;
 }

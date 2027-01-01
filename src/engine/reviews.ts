@@ -26,10 +26,12 @@ import type {
   DrumKit,
   ItemProgress,
   KeyContext,
+  KeyboardBackingContext,
   KeyboardPreview,
   KeysTimbrePreset,
   LeadTimbrePreset,
   PatternAudioSpec,
+  PianoKeyboardProps,
   PitchClassName,
   PitchedAudioSpec,
   PitchedEvent,
@@ -392,6 +394,148 @@ function varyPitchedTimbreAndFeel(
   };
 }
 
+function transposeKeyboardProps(
+  props: PianoKeyboardProps,
+  semitones: number,
+  options: { targetTonic?: PitchClassName; skipLilCheck?: boolean } = {},
+): PianoKeyboardProps | null {
+  const skipLilCheck = options.skipLilCheck ?? false;
+  const nextKeyContext: KeyContext = {
+    tonic:
+      options.targetTonic ??
+      pitchClassNameForKey(
+        midiToPitchClass(pitchClassToSemitone(props.keyContext.tonic) + semitones),
+      ),
+    mode: props.keyContext.mode,
+  };
+
+  if (semitones === 0) {
+    return { ...props, keyContext: nextKeyContext };
+  }
+
+  const baseMidi = (props.baseOctave + 1) * 12;
+  const maxMidi = baseMidi + (props.range === '1oct' ? 11 : 23);
+
+  const shiftWindowArray = (notes: readonly string[]): { notes: string[]; midi: number[] } | null => {
+    const outNotes: string[] = [];
+    const outMidi: number[] = [];
+    for (const note of notes) {
+      const midi = noteNameToMidi(note);
+      const targetMidi = midi + semitones;
+      if (!Number.isFinite(midi) || targetMidi < baseMidi || targetMidi > maxMidi) {
+        return null;
+      }
+      const shifted = transposeNoteName(note, semitones, nextKeyContext);
+      if (!shifted) return null;
+      outNotes.push(shifted);
+      outMidi.push(targetMidi);
+    }
+    return { notes: outNotes, midi: outMidi };
+  };
+
+  const shiftedTarget = shiftWindowArray(props.targetNotes);
+  const shiftedStarter = shiftWindowArray(props.starterNotes);
+  const shiftedLocked = shiftWindowArray(props.lockedNotes);
+  const shiftedPrev = props.previousVoicing ? shiftWindowArray(props.previousVoicing) : undefined;
+  if (!shiftedTarget || !shiftedStarter || !shiftedLocked || (props.previousVoicing && !shiftedPrev)) {
+    return null;
+  }
+
+  let nextBassNote = props.lockedBassNote;
+  if (props.lockedBassNote !== undefined) {
+    const bassMidi = noteNameToMidi(props.lockedBassNote);
+    const targetBass = bassMidi + semitones;
+    const bassBounds = VOICE_REGISTER_BOUNDS.bass;
+    if (!Number.isFinite(bassMidi) || targetBass < bassBounds.min || targetBass > bassBounds.max) {
+      return null;
+    }
+    if (!skipLilCheck) {
+      if (checkBassChordClearance(targetBass, shiftedTarget.midi) !== null) return null;
+      if (shiftedPrev && checkBassChordClearance(targetBass, shiftedPrev.midi) !== null) return null;
+    }
+    const transposedBass = transposeNoteName(props.lockedBassNote, semitones, nextKeyContext);
+    if (!transposedBass) return null;
+    nextBassNote = transposedBass;
+  }
+
+  if (!skipLilCheck) {
+    if (
+      props.selectionMode === 'pitch_set' &&
+      props.playbackStyle !== 'arpeggio' &&
+      shiftedTarget.midi.length >= 2 &&
+      checkPlompLeveltLils(shiftedTarget.midi).errors.length > 0
+    ) {
+      return null;
+    }
+    if (
+      shiftedPrev &&
+      shiftedPrev.midi.length >= 2 &&
+      checkPlompLeveltLils(shiftedPrev.midi).errors.length > 0
+    ) {
+      return null;
+    }
+  }
+
+  let nextBacking: KeyboardBackingContext = props.backingContext;
+  if (props.backingContext.type === 'drone') {
+    const droneMidi = noteNameToMidi(props.backingContext.tonicNote);
+    const targetDrone = droneMidi + semitones;
+    if (
+      !Number.isFinite(droneMidi) ||
+      targetDrone < DRONE_TONIC_MIDI_RANGE.min ||
+      targetDrone > DRONE_TONIC_MIDI_RANGE.max
+    ) {
+      return null;
+    }
+    const shiftedDrone = transposeNoteName(props.backingContext.tonicNote, semitones, nextKeyContext);
+    if (!shiftedDrone) return null;
+    nextBacking = { ...props.backingContext, tonicNote: shiftedDrone };
+  } else if (props.backingContext.type === 'cadence') {
+    const keysBounds = VOICE_REGISTER_BOUNDS.keys;
+    const nextChords: string[][] = [];
+    for (const chord of props.backingContext.chords) {
+      const shiftedChord: string[] = [];
+      const shiftedMidi: number[] = [];
+      for (const note of chord) {
+        const midi = noteNameToMidi(note);
+        const targetMidi = midi + semitones;
+        if (!Number.isFinite(midi) || targetMidi < keysBounds.min || targetMidi > keysBounds.max) {
+          return null;
+        }
+        const shifted = transposeNoteName(note, semitones, nextKeyContext);
+        if (!shifted) return null;
+        shiftedChord.push(shifted);
+        shiftedMidi.push(targetMidi);
+      }
+      if (!skipLilCheck && shiftedMidi.length >= 2 && checkPlompLeveltLils(shiftedMidi).errors.length > 0) {
+        return null;
+      }
+      nextChords.push(shiftedChord);
+    }
+    nextBacking = { ...props.backingContext, chords: nextChords };
+  } else if (props.backingContext.type === 'groove') {
+    const nextEvents = transposePitchedEvents(
+      props.backingContext.events,
+      semitones,
+      nextKeyContext,
+      skipLilCheck,
+    );
+    if (!nextEvents) return null;
+    nextBacking = { ...props.backingContext, events: nextEvents };
+  }
+
+  return {
+    ...props,
+    keyContext: nextKeyContext,
+    targetNotes: shiftedTarget.notes,
+    starterNotes: shiftedStarter.notes,
+    lockedNotes: shiftedLocked.notes,
+    ...(shiftedPrev ? { previousVoicing: shiftedPrev.notes } : {}),
+    ...(nextBassNote !== undefined ? { lockedBassNote: nextBassNote } : {}),
+    backingContext: nextBacking,
+  };
+}
+
 function nearestSwingPreset(value: number): SwingPresetId {
   let best: SwingPresetId = 'straight';
   let bestDist = Number.POSITIVE_INFINITY;
@@ -734,6 +878,62 @@ export function applyReviewVariation(
         nextProps.targetSwingPreset = preset;
         nextProps.initialSwingPreset = preset;
       }
+      return {
+        ...item,
+        props: nextProps,
+      };
+    }
+
+    case 'piano_keyboard': {
+      const skipLilCheck = item.tags?.includes('register_mud_demo') ?? false;
+      const allowTranspose = !item.props.visualLandmarkDrill && item.props.allowPlayTarget;
+      let nextProps: PianoKeyboardProps = structuredClone(item.props);
+
+      if (allowTranspose) {
+        const candidates = resolveCandidateTranspositions(variation, nextProps.keyContext);
+        if (candidates.length > 0) {
+          const valid: PianoKeyboardProps[] = [];
+          for (const cand of candidates) {
+            const shifted = transposeKeyboardProps(nextProps, cand.semitones, {
+              targetTonic: cand.targetTonic,
+              skipLilCheck,
+            });
+            if (shifted) valid.push(shifted);
+          }
+          if (valid.length > 0) {
+            nextProps = sampleFrom(valid, rng);
+          }
+        }
+
+        if (variation.octaveShift && variation.octaveShift.length > 0) {
+          const shiftOctave = sampleFrom(variation.octaveShift, rng);
+          if (shiftOctave === 1) {
+            const shifted = transposeKeyboardProps(nextProps, 12, { skipLilCheck });
+            if (shifted) {
+              nextProps = shifted;
+            }
+          }
+        }
+      }
+
+      if (variation.keysVoices && variation.keysVoices.length > 0) {
+        nextProps.keysVoice = sampleFrom(variation.keysVoices, rng);
+      }
+
+      if (nextProps.backingContext.type === 'groove') {
+        const nextGroove = { ...nextProps.backingContext };
+        if (variation.bpm) {
+          nextGroove.bpm = clamp(sampleInt(variation.bpm[0], variation.bpm[1], rng), 60, 160);
+        }
+        if (variation.swing) {
+          nextGroove.swing = sampleSwing(variation.swing[0], variation.swing[1], rng);
+        }
+        if (variation.kits && variation.kits.length > 0) {
+          nextGroove.kit = sampleKit(variation.kits, rng);
+        }
+        nextProps.backingContext = nextGroove;
+      }
+
       return {
         ...item,
         props: nextProps,

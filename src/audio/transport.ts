@@ -44,12 +44,16 @@ import type {
   AudioEngineEnv,
   AudioNodeLike,
   GainNodeLike,
+  KeyboardPlaybackOptions,
   LiveFeelUpdate,
   LivePatternUpdate,
   LiveTransportOptions,
+  PersistentDroneOptions,
   PlayheadDomTargets,
+  ScheduledNoteWindow,
   ScheduledStepEvent,
   StopReason,
+  TriggerPitchedNoteOptions,
   WakeLockSentinelLike,
   WakeLockStatus,
 } from './types.ts';
@@ -142,6 +146,20 @@ export class AudioEngine {
   private pitchedBusCtx: AudioContextLike | null = null;
   private oneShotGain: GainNodeLike | null = null;
   private oneShotGainCtx: AudioContextLike | null = null;
+  private pitchedOneShotGain: GainNodeLike | null = null;
+  private pitchedOneShotGainCtx: AudioContextLike | null = null;
+  private droneGain: GainNodeLike | null = null;
+  private droneGainCtx: AudioContextLike | null = null;
+  private droneVoiceIds: number[] = [];
+  private droneTonicMidi: number | null = null;
+  private droneOnStop: ((reason: StopReason) => void) | null = null;
+  private sequenceGain: GainNodeLike | null = null;
+  private sequenceGainCtx: AudioContextLike | null = null;
+  private sequenceVoiceIds: number[] = [];
+  private sequenceStopTimer: number | null = null;
+  private sequenceOnStop: ((reason: StopReason) => void) | null = null;
+  private sequenceRunId = 0;
+  private droneRunId = 0;
   private fanfareGain: GainNodeLike | null = null;
   private fanfareGainCtx: AudioContextLike | null = null;
   private activeFanfare: FanfareHandle | null = null;
@@ -243,7 +261,7 @@ export class AudioEngine {
   getDiagnostics(): AudioDiagnostics {
     return {
       audioState: normalizeAudioState(this.ctx?.state),
-      isPlaying: this.activeSession !== null,
+      isPlaying: this.hasActiveAudio(),
       wakeLockStatus: this.wakeLockStatus,
       scheduledSteps: this.scheduledSteps,
       catchUpBurstsPrevented: this.catchUpBurstsPrevented,
@@ -282,8 +300,484 @@ export class AudioEngine {
     return this.playhead.flushFrame();
   }
 
+  getCurrentTime(): number | null {
+    return this.ctx && this.ctx.state === 'running' ? this.ctx.currentTime : null;
+  }
+
   getVoiceBank(): VoiceBank {
     return this.voices;
+  }
+
+  private hasActiveAudio(): boolean {
+    return (
+      this.activeSession !== null ||
+      this.sequenceGain !== null ||
+      this.droneVoiceIds.length > 0
+    );
+  }
+
+  async triggerPitchedNote(
+    options: TriggerPitchedNoteOptions,
+  ): Promise<ScheduledNoteWindow | null> {
+    if (this.env.getVisibilityState() === 'hidden') {
+      return null;
+    }
+    const expectedRunId = this.runId;
+    const ctx = this.getOrCreateContext();
+    if (!ctx) {
+      return null;
+    }
+    try {
+      await ctx.resume();
+    } catch {
+      this.emitDiagnostics();
+      return null;
+    }
+    if (
+      expectedRunId !== this.runId ||
+      this.env.getVisibilityState() === 'hidden' ||
+      ctx.state !== 'running'
+    ) {
+      this.emitDiagnostics();
+      return null;
+    }
+    const dest = this.getOrCreatePitchedOneShotGain(ctx);
+    const startTime = ctx.currentTime + 0.005;
+    const durationSec = Math.max(0.025, options.durationSec ?? 0.22);
+    this.voices.triggerPitchedVoice(ctx, dest, {
+      family: options.family ?? 'keys',
+      midi: options.midi,
+      startTime,
+      durationSec,
+      velocity: options.velocity ?? 'x',
+      polyphonyCount: 1,
+      keysVoice: options.keysVoice ?? 'epiano',
+    });
+    this.emitDiagnostics();
+    return {
+      midi: options.midi,
+      startTime,
+      endTime: startTime + durationSec,
+    };
+  }
+
+  async startPersistentDrone(options: PersistentDroneOptions): Promise<boolean> {
+    this.stopPersistentDroneInternal('replaced', false);
+    const droneRunId = this.droneRunId;
+    if (this.env.getVisibilityState() === 'hidden') {
+      this.emitDiagnostics();
+      return false;
+    }
+    const ctx = this.getOrCreateContext();
+    if (!ctx) {
+      this.emitDiagnostics();
+      return false;
+    }
+    try {
+      await ctx.resume();
+    } catch {
+      this.emitDiagnostics();
+      return false;
+    }
+    if (
+      droneRunId !== this.droneRunId ||
+      this.env.getVisibilityState() === 'hidden' ||
+      ctx.state !== 'running'
+    ) {
+      this.emitDiagnostics();
+      return false;
+    }
+
+    const droneGain = ctx.createGain();
+    droneGain.gain.setValueAtTime(1, ctx.currentTime);
+    droneGain.connect(this.getOrCreatePitchedBus(ctx));
+    const startTime = ctx.currentTime + 0.01;
+    const includeFifth = Boolean(options.includeFifth);
+    const polyphonyCount = includeFifth ? 2 : 1;
+
+    const rootHandle = this.voices.triggerPitchedVoice(ctx, droneGain, {
+      family: 'pad',
+      midi: options.tonicMidi,
+      startTime,
+      durationSec: Number.POSITIVE_INFINITY,
+      velocity: 'x',
+      polyphonyCount,
+      isTonicBass: true,
+    });
+    const ids = [rootHandle.id];
+    if (includeFifth) {
+      const fifthHandle = this.voices.triggerPitchedVoice(ctx, droneGain, {
+        family: 'pad',
+        midi: options.tonicMidi + 7,
+        startTime,
+        durationSec: Number.POSITIVE_INFINITY,
+        velocity: 'x',
+        polyphonyCount,
+        gainScale: DRONE_FIFTH_GAIN_SCALE,
+        isTonicBass: false,
+      });
+      ids.push(fifthHandle.id);
+    }
+
+    this.droneGain = droneGain;
+    this.droneGainCtx = ctx;
+    this.droneVoiceIds = ids;
+    this.droneTonicMidi = options.tonicMidi;
+    this.droneOnStop = options.onStop ?? null;
+
+    void this.acquireWakeLock(this.runId);
+    this.emitDiagnostics();
+    return true;
+  }
+
+  stopPersistentDrone(reason: StopReason = 'manual'): void {
+    this.stopPersistentDroneInternal(
+      reason,
+      !this.ctx || this.ctx.state !== 'running' || this.env.getVisibilityState() === 'hidden',
+    );
+    if (!this.hasActiveAudio()) {
+      this.releaseWakeLock();
+    }
+    this.emitDiagnostics();
+  }
+
+  async playKeyboardSequence(options: KeyboardPlaybackOptions): Promise<boolean> {
+    const backing = options.backingContext;
+    const preserveDrone =
+      this.droneVoiceIds.length > 0 &&
+      (backing.type === 'none' ||
+        (backing.type === 'drone' && noteNameToMidi(backing.tonicNote) === this.droneTonicMidi));
+
+    this.stopInternal('replaced', false, preserveDrone);
+    const runId = this.runId;
+    const seqRunId = (this.sequenceRunId += 1);
+
+    if (this.env.getVisibilityState() === 'hidden') {
+      this.emitDiagnostics();
+      return false;
+    }
+    const ctx = this.getOrCreateContext();
+    if (!ctx) {
+      this.emitDiagnostics();
+      return false;
+    }
+    try {
+      await ctx.resume();
+    } catch {
+      this.emitDiagnostics();
+      return false;
+    }
+    if (
+      runId !== this.runId ||
+      seqRunId !== this.sequenceRunId ||
+      this.env.getVisibilityState() === 'hidden' ||
+      ctx.state !== 'running'
+    ) {
+      this.emitDiagnostics();
+      return false;
+    }
+
+    const sortedNotes = [...new Set(options.notes)].sort((a, b) => a - b);
+    const sortedPrev = options.previousVoicing
+      ? [...new Set(options.previousVoicing)].sort((a, b) => a - b)
+      : [];
+    const baseTime = ctx.currentTime + START_EPSILON_SEC;
+    const windows: ScheduledNoteWindow[] = [];
+
+    const scheduleForeground = (
+      dest: AudioNodeLike,
+      fgStart: number,
+      collectIds?: number[],
+    ): { maxEnd: number; fgDuration: number } => {
+      let maxEnd = fgStart;
+      let fgDuration = 0;
+
+      const pushNote = (
+        midi: number,
+        startTime: number,
+        durationSec: number,
+        polyCount: number,
+        family: 'keys' | 'bass' = 'keys',
+        trackWindow = true,
+      ): void => {
+        const handle = this.voices.triggerPitchedVoice(ctx, dest, {
+          family,
+          midi,
+          startTime,
+          durationSec,
+          velocity: 'x',
+          polyphonyCount: polyCount,
+          keysVoice: options.keysVoice,
+        });
+        collectIds?.push(handle.id);
+        if (handle.endTime > maxEnd) {
+          maxEnd = handle.endTime;
+        }
+        if (trackWindow) {
+          windows.push({ midi, startTime, endTime: startTime + durationSec });
+        }
+      };
+
+      if (sortedNotes.length === 0) {
+        return { maxEnd, fgDuration: 0 };
+      }
+
+      if (options.playPreviousThenMine && sortedPrev.length > 0) {
+        const prevDur = 0.6;
+        const gap = 0.08;
+        const mineStart = fgStart + prevDur + gap;
+        const mineDur = 0.9;
+        for (const midi of sortedPrev) {
+          pushNote(midi, fgStart, prevDur, sortedPrev.length, 'keys', true);
+        }
+        if (options.lockedBassMidi !== undefined) {
+          pushNote(options.lockedBassMidi, mineStart, mineDur, 1, 'bass', false);
+        }
+        for (const midi of sortedNotes) {
+          pushNote(midi, mineStart, mineDur, sortedNotes.length, 'keys', true);
+        }
+        fgDuration = prevDur + gap + mineDur;
+      } else if (options.playbackStyle === 'block') {
+        const dur = 1.0;
+        if (options.lockedBassMidi !== undefined) {
+          pushNote(options.lockedBassMidi, fgStart, dur, 1, 'bass', false);
+        }
+        for (const midi of sortedNotes) {
+          pushNote(midi, fgStart, dur, sortedNotes.length, 'keys', true);
+        }
+        fgDuration = dur;
+      } else if (options.playbackStyle === 'arpeggio') {
+        const isScale = Boolean(options.isScale) || sortedNotes.length > 4;
+        const stagger = isScale ? 0.16 : 0.08;
+        const gate = sortedNotes.length === 1 ? 0.95 : isScale ? 0.32 : 0.65;
+        if (options.lockedBassMidi !== undefined) {
+          pushNote(
+            options.lockedBassMidi,
+            fgStart,
+            (sortedNotes.length - 1) * stagger + gate,
+            1,
+            'bass',
+            false,
+          );
+        }
+        for (let i = 0; i < sortedNotes.length; i += 1) {
+          pushNote(
+            sortedNotes[i]!,
+            fgStart + i * stagger,
+            gate,
+            isScale ? 1 : Math.min(4, sortedNotes.length),
+            'keys',
+            true,
+          );
+        }
+        fgDuration = (sortedNotes.length - 1) * stagger + gate;
+      } else {
+        // arpeggio_then_block
+        if (sortedNotes.length <= 1) {
+          const dur = 1.0;
+          if (options.lockedBassMidi !== undefined) {
+            pushNote(options.lockedBassMidi, fgStart, dur, 1, 'bass', false);
+          }
+          pushNote(sortedNotes[0]!, fgStart, dur, 1, 'keys', true);
+          fgDuration = dur;
+        } else {
+          const stagger = 0.08;
+          const rollGate = 0.35;
+          const breath = 0.2;
+          const blockStart = fgStart + (sortedNotes.length - 1) * stagger + breath;
+          const blockDur = 1.0;
+          for (let i = 0; i < sortedNotes.length; i += 1) {
+            pushNote(
+              sortedNotes[i]!,
+              fgStart + i * stagger,
+              rollGate,
+              Math.min(3, sortedNotes.length),
+              'keys',
+              true,
+            );
+          }
+          if (options.lockedBassMidi !== undefined) {
+            pushNote(options.lockedBassMidi, blockStart, blockDur, 1, 'bass', false);
+          }
+          for (const midi of sortedNotes) {
+            pushNote(midi, blockStart, blockDur, sortedNotes.length, 'keys', true);
+          }
+          fgDuration = blockStart - fgStart + blockDur;
+        }
+      }
+
+      return { maxEnd, fgDuration };
+    };
+
+    if (backing.type === 'groove') {
+      const bpm = clampBpm(backing.bpm ?? 100);
+      const swing = clampSwing(backing.swing ?? 0);
+      const bars = backing.bars ?? 2;
+      const stepSec = computeStepDurationSec(bpm);
+      const totalSteps = bars * 16;
+
+      const runGain = ctx.createGain();
+      runGain.gain.setValueAtTime(1, ctx.currentTime);
+      runGain.connect(this.getOrCreateMasterBus(ctx));
+
+      const pitchedRunGain = ctx.createGain();
+      pitchedRunGain.gain.setValueAtTime(1, ctx.currentTime);
+      pitchedRunGain.connect(this.getOrCreatePitchedBus(ctx));
+
+      const pitchedEventsByStep = new Map<number, PitchedEvent[]>();
+      for (const rawEvent of backing.events) {
+        const normalized = normalizePitchedEvent(rawEvent);
+        const list = pitchedEventsByStep.get(normalized.step);
+        if (list) {
+          list.push(normalized);
+        } else {
+          pitchedEventsByStep.set(normalized.step, [normalized]);
+        }
+      }
+
+      const fgOffsetSteps = options.selectionMode === 'single_note' ? 8 : 4;
+      const fgStart = baseTime + fgOffsetSteps * stepSec;
+      const { maxEnd } = scheduleForeground(pitchedRunGain, fgStart);
+      if (windows.length > 0) {
+        options.onNoteWindowsScheduled?.(windows);
+      }
+
+      const session: ActiveSession = {
+        runId,
+        bpm,
+        swing,
+        loop: false,
+        phraseBars: bars,
+        totalSteps,
+        resolveDownbeat: false,
+        tracks: backing.drums,
+        bar2Tracks: undefined,
+        getPattern: undefined,
+        runGain,
+        pitchedRunGain,
+        pitchedEventsByStep,
+        resolvePitchedEvents: undefined,
+        keysVoice: options.keysVoice,
+        leadVoice: 'square_lead',
+        hasBar2Drums: false,
+        maxPitchedEndTime: maxEnd,
+        onStepScheduled: undefined,
+        onStop: options.onStop,
+      };
+      return this.runSessionLoop(ctx, session, baseTime);
+    }
+
+    const seqGain = ctx.createGain();
+    seqGain.gain.setValueAtTime(1, ctx.currentTime);
+    seqGain.connect(this.getOrCreatePitchedBus(ctx));
+    const seqIds: number[] = [];
+    let maxEndTime = baseTime;
+    let introOffsetSec = 0;
+
+    if (backing.type === 'drone') {
+      if (preserveDrone) {
+        introOffsetSec = 0.08;
+      } else {
+        const introSec = backing.durationSec ?? 1.4;
+        introOffsetSec = introSec;
+        const tonicMidi = noteNameToMidi(backing.tonicNote);
+        const includeFifth = backing.includeFifth ?? false;
+        const estimatedFgDur = options.playPreviousThenMine && sortedPrev.length > 0
+          ? 1.58
+          : options.playbackStyle === 'arpeggio_then_block' && sortedNotes.length > 1
+            ? (sortedNotes.length - 1) * 0.08 + 1.2
+            : options.playbackStyle === 'arpeggio'
+              ? (Math.max(1, sortedNotes.length) - 1) * (sortedNotes.length > 4 ? 0.16 : 0.08) + 0.65
+              : 1.0;
+        const droneDur = introSec + estimatedFgDur + 0.15;
+        if (Number.isFinite(tonicMidi)) {
+          const rootHandle = this.voices.triggerPitchedVoice(ctx, seqGain, {
+            family: 'pad',
+            midi: tonicMidi,
+            startTime: baseTime,
+            durationSec: droneDur,
+            velocity: 'x',
+            polyphonyCount: includeFifth ? 2 : 1,
+            isTonicBass: true,
+          });
+          seqIds.push(rootHandle.id);
+          maxEndTime = Math.max(maxEndTime, rootHandle.endTime);
+          if (includeFifth) {
+            const fifthHandle = this.voices.triggerPitchedVoice(ctx, seqGain, {
+              family: 'pad',
+              midi: tonicMidi + 7,
+              startTime: baseTime,
+              durationSec: droneDur,
+              velocity: 'x',
+              polyphonyCount: 2,
+              gainScale: DRONE_FIFTH_GAIN_SCALE,
+              isTonicBass: false,
+            });
+            seqIds.push(fifthHandle.id);
+            maxEndTime = Math.max(maxEndTime, fifthHandle.endTime);
+          }
+        }
+      }
+    } else if (backing.type === 'cadence') {
+      const introSec = backing.introSec ?? 1.8;
+      introOffsetSec = introSec + CADENCE_BREATH_SEC;
+      const chords = backing.chords;
+      const chordSlot = introSec / chords.length;
+      const gateSec = chordSlot * 0.85;
+      for (let c = 0; c < chords.length; c += 1) {
+        const chord = chords[c]!;
+        const handles = this.voices.triggerPitchedEvent(
+          ctx,
+          seqGain,
+          {
+            voice: 'keys',
+            step: 0,
+            notes: chord,
+            durationSteps: 4,
+            velocity: 'x',
+            strumMs: 0,
+          },
+          {
+            startTime: baseTime + c * chordSlot,
+            durationSec: gateSec,
+            keysVoice: options.keysVoice,
+            leadVoice: 'square_lead',
+          },
+        );
+        for (const h of handles) {
+          seqIds.push(h.id);
+          maxEndTime = Math.max(maxEndTime, h.endTime);
+        }
+      }
+    }
+
+    const fg = scheduleForeground(seqGain, baseTime + introOffsetSec, seqIds);
+    maxEndTime = Math.max(maxEndTime, fg.maxEnd);
+
+    this.sequenceGain = seqGain;
+    this.sequenceGainCtx = ctx;
+    this.sequenceVoiceIds = seqIds;
+    this.sequenceOnStop = options.onStop ?? null;
+
+    if (windows.length > 0) {
+      options.onNoteWindowsScheduled?.(windows);
+    }
+
+    void this.acquireWakeLock(runId);
+
+    const cleanupMs = Math.max(60, Math.ceil((maxEndTime - ctx.currentTime + 0.08) * 1000));
+    this.sequenceStopTimer = this.env.setTimeout(() => {
+      if (seqRunId === this.sequenceRunId && this.sequenceGain === seqGain) {
+        this.stopKeyboardSequenceInternal('ended', false);
+        if (!this.hasActiveAudio()) {
+          this.releaseWakeLock();
+        }
+        this.emitDiagnostics();
+      }
+    }, cleanupMs);
+
+    this.emitDiagnostics();
+    return true;
   }
 
   updateFeel(update: LiveFeelUpdate): void {
@@ -908,7 +1402,11 @@ export class AudioEngine {
     this.diagListeners.clear();
   }
 
-  private stopInternal(reason: StopReason, preserveFanfare = false): void {
+  private stopInternal(
+    reason: StopReason,
+    preserveFanfare = false,
+    preserveDrone = false,
+  ): void {
     this.runId += 1;
     const prevSession = this.activeSession;
     this.activeSession = null;
@@ -926,17 +1424,26 @@ export class AudioEngine {
     const immediateDisconnect =
       reason === 'visibility_hidden' || !this.ctx || this.ctx.state !== 'running';
 
+    this.stopKeyboardSequenceInternal(reason, immediateDisconnect);
+
+    if (!preserveDrone) {
+      this.stopPersistentDroneInternal(reason, immediateDisconnect);
+    }
+
     if (!preserveFanfare) {
       this.stopFanfareInternal(immediateDisconnect);
     }
 
     if (this.ctx) {
       const now = this.ctx.currentTime;
-      // Preserve ringing fanfare voices when unmounting a block right after triggering lesson fanfare.
-      if (!preserveFanfare || this.activeFanfare === null) {
+      // Preserve ringing fanfare or persistent drone voices when explicitly requested.
+      if ((!preserveFanfare || this.activeFanfare === null) && !preserveDrone) {
         this.voices.silenceActiveVoices(now);
       }
       this.silenceOneShotGain(immediateDisconnect);
+      if (!preserveDrone) {
+        this.silencePitchedOneShotGain(immediateDisconnect);
+      }
       if (prevSession) {
         const gainsToStop = prevSession.pitchedRunGain
           ? [prevSession.runGain, prevSession.pitchedRunGain]
@@ -964,6 +1471,7 @@ export class AudioEngine {
       }
     } else {
       this.silenceOneShotGain(true);
+      this.silencePitchedOneShotGain(true);
       if (prevSession) {
         const gainsToDisconnect = prevSession.pitchedRunGain
           ? [prevSession.runGain, prevSession.pitchedRunGain]
@@ -979,12 +1487,115 @@ export class AudioEngine {
     }
 
     this.playhead.stop();
-    this.releaseWakeLock();
+    if (!preserveDrone) {
+      this.releaseWakeLock();
+    }
 
     if (prevSession) {
       prevSession.onStop?.(reason);
     }
     this.emitDiagnostics();
+  }
+
+  private stopPersistentDroneInternal(reason: StopReason, immediateDisconnect: boolean): void {
+    this.droneRunId += 1;
+    const ids = this.droneVoiceIds;
+    const gain = this.droneGain;
+    const ctx = this.droneGainCtx;
+    const onStop = this.droneOnStop;
+    this.droneVoiceIds = [];
+    this.droneGain = null;
+    this.droneGainCtx = null;
+    this.droneTonicMidi = null;
+    this.droneOnStop = null;
+
+    if (ctx && ids.length > 0) {
+      const now = ctx.currentTime;
+      for (const id of ids) {
+        this.voices.releasePitchedVoice(id, now);
+      }
+    }
+
+    if (gain) {
+      if (ctx && !immediateDisconnect && ctx.state === 'running') {
+        const now = ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setTargetAtTime(0.0001, now, 0.012);
+        this.env.setTimeout(() => {
+          try {
+            gain.disconnect?.();
+          } catch {
+            // Ignore already-disconnected gain nodes.
+          }
+        }, 80);
+      } else {
+        if (ctx) {
+          gain.gain.cancelScheduledValues(ctx.currentTime);
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        }
+        try {
+          gain.disconnect?.();
+        } catch {
+          // Ignore already-disconnected gain nodes.
+        }
+      }
+    }
+
+    if (onStop && (ids.length > 0 || gain !== null)) {
+      onStop(reason);
+    }
+  }
+
+  private stopKeyboardSequenceInternal(reason: StopReason, immediateDisconnect: boolean): void {
+    this.sequenceRunId += 1;
+    if (this.sequenceStopTimer !== null) {
+      this.env.clearTimeout(this.sequenceStopTimer);
+      this.sequenceStopTimer = null;
+    }
+    const ids = this.sequenceVoiceIds;
+    const gain = this.sequenceGain;
+    const ctx = this.sequenceGainCtx;
+    const onStop = this.sequenceOnStop;
+    this.sequenceVoiceIds = [];
+    this.sequenceGain = null;
+    this.sequenceGainCtx = null;
+    this.sequenceOnStop = null;
+
+    if (ctx && ids.length > 0) {
+      const now = ctx.currentTime;
+      for (const id of ids) {
+        this.voices.releasePitchedVoice(id, now);
+      }
+    }
+
+    if (gain) {
+      if (ctx && !immediateDisconnect && ctx.state === 'running') {
+        const now = ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setTargetAtTime(0.0001, now, 0.003);
+        this.env.setTimeout(() => {
+          try {
+            gain.disconnect?.();
+          } catch {
+            // Ignore already-disconnected gain nodes.
+          }
+        }, 30);
+      } else {
+        if (ctx) {
+          gain.gain.cancelScheduledValues(ctx.currentTime);
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        }
+        try {
+          gain.disconnect?.();
+        } catch {
+          // Ignore already-disconnected gain nodes.
+        }
+      }
+    }
+
+    if (onStop && (ids.length > 0 || gain !== null)) {
+      onStop(reason);
+    }
   }
 
   private stopFanfareInternal(immediateDisconnect: boolean): void {
@@ -1079,6 +1690,50 @@ export class AudioEngine {
     return gain;
   }
 
+  private getOrCreatePitchedOneShotGain(ctx: AudioContextLike): GainNodeLike {
+    if (this.pitchedOneShotGain && this.pitchedOneShotGainCtx === ctx) {
+      return this.pitchedOneShotGain;
+    }
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(1, ctx.currentTime);
+    gain.connect(this.getOrCreatePitchedBus(ctx));
+    this.pitchedOneShotGain = gain;
+    this.pitchedOneShotGainCtx = ctx;
+    return gain;
+  }
+
+  private silencePitchedOneShotGain(immediateDisconnect: boolean): void {
+    const gain = this.pitchedOneShotGain;
+    const ctx = this.pitchedOneShotGainCtx;
+    this.pitchedOneShotGain = null;
+    this.pitchedOneShotGainCtx = null;
+    if (!gain) {
+      return;
+    }
+    if (ctx && !immediateDisconnect && ctx.state === 'running') {
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0.0001, now, 0.003);
+      this.env.setTimeout(() => {
+        try {
+          gain.disconnect?.();
+        } catch {
+          // Ignore already-disconnected gain nodes.
+        }
+      }, 30);
+      return;
+    }
+    if (ctx) {
+      gain.gain.cancelScheduledValues(ctx.currentTime);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    }
+    try {
+      gain.disconnect?.();
+    } catch {
+      // Ignore already-disconnected gain nodes.
+    }
+  }
+
   private silenceOneShotGain(immediateDisconnect: boolean): void {
     const gain = this.oneShotGain;
     const ctx = this.oneShotGainCtx;
@@ -1124,6 +1779,21 @@ export class AudioEngine {
       this.pitchedBusCtx = null;
       this.oneShotGain = null;
       this.oneShotGainCtx = null;
+      this.pitchedOneShotGain = null;
+      this.pitchedOneShotGainCtx = null;
+      this.droneGain = null;
+      this.droneGainCtx = null;
+      this.droneVoiceIds = [];
+      this.droneTonicMidi = null;
+      this.droneOnStop = null;
+      this.sequenceGain = null;
+      this.sequenceGainCtx = null;
+      this.sequenceVoiceIds = [];
+      this.sequenceOnStop = null;
+      if (this.sequenceStopTimer !== null) {
+        this.env.clearTimeout(this.sequenceStopTimer);
+        this.sequenceStopTimer = null;
+      }
       this.fanfareGain = null;
       this.fanfareGainCtx = null;
       this.activeFanfare = null;
@@ -1151,7 +1821,7 @@ export class AudioEngine {
           }
           if (
             created.state !== 'running' &&
-            (this.activeSession !== null || this.activeFanfare !== null)
+            (this.hasActiveAudio() || this.activeFanfare !== null)
           ) {
             this.stopInternal('context_not_running', false);
           } else {
@@ -1171,7 +1841,7 @@ export class AudioEngine {
     }
     this.removeVisibilityListener = this.env.addVisibilityListener(() => {
       if (this.env.getVisibilityState() === 'hidden') {
-        if (this.activeSession !== null || this.activeFanfare !== null) {
+        if (this.hasActiveAudio() || this.activeFanfare !== null) {
           if (this.activeSession !== null) {
             this.visibilityStops += 1;
           }
@@ -1179,11 +1849,16 @@ export class AudioEngine {
         } else {
           // Invalidate any in-flight start()/triggerOneShotVoice()/playFanfare() awaiting resume() and silence ringing voices.
           this.runId += 1;
+          this.droneRunId += 1;
+          this.sequenceRunId += 1;
           this.fanfareRunId += 1;
           if (this.ctx) {
             this.voices.silenceActiveVoices(this.ctx.currentTime);
           }
           this.silenceOneShotGain(true);
+          this.silencePitchedOneShotGain(true);
+          this.stopPersistentDroneInternal('visibility_hidden', true);
+          this.stopKeyboardSequenceInternal('visibility_hidden', true);
           this.stopFanfareInternal(true);
           this.releaseWakeLock();
           this.emitDiagnostics();
@@ -1209,7 +1884,7 @@ export class AudioEngine {
     }
     try {
       const sentinel = await this.env.requestWakeLock();
-      if (expectedRunId !== this.runId || this.activeSession === null) {
+      if (expectedRunId !== this.runId || !this.hasActiveAudio()) {
         void sentinel.release().catch(() => {});
         return;
       }
@@ -1317,4 +1992,30 @@ export function subscribeAudioDiagnostics(
 
 export function resetAudioDiagnostics(): void {
   getSharedAudioEngine().resetDiagnosticsCounters();
+}
+
+export function getAudioCurrentTime(): number | null {
+  return getSharedAudioEngine().getCurrentTime();
+}
+
+export async function triggerKeyboardNote(
+  options: TriggerPitchedNoteOptions,
+): Promise<ScheduledNoteWindow | null> {
+  return getSharedAudioEngine().triggerPitchedNote(options);
+}
+
+export async function startKeyboardDrone(
+  options: PersistentDroneOptions,
+): Promise<boolean> {
+  return getSharedAudioEngine().startPersistentDrone(options);
+}
+
+export function stopKeyboardDrone(): void {
+  getSharedAudioEngine().stopPersistentDrone();
+}
+
+export async function playKeyboardSequence(
+  options: KeyboardPlaybackOptions,
+): Promise<boolean> {
+  return getSharedAudioEngine().playKeyboardSequence(options);
 }

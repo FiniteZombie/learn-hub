@@ -240,19 +240,21 @@ describe('BlockResultSchema, JudgeCriterionSchema, and BLOCK_CATALOG', () => {
     assert.equal(JudgeCriterionSchema.safeParse('notation').success, false);
   });
 
-  it('registers all 5 blocks with interactive flags and plain-English .describe() notes', () => {
+  it('registers all 6 blocks with interactive flags and plain-English .describe() notes', () => {
     assert.deepEqual(BlockTypeSchema.options, [
       'markdown_callout',
       'multiple_choice',
       'audio_ab_compare',
       'step_sequencer_16',
       'feel_matcher',
+      'piano_keyboard',
     ]);
     assert.equal(BLOCK_CATALOG.markdown_callout.interactive, false);
     assert.equal(BLOCK_CATALOG.multiple_choice.interactive, true);
     assert.equal(BLOCK_CATALOG.audio_ab_compare.interactive, true);
     assert.equal(BLOCK_CATALOG.step_sequencer_16.interactive, true);
     assert.equal(BLOCK_CATALOG.feel_matcher.interactive, true);
+    assert.equal(BLOCK_CATALOG.piano_keyboard.interactive, true);
 
     for (const [blockType, meta] of Object.entries(BLOCK_CATALOG)) {
       assert.ok(meta.description.length > 20, `Missing description for ${blockType}`);

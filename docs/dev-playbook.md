@@ -197,11 +197,7 @@ Build and ship one course vertically at a time so real Pixel 11 Pro feedback sha
 
 **Step A1 (Shared pitched foundation — shipped):** `src/contract/pitch.ts`, `PitchedAudioSpecSchema`, `KeyboardPreviewSchema`, `pitchedBus` + 4 pure-synth voice families (`src/audio/pitchedVoices.ts`), `KeyboardPreview` + upgraded core blocks (`markdown_callout`, `multiple_choice`, `audio_ab_compare`), pitched compiler sanity checks, and pitched review-pool variation are on `main`.
 
-**Step A2 (Build `piano_keyboard` block — Fresh chat)** — Surface: Remote or Laptop · Model: `Orchestrator (Neon High + Helium High)` *(use `/boost` on `Gemini Neon (High)` if keyboard audition choreography gets knotty)*
-
-```text
-/plan Read rfcs/RFC-003-piano-keyboard.md (Part B schema, portrait geometry, grading, audio choreography, and playground plan), docs/research/pitched-music-foundations.md, .agents/rules/app-engineering.md, src/contract/pitch.ts, src/audio/pitchedVoices.ts, and src/blocks/KeyboardPreview.tsx. Plan and implement the `piano_keyboard` interactive block (Part B contract schema, deterministic grading, piano_keyboard compiler sanity checks, PlaygroundView wide-rail fix + fixtures, unit tests, and mobile Playwright screenshots at 411x816 and 360x800). Add changes/piano-keyboard-block.yaml and open an auto-merge PR.
-```
+**Step A2 (`piano_keyboard` block + pitched workflow prep — shipped):** `piano_keyboard` (`RFC-003`), compiler sanity checks, review-pool variation, audio keyboard choreography, `PlaygroundView` wide-rail fix + 4 fixtures, unit/Playwright tests, and pitched-course support in `scripts/workflows/author-unit.py` (initial `course.yaml` bootstrap from `blueprint.md`, `pitched-music-foundations.md` + `pitch.ts` context, and block-aware authoring/blind-QA checklists) are on `main`.
 
 **Step B (Author Units 1–2, then playtest on phone)** — Run Recipe #6 with `{"course": "keys-scales-and-ear", "units": [1, 2]}`. Playtest on the Pixel 11 Pro and submit in-app flags for any key-size, timbre, or copy tweaks before authoring Units 3–5, then repeat Steps A–B for `chords-and-progressions` (`RFC-004`), `melody-and-lead` (`RFC-005`), and Wave 2 `loop-to-track-arrangement` (research + blueprint/RFC + `arrangement_matrix` + units).
 
