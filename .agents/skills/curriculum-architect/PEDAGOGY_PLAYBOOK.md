@@ -40,8 +40,8 @@ Course-agnostic instructional design and anti-boredom rules for `learn-hub`. Des
   - Cue the structure explicitly in the prompt and hints (e.g., `"in this 2-bar clip, why does bar 2 feel busier than bar 1?"`).
 - **Pure-synth 7-voice timbre clarity & phone-speaker unmasking:** author contrasting layers against the actual spectral ladder in `src/audio/voices.ts` (low → high at `x` / `X`, with `MASTER_HEADROOM_GAIN = 0.62` soft-clipping and disjoint noise-buffer offsets):
   - `kick`: velocity-shaped 808 thump — LP `390 / 920 Hz` (`180 Hz` on `g`), velocity-scaled pitch drop (`112 / 142 / 188→40–44 Hz`), saturation drive (`0.8 / 1.15 / 2.4`), and short triangle beater transient on `x`/`X` (`120 ms` at `g`, `200 ms` at `x`, `290 ms` at `X`).
-  - `tom`: LP `1050 / 1312 Hz`, `240→132 Hz` pitched turnaround drum + `-12 dB` 2nd harmonic (`0.25–0.29 s`).
-  - `rim`: BP `1150 / 1438 Hz` (`480 + 1120 Hz` body + `3.8 kHz` stick), ultra-short dry woody click (`28–32 ms`).
+  - `tom`: velocity-shaped pitched turnaround drum — LP `780 / 1480 Hz` (`420 Hz` on `g`), velocity-scaled pitch drop (`205 / 235 / 285→130–136 Hz`), 2nd harmonic (`0.12 / 0.24 / 0.48`), saturation drive (`0.85 / 1.25 / 2.6`), and post-shaper stick attack (`130 ms` at `g`, `220 ms` at `x`, `340 ms` at `X`).
+  - `rim`: velocity-shaped dry woody click — directional shell LP `1200 / 1760 Hz` (`900 Hz` on `g`) with saturation (`0.85 / 1.15 / 2.0`) keeping the `480 + 1120 Hz` shell overtone aligned + BP stick snap (`2.6 / 3.8 / 4.4 kHz`), ultra-short decay (`18 ms` at `g`, `26 ms` at `x`, `38 ms` at `X`).
   - `snare`: BP `1600 / 2000 Hz` + `195→118 Hz` triangle body (`160–184 ms`).
   - `clap`: BP `2600 / 3250 Hz` + `4.4 kHz` sheen, 4-burst flam (`0–33 ms`), longer tail (`210–241 ms`, blooming `+90 ms` past snare at `X`).
   - `hat`: fixed HP `5800 Hz` (`Q` presence lift on `X`) `->` LP `9200 / 15500 Hz` (`6600 Hz` on `g`), crisp closed tick (`54 ms` at `x`, `98 ms` at `X`, `30 ms` at `g`); chokes `open_hat`.
