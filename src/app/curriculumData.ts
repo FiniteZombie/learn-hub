@@ -20,6 +20,14 @@ export function getPrimaryCourse(): CompiledCourse | undefined {
   return CURRICULUM_BUNDLE.courses[0];
 }
 
+export function getAllCourses(): CompiledCourse[] {
+  return CURRICULUM_BUNDLE.courses;
+}
+
+export function findCourse(courseId: string): CompiledCourse | undefined {
+  return CURRICULUM_BUNDLE.courses.find((course) => course.id === courseId);
+}
+
 export function findLesson(
   lessonId: string,
 ): { course: CompiledCourse; lesson: CompiledLesson } | undefined {

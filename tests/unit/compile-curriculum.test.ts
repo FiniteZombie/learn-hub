@@ -1803,4 +1803,221 @@ describe('compile-curriculum', () => {
       },
     );
   });
+
+  it('validates cross-course lesson.uses, emits cityTheme metadata, detects cross-course cycles, and rejects cross-course duplicates', () => {
+    const makeCourseDir = (
+      root: string,
+      courseId: string,
+      courseYaml: Record<string, unknown>,
+      lessons: Record<string, unknown>,
+      pools: Record<string, unknown>,
+    ) => {
+      const cDir = path.join(root, courseId);
+      mkdirSync(path.join(cDir, 'lessons'), { recursive: true });
+      mkdirSync(path.join(cDir, 'pools'), { recursive: true });
+      writeFileSync(path.join(cDir, 'course.yaml'), stringifyYaml(courseYaml));
+      for (const [lid, data] of Object.entries(lessons)) {
+        writeFileSync(path.join(cDir, 'lessons', `${lid}.yaml`), stringifyYaml(data));
+      }
+      for (const [cid, data] of Object.entries(pools)) {
+        writeFileSync(path.join(cDir, 'pools', `${cid}.yaml`), stringifyYaml(data));
+      }
+    };
+
+    const mcLesson = (id: string, teaches: string[], uses: string[] = []) => ({
+      id,
+      title: `lesson ${id}`,
+      summary: 'fixture',
+      estimatedMinutes: 3,
+      teaches,
+      uses,
+      steps: [
+        {
+          id: `${id}-s1`,
+          blockType: 'multiple_choice',
+          props: {
+            prompt: 'pick a',
+            options: [
+              { id: 'opt-a', label: 'alpha' },
+              { id: 'opt-b', label: 'beta' },
+            ],
+            correctOptionId: 'opt-a',
+            explanation: 'alpha.',
+          },
+        },
+      ],
+    });
+
+    const mcPool = (conceptId: string, itemId: string) => ({
+      conceptId,
+      items: [
+        {
+          id: itemId,
+          blockType: 'multiple_choice',
+          props: {
+            prompt: 'pick a',
+            options: [
+              { id: 'opt-a', label: 'alpha' },
+              { id: 'opt-b', label: 'beta' },
+            ],
+            correctOptionId: 'opt-a',
+            explanation: 'alpha.',
+          },
+        },
+      ],
+    });
+
+    // 1. Valid cross-course uses edge + default/explicit cityTheme emission.
+    const validDir = mkdtempSync(path.join(tmpdir(), 'learn-hub-xcurr-ok-'));
+    try {
+      writeFileSync(
+        path.join(validDir, 'ids.ledger.json'),
+        JSON.stringify({
+          concepts: ['c-alpha', 'c-beta'],
+          lessons: ['l-alpha', 'l-beta'],
+          renamed: { concepts: {}, lessons: {} },
+          retired: { concepts: [], lessons: [] },
+        }),
+      );
+      makeCourseDir(
+        validDir,
+        'course-a',
+        {
+          id: 'course-a',
+          title: 'course a',
+          summary: 'a',
+          concepts: [{ id: 'c-alpha', title: 'alpha', summary: 'a' }],
+          units: [{ id: 'u-a', title: 'u a', summary: 'a', lessonIds: ['l-alpha'] }],
+        },
+        { 'l-alpha': mcLesson('l-alpha', ['c-alpha']) },
+        { 'c-alpha': mcPool('c-alpha', 'p-alpha') },
+      );
+      makeCourseDir(
+        validDir,
+        'course-b',
+        {
+          id: 'course-b',
+          title: 'course b',
+          shortTitle: 'keys',
+          cityTheme: 'jungle-canopy',
+          wave: 'wave-1',
+          summary: 'b',
+          concepts: [{ id: 'c-beta', title: 'beta', summary: 'b' }],
+          units: [{ id: 'u-b', title: 'u b', summary: 'b', lessonIds: ['l-beta'] }],
+        },
+        { 'l-beta': mcLesson('l-beta', ['c-beta'], ['c-alpha']) },
+        { 'c-beta': mcPool('c-beta', 'p-beta') },
+      );
+
+      const res = compileCurriculum({ curriculaDir: validDir });
+      assert.equal(res.ok, true, res.ok ? '' : res.errors.join('\n'));
+      if (res.ok) {
+        assert.equal(res.bundle.courses[0]?.cityTheme, 'circuitry');
+        assert.equal(res.bundle.courses[1]?.cityTheme, 'jungle-canopy');
+        assert.equal(res.bundle.courses[1]?.shortTitle, 'keys');
+        assert.equal(res.bundle.courses[1]?.wave, 'wave-1');
+      }
+    } finally {
+      rmSync(validDir, { recursive: true, force: true });
+    }
+
+    // 2. Rejects cross-course cycle (c-alpha -> c-beta -> c-alpha).
+    const cycleDir = mkdtempSync(path.join(tmpdir(), 'learn-hub-xcurr-cycle-'));
+    try {
+      writeFileSync(
+        path.join(cycleDir, 'ids.ledger.json'),
+        JSON.stringify({
+          concepts: ['c-alpha', 'c-beta'],
+          lessons: ['l-alpha', 'l-beta'],
+          renamed: { concepts: {}, lessons: {} },
+          retired: { concepts: [], lessons: [] },
+        }),
+      );
+      makeCourseDir(
+        cycleDir,
+        'course-a',
+        {
+          id: 'course-a',
+          title: 'course a',
+          summary: 'a',
+          concepts: [{ id: 'c-alpha', title: 'alpha', summary: 'a' }],
+          units: [{ id: 'u-a', title: 'u a', summary: 'a', lessonIds: ['l-alpha'] }],
+        },
+        { 'l-alpha': mcLesson('l-alpha', ['c-alpha'], ['c-beta']) },
+        { 'c-alpha': mcPool('c-alpha', 'p-alpha') },
+      );
+      makeCourseDir(
+        cycleDir,
+        'course-b',
+        {
+          id: 'course-b',
+          title: 'course b',
+          summary: 'b',
+          concepts: [{ id: 'c-beta', title: 'beta', summary: 'b' }],
+          units: [{ id: 'u-b', title: 'u b', summary: 'b', lessonIds: ['l-beta'] }],
+        },
+        { 'l-beta': mcLesson('l-beta', ['c-beta'], ['c-alpha']) },
+        { 'c-beta': mcPool('c-beta', 'p-beta') },
+      );
+
+      const res = compileCurriculum({ curriculaDir: cycleDir });
+      assert.equal(res.ok, false);
+      if (!res.ok) {
+        assert.ok(res.errors.some((e) => e.includes('global concept graph: cycle detected')));
+      }
+    } finally {
+      rmSync(cycleDir, { recursive: true, force: true });
+    }
+
+    // 3. Rejects unknown cross-course uses concept and preserves duplicate-ID checks across courses.
+    const dupDir = mkdtempSync(path.join(tmpdir(), 'learn-hub-xcurr-dup-'));
+    try {
+      writeFileSync(
+        path.join(dupDir, 'ids.ledger.json'),
+        JSON.stringify({
+          concepts: ['c-shared'],
+          lessons: ['l-a', 'l-b'],
+          renamed: { concepts: {}, lessons: {} },
+          retired: { concepts: [], lessons: [] },
+        }),
+      );
+      makeCourseDir(
+        dupDir,
+        'course-a',
+        {
+          id: 'course-a',
+          title: 'course a',
+          summary: 'a',
+          concepts: [{ id: 'c-shared', title: 'shared', summary: 'a' }],
+          units: [{ id: 'u-shared', title: 'u a', summary: 'a', lessonIds: ['l-a'] }],
+          upcomingUnits: [{ id: 'u-other', title: 'upcoming collision', summary: 's', lessonCount: 2 }],
+        },
+        { 'l-a': mcLesson('l-a', ['c-shared'], ['nonexistent-concept']) },
+        { 'c-shared': mcPool('c-shared', 'p-shared') },
+      );
+      makeCourseDir(
+        dupDir,
+        'course-b',
+        {
+          id: 'course-b',
+          title: 'course b',
+          summary: 'b',
+          concepts: [{ id: 'c-shared', title: 'shared', summary: 'b' }],
+          units: [{ id: 'u-shared', title: 'u b', summary: 'b', lessonIds: ['l-b'] }],
+        },
+        { 'l-b': mcLesson('l-b', ['c-shared']) },
+        { 'c-shared': mcPool('c-shared', 'p-shared') },
+      );
+
+      const res = compileCurriculum({ curriculaDir: dupDir });
+      assert.equal(res.ok, false);
+      if (!res.ok) {
+        assert.ok(res.errors.some((e) => e.includes('duplicate concept id "c-shared"')));
+        assert.ok(res.errors.some((e) => e.includes('duplicate unit id "u-shared"')));
+        assert.ok(res.errors.some((e) => e.includes('uses undeclared concept "nonexistent-concept"')));
+      }
+    } finally {
+      rmSync(dupDir, { recursive: true, force: true });
+    }
+  });
 });

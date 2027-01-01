@@ -629,4 +629,91 @@ describe('missing prerequisite details, upcoming review, and backwards-compatibl
     assert.equal(scopedBlocked.items.length, 0);
     assert.equal(scopedBlocked.completed, true);
   });
+
+  it('interleaves multi-course due reviews globally, supports courseId filter, and marks cross-course prereqs', () => {
+    const courseA = makeCourseFixture();
+    const courseB: CompiledCourse = {
+      id: 'course-b',
+      title: 'course b',
+      summary: 'sibling',
+      concepts: [{ id: 'concept-x', title: 'tonal home', summary: 'tonic' }],
+      units: [{ id: 'u-b', title: 'u b', summary: 'u b', lessonIds: ['lesson-x'] }],
+      upcomingUnits: [],
+      lessons: {
+        'lesson-x': {
+          id: 'lesson-x',
+          title: 'find tonic',
+          summary: 's',
+          estimatedMinutes: 4,
+          teaches: ['concept-x'],
+          uses: ['concept-a'],
+          steps: [
+            {
+              id: 'lx-s1',
+              blockType: 'multiple_choice',
+              contentHash: HASH_1,
+              props: {
+                prompt: 'pick',
+                options: [
+                  { id: 'a', label: 'a' },
+                  { id: 'b', label: 'b' },
+                ],
+                correctOptionId: 'a',
+                explanation: 'a.',
+                shuffleOptions: false,
+              },
+            },
+          ],
+        },
+      },
+      pools: {
+        'concept-x': {
+          conceptId: 'concept-x',
+          items: [makePoolItem('x-1', HASH_1)],
+        },
+      },
+    };
+
+    const now = new Date(2026, 5, 10, 10, 0);
+    const nowIso = now.toISOString();
+    const oldest = new Date(now.getTime() - 7_200_000).toISOString();
+    const older = new Date(now.getTime() - 5_400_000).toISOString();
+    const recent = new Date(now.getTime() - 3_600_000).toISOString();
+
+    const progress = createInitialProgress('2026-06-10');
+    progress.concepts = {
+      'concept-a': { box: 1, dueAt: oldest, passCount: 0, failCount: 1 },
+      'concept-b': { box: 2, dueAt: older, passCount: 1, failCount: 0 },
+      'concept-x': { box: 2, dueAt: recent, passCount: 1, failCount: 0 },
+    };
+
+    const interleaved = createReviewSession([courseA, courseB], progress, {
+      nowIso,
+      rng: fixedRng([0]),
+    });
+    assert.deepEqual(
+      interleaved.items.map((item) => item.conceptId),
+      ['concept-a', 'concept-x', 'concept-b'],
+    );
+
+    const onlyB = createReviewSession([courseA, courseB], progress, {
+      courseId: 'course-b',
+      nowIso,
+      rng: fixedRng([0]),
+    });
+    assert.deepEqual(
+      onlyB.items.map((item) => item.conceptId),
+      ['concept-x'],
+    );
+
+    const missing = getMissingPrereqDetails(
+      courseB,
+      progress,
+      courseB.lessons['lesson-x']!,
+      now,
+      [courseA, courseB],
+    );
+    assert.equal(missing[0]?.teachingCourseId, 'test-course');
+    assert.equal(missing[0]?.isCrossCourse, true);
+  });
 });

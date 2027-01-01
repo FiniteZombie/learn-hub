@@ -98,7 +98,9 @@ async function assertMapErgonomics(page: Page): Promise<void> {
     innerWidth: window.innerWidth,
     innerHeight: window.innerHeight,
     minSvgFontPx: (() => {
-      const svg = document.querySelector<SVGSVGElement>('svg.course-map-svg');
+      const svg =
+        document.querySelector<SVGSVGElement>('svg.course-map-svg[data-active-lane="true"]') ??
+        document.querySelector<SVGSVGElement>('svg.course-map-svg');
       if (!svg) return 0;
       const scale = svg.getBoundingClientRect().width / 360;
       const texts = Array.from(svg.querySelectorAll('text'));
@@ -148,7 +150,7 @@ function boxesOverlap(a: Box, b: Box): boolean {
 }
 
 test.describe('2.5D synth-city lesson map on Home and #/dev/map gallery', () => {
-  test('renders full-bleed Home map overlay, collapsible sector pill, non-occluding Peek Bar, focus chaining, and recenter', async ({
+  test('renders full-bleed Home map overlay, vertical sector rail, non-occluding Peek Bar, focus chaining, and recenter', async ({
     page,
   }) => {
     await page.goto('/#/', { waitUntil: 'domcontentloaded' });
@@ -157,9 +159,9 @@ test.describe('2.5D synth-city lesson map on Home and #/dev/map gallery', () => 
     await expect(viewport).toBeVisible();
     await expect(page.getByTestId('map-stats-pill')).toBeVisible();
     await expect(page.getByTestId('home-reviews-card')).toBeVisible();
-    await expect(page.getByTestId('map-sector-toggle')).toBeVisible();
-    await expect(page.getByTestId('map-sector-toggle')).toContainText('sec 01');
-    await expect(page.getByTestId('map-sector-strip')).toHaveCount(0);
+    await expect(page.getByTestId('sector-vertical-rail')).toBeVisible();
+    await expect(page.getByTestId('sector-vertical-rail')).toContainText('sec 01');
+    await expect(page.getByTestId('city-split-bar')).toBeVisible();
     await expect(page.getByTestId('home-lesson-dock')).toBeVisible();
     const course = loadPrimaryCourse();
     await expect(page.getByTestId('map-node-u2-kick-syncopation')).toBeAttached();
@@ -191,14 +193,10 @@ test.describe('2.5D synth-city lesson map on Home and #/dev/map gallery', () => 
       .toBe(true);
     await assertMapErgonomics(page);
 
-    // Open collapsible sector pill drawer, jump to the farthest sector, and recenter.
+    // Jump to the farthest sector via the right-edge vertical rail, and recenter.
     const farthestSectorId =
       course.upcomingUnits.at(-1)?.id ?? course.units.at(-1)?.id ?? 'unit-1-grid-pulse';
-    await page.getByTestId('map-sector-toggle').click();
-    await expect(page.getByTestId('map-sector-strip')).toBeVisible();
-    await assertMapErgonomics(page);
     await page.getByTestId(`map-sector-jump-${farthestSectorId}`).click();
-    await expect(page.getByTestId('map-sector-strip')).toHaveCount(0);
     await expect(page.getByTestId('map-recenter-btn')).toBeVisible();
     await expect(page.getByTestId('map-recenter-btn')).toContainText('active');
 
@@ -408,7 +406,10 @@ test.describe('2.5D synth-city lesson map on Home and #/dev/map gallery', () => 
     await page.getByTestId('settings-theme-light').click();
     await expect(page.getByTestId('settings-screen')).toContainText('✓ theme set to light');
     await page.getByTestId('nav-home').click();
-    await expect(page.locator('svg.course-map-svg')).toHaveAttribute('data-bloom-enabled', 'false');
+    await expect(page.locator('svg.course-map-svg[data-active-lane="true"]')).toHaveAttribute(
+      'data-bloom-enabled',
+      'false',
+    );
 
     // #/dev/map state gallery renders all presets cleanly with zero overflow.
     await page.goto('/#/dev/map', { waitUntil: 'domcontentloaded' });

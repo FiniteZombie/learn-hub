@@ -17,10 +17,13 @@ import {
 } from '../feedback/index.ts';
 import type {
   BlockResult,
+  CityThemeId,
+  CompiledCourse,
   FeedbackKind,
   FeedbackOutboxEntry,
   FeedbackSource,
   ProgressState,
+  ReviewScope,
   Settings,
   ThemeMode,
 } from '../contract/index.ts';
@@ -39,12 +42,14 @@ import {
   DAILY_GOAL_OPTIONS,
   LESSON_COMPLETION_XP,
   MAX_HEARTS,
+  ROADMAP_COURSES,
   UNLOCK_MIN_BOX,
   advanceLessonSession,
   advanceReviewSession,
   buildCourseMapModel,
   buildItemAttemptsMap,
-  countDueReviews,
+  buildMetroDagModel,
+  buildUpcomingCourseMapModel,
   createDefaultSettings,
   createInitialProgress,
   createLessonSession,
@@ -52,32 +57,48 @@ import {
   createReviewSession,
   formatReviewDueLabel,
   getDailyGoalProgress,
+  getDueConceptIds,
   getMissingPrereqDetails,
   getNextUpcomingReview,
   hasPracticeableConcepts,
   isLessonUnlocked,
   refillDailyHearts,
+  resolveCourseDisplayMeta,
   selectHomeLesson,
   shouldNudgeExport,
   skipCurrentLessonStep,
   skipCurrentReviewItem,
   toLocalDateString,
 } from '../engine/index.ts';
-import type { LessonSession, ReviewSession } from '../engine/index.ts';
+import type {
+  LessonSession,
+  MapArrivalGate,
+  MapCrossCoursePrereq,
+  MetroDagBlocker,
+  ReviewSession,
+} from '../engine/index.ts';
 import {
   CURRICULUM_BUNDLE,
   ITEM_CONTENT_HASHES,
   WHATS_NEW,
   findLesson,
+  getAllCourses,
   getPrimaryCourse,
 } from './curriculumData.ts';
 import { SandboxView } from '../sandbox/index.ts';
 import { CELEBRATION_DURATION_MS, CelebrationOverlay } from './CelebrationOverlay.tsx';
-import { CourseMapView } from './CourseMapView.tsx';
-import type { CourseMapScrollRequest } from './CourseMapView.tsx';
+import { CitySplitBar, ReturnTicketPill } from './CitySplitBar.tsx';
+import type { CitySplitLaneSummary } from './CitySplitBar.tsx';
+import {
+  CourseMapLane,
+  SectorVerticalRail,
+  buildSectorRailItems,
+} from './CourseMapView.tsx';
+import type { CourseMapScrollRequest, SectorJumpRequest } from './CourseMapView.tsx';
 import { DevHubScreen } from './DevHubScreen.tsx';
 import { FeedbackSettingsScreen } from './FeedbackSettingsScreen.tsx';
 import { LessonMapFixture } from './LessonMapFixture.tsx';
+import { MetroDagDrawer } from './MetroDagDrawer.tsx';
 import { NodeInspectorSheet } from './NodeInspectorSheet.tsx';
 import { formatWhatsNewTimestamp } from './whatsNew.ts';
 import { ReviewScreen } from './ReviewScreen.tsx';
@@ -132,8 +153,25 @@ export function App() {
   const [clockNow, setClockNow] = useState<Date>(() => new Date());
   const [inspectedLessonId, setInspectedLessonId] = useState<string | null>(null);
   const [statsOpen, setStatsOpen] = useState<boolean>(false);
+  const [metroDagOpen, setMetroDagOpen] = useState<boolean>(false);
+  const [reviewPopoverOpen, setReviewPopoverOpen] = useState<boolean>(false);
+  const [activeCourseId, setActiveCourseId] = useState<string>('drum-sequencing');
+  const [returnTicket, setReturnTicket] = useState<{
+    fromCourseId: string;
+    fromCourseShort: string;
+    fromLessonId: string;
+    fromLessonTitle: string;
+    prereqConceptId?: string;
+  } | null>(null);
+  const [activeSectorByCourse, setActiveSectorByCourse] = useState<Record<string, string>>({});
+  const [showRecenterByCourse, setShowRecenterByCourse] = useState<Record<string, boolean>>({});
   const [mapScrollRequest, setMapScrollRequest] = useState<CourseMapScrollRequest | null>(null);
+  const [sectorJumpRequest, setSectorJumpRequest] = useState<SectorJumpRequest | null>(null);
   const mapScrollSeqRef = useRef(0);
+  const sectorJumpSeqRef = useRef(0);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const suppressTrackScrollRef = useRef(false);
+  const suppressTrackTimerRef = useRef<number | null>(null);
 
   const routeRef = useRef<AppRoute>(route);
   routeRef.current = route;
@@ -297,6 +335,10 @@ export function App() {
         setPersistedStorage(persisted);
         setProgress(loadedProgress);
         setSettings(loadedSettings);
+        const validCourseIds = new Set(ROADMAP_COURSES.map((c) => c.id));
+        if (validCourseIds.has(loadedSettings.activeCourseId)) {
+          setActiveCourseId(loadedSettings.activeCourseId);
+        }
         setDraftPat(loadedSettings.githubPat ?? '');
         setDraftOwner(loadedSettings.githubOwner);
         setDraftRepo(loadedSettings.githubRepo);
@@ -416,23 +458,26 @@ export function App() {
   useEffect(() => {
     setInspectedLessonId(null);
     setStatsOpen(false);
+    setMetroDagOpen(false);
+    setReviewPopoverOpen(false);
   }, [route.name]);
 
   useEffect(() => {
-    if (!statsOpen || inspectedLessonId) {
+    if ((!statsOpen && !reviewPopoverOpen) || inspectedLessonId || metroDagOpen) {
       return;
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         setStatsOpen(false);
+        setReviewPopoverOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [inspectedLessonId, statsOpen]);
+  }, [inspectedLessonId, metroDagOpen, reviewPopoverOpen, statsOpen]);
 
   useEffect(() => {
     if (route.name !== 'review' && route.name !== 'practice') {
@@ -443,16 +488,16 @@ export function App() {
     if (!hydrated) {
       return;
     }
-    const course = getPrimaryCourse();
-    if (!course) {
+    const courses = getAllCourses();
+    if (courses.length === 0) {
       reviewSessionKeyRef.current = null;
       setReviewSession(null);
       return;
     }
     const routeKey =
       route.name === 'practice'
-        ? `practice:${(route.conceptIds ?? []).join(',')}`
-        : `review:${(route.conceptIds ?? []).join(',')}`;
+        ? `practice:${route.courseId ?? ''}:${(route.conceptIds ?? []).join(',')}`
+        : `review:${route.courseId ?? ''}:${(route.conceptIds ?? []).join(',')}`;
     if (reviewSessionKeyRef.current === routeKey) {
       return;
     }
@@ -460,11 +505,13 @@ export function App() {
     const nowIso = new Date().toISOString();
     setReviewSession(
       route.name === 'practice'
-        ? createPracticeSession(course, progress, {
+        ? createPracticeSession(courses, progress, {
+            ...(route.courseId ? { courseId: route.courseId } : {}),
             ...(route.conceptIds ? { conceptIds: route.conceptIds } : {}),
             nowIso,
           })
-        : createReviewSession(course, progress, {
+        : createReviewSession(courses, progress, {
+            ...(route.courseId ? { courseId: route.courseId } : {}),
             ...(route.conceptIds ? { conceptIds: route.conceptIds } : {}),
             nowIso,
           }),
@@ -616,6 +663,32 @@ export function App() {
     [settings],
   );
 
+  const persistActiveCourse = useCallback(
+    (nextCourseId: string) => {
+      setActiveCourseId(nextCourseId);
+      setSettings((prev) => {
+        if (prev.activeCourseId === nextCourseId) return prev;
+        const next: Settings = { ...prev, activeCourseId: nextCourseId };
+        void saveSettings(next).catch(() => {
+          // Keep active lane in memory if storage write fails.
+        });
+        return next;
+      });
+    },
+    [],
+  );
+
+  const handleChangeReviewScope = useCallback((reviewScope: ReviewScope) => {
+    setSettings((prev) => {
+      if (prev.reviewScope === reviewScope) return prev;
+      const next: Settings = { ...prev, reviewScope };
+      void saveSettings(next).catch(() => {
+        // Keep review scope in memory if storage write fails.
+      });
+      return next;
+    });
+  }, []);
+
   const handleChangeThemeMode = useCallback(
     async (themeMode: ThemeMode) => {
       setAppearanceError('');
@@ -666,35 +739,242 @@ export function App() {
     [outbox],
   );
 
+  const allCourses = getAllCourses();
   const primaryCourse = getPrimaryCourse();
+  const nowIso = clockNow.toISOString();
+
+  const laneEntries = useMemo(() => {
+    const liveById = new Map(allCourses.map((c) => [c.id, c]));
+    return ROADMAP_COURSES.map((meta, idx) => {
+      const live = liveById.get(meta.id);
+      if (live) {
+        const display = resolveCourseDisplayMeta(live, idx);
+        const model = buildCourseMapModel(live, progress, {
+          now: clockNow,
+          allCourses,
+          cityTheme: display.cityTheme,
+        });
+        let completedCount = 0;
+        let dueCount = 0;
+        let crossBlockedCount = 0;
+        for (const node of model.nodes) {
+          if (node.completed) completedCount += 1;
+          if (node.isDueNow && node.unlocked) dueCount += 1;
+          if (node.crossCoursePrereqs.some((p) => !p.met)) crossBlockedCount += 1;
+        }
+        return {
+          courseId: live.id,
+          shortTitle: display.shortTitle,
+          title: live.title.toLowerCase(),
+          motif: display.motif,
+          cityTheme: display.cityTheme as CityThemeId,
+          liveCourse: live,
+          model,
+          completedCount,
+          totalCount: model.nodes.length,
+          dueCount,
+          crossBlockedCount,
+          isUpcoming: false,
+        };
+      }
+      return {
+        courseId: meta.id,
+        shortTitle: meta.shortTitle,
+        title: meta.title.toLowerCase(),
+        motif: meta.motif,
+        cityTheme: meta.cityTheme,
+        liveCourse: undefined as CompiledCourse | undefined,
+        model: buildUpcomingCourseMapModel(meta),
+        completedCount: 0,
+        totalCount: 0,
+        dueCount: 0,
+        crossBlockedCount: 0,
+        isUpcoming: true,
+      };
+    });
+  }, [allCourses, clockNow, progress]);
+
+  const activeLaneIndex = Math.max(
+    0,
+    laneEntries.findIndex((lane) => lane.courseId === activeCourseId),
+  );
+  const activeLane = laneEntries[activeLaneIndex] ?? laneEntries[0]!;
+  const activeCourse = activeLane?.liveCourse;
+  const courseMapModel = activeLane?.model;
+  const metroDagModel = useMemo(
+    () => buildMetroDagModel(allCourses, progress, { now: clockNow }),
+    [allCourses, clockNow, progress],
+  );
+  const splitBarLanes: CitySplitLaneSummary[] = useMemo(
+    () =>
+      laneEntries.map((lane) => ({
+        courseId: lane.courseId,
+        shortTitle: lane.shortTitle,
+        title: lane.title,
+        motif: lane.motif,
+        cityTheme: lane.cityTheme,
+        completedCount: lane.completedCount,
+        totalCount: lane.totalCount,
+        dueCount: lane.dueCount,
+        crossBlockedCount: lane.crossBlockedCount,
+        isUpcoming: lane.isUpcoming,
+      })),
+    [laneEntries],
+  );
+
+  const activeSectorItems = useMemo(
+    () => (courseMapModel ? buildSectorRailItems(courseMapModel) : []),
+    [courseMapModel],
+  );
+
+  const scrollTrackToCourse = useCallback(
+    (targetCourseId: string, smooth: boolean) => {
+      const track = trackRef.current;
+      const idx = laneEntries.findIndex((lane) => lane.courseId === targetCourseId);
+      if (idx < 0 || !track || track.clientWidth === 0) return;
+      const reduced =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      suppressTrackScrollRef.current = true;
+      if (suppressTrackTimerRef.current !== null) {
+        window.clearTimeout(suppressTrackTimerRef.current);
+      }
+      track.scrollTo({
+        left: idx * track.clientWidth,
+        behavior: smooth && !reduced ? 'smooth' : 'auto',
+      });
+      suppressTrackTimerRef.current = window.setTimeout(() => {
+        suppressTrackScrollRef.current = false;
+        suppressTrackTimerRef.current = null;
+      }, smooth && !reduced ? 700 : 120);
+    },
+    [laneEntries],
+  );
+
+  useEffect(() => {
+    if (!hydrated || (route.name !== 'home' && route.name !== 'feedback-share')) return;
+    scrollTrackToCourse(activeCourseId, false);
+  }, [activeCourseId, hydrated, route.name, scrollTrackToCourse]);
+
+  useEffect(() => {
+    return () => {
+      if (suppressTrackTimerRef.current !== null) {
+        window.clearTimeout(suppressTrackTimerRef.current);
+      }
+    };
+  }, []);
+
+  const switchToCourse = useCallback(
+    (targetCourseId: string, smooth: boolean) => {
+      persistActiveCourse(targetCourseId);
+      setInspectedLessonId(null);
+      setMetroDagOpen(false);
+      setReviewPopoverOpen(false);
+      setStatsOpen(false);
+      if (returnTicket?.fromCourseId === targetCourseId) {
+        setReturnTicket(null);
+      }
+      scrollTrackToCourse(targetCourseId, smooth);
+    },
+    [persistActiveCourse, returnTicket, scrollTrackToCourse],
+  );
+
+  const handleCrossCourseJump = useCallback(
+    (
+      targetCourseId: string,
+      targetLessonId: string,
+      originCourseId: string,
+      originLessonId: string,
+      prereqConceptId?: string,
+    ) => {
+      const originLane = laneEntries.find((lane) => lane.courseId === originCourseId);
+      const originNode = originLane?.model.nodes.find((n) => n.lessonId === originLessonId);
+      if (originLane && originNode && originCourseId !== targetCourseId) {
+        setReturnTicket({
+          fromCourseId: originCourseId,
+          fromCourseShort: originLane.shortTitle,
+          fromLessonId: originLessonId,
+          fromLessonTitle: originNode.title,
+          ...(prereqConceptId ? { prereqConceptId } : {}),
+        });
+      }
+      persistActiveCourse(targetCourseId);
+      setMetroDagOpen(false);
+      setReviewPopoverOpen(false);
+      setStatsOpen(false);
+      scrollTrackToCourse(targetCourseId, true);
+      setInspectedLessonId(targetLessonId);
+      mapScrollSeqRef.current += 1;
+      setMapScrollRequest({
+        lessonId: targetLessonId,
+        courseId: targetCourseId,
+        seq: mapScrollSeqRef.current,
+      });
+    },
+    [laneEntries, persistActiveCourse, scrollTrackToCourse],
+  );
+
+  const handleLaneScrollStateChange = useCallback(
+    (courseId: string, activeSecId: string, wantRecenter: boolean) => {
+      setActiveSectorByCourse((prev) =>
+        prev[courseId] === activeSecId ? prev : { ...prev, [courseId]: activeSecId },
+      );
+      setShowRecenterByCourse((prev) =>
+        Boolean(prev[courseId]) === wantRecenter ? prev : { ...prev, [courseId]: wantRecenter },
+      );
+    },
+    [],
+  );
+
   const homeSelection = useMemo(
-    () => (primaryCourse ? selectHomeLesson(primaryCourse, progress) : undefined),
-    [primaryCourse, progress],
+    () => (activeCourse ? selectHomeLesson(activeCourse, progress) : undefined),
+    [activeCourse, progress],
   );
   const primaryLesson = homeSelection?.lesson;
-  const nowIso = clockNow.toISOString();
-  const dueReviewCount = countDueReviews(progress, nowIso, primaryCourse);
+  const globalDueIds = useMemo(
+    () => getDueConceptIds(progress, allCourses, nowIso),
+    [allCourses, nowIso, progress],
+  );
+  const activeCourseDueIds = useMemo(
+    () => (activeCourse ? getDueConceptIds(progress, activeCourse, nowIso) : []),
+    [activeCourse, nowIso, progress],
+  );
+  const coursesWithDueCount = useMemo(
+    () => laneEntries.filter((lane) => lane.dueCount > 0).length,
+    [laneEntries],
+  );
+  const dueReviewCount =
+    settings.reviewScope === 'all' ? globalDueIds.length : activeCourseDueIds.length;
   const dailyGoal = getDailyGoalProgress(progress, settings, toLocalDateString(clockNow));
   const hasUnreadWhatsNew = settings.lastSeenWhatsNewVersion !== WHATS_NEW.appVersion;
   const exportNudge = shouldNudgeExport(settings, clockNow, progress);
   const missingPrereqs = useMemo(
     () =>
-      primaryCourse && primaryLesson && homeSelection && !homeSelection.unlocked
-        ? getMissingPrereqDetails(primaryCourse, progress, primaryLesson, clockNow)
+      activeCourse && primaryLesson && homeSelection && !homeSelection.unlocked
+        ? getMissingPrereqDetails(activeCourse, progress, primaryLesson, clockNow, allCourses)
         : [],
-    [clockNow, homeSelection, primaryCourse, primaryLesson, progress],
+    [activeCourse, allCourses, clockNow, homeSelection, primaryLesson, progress],
   );
   const blockingDuePrereqs = missingPrereqs.filter((entry) => entry.isDueNow);
   const blockingWaitingPrereqs = missingPrereqs.filter(
     (entry) => !entry.isDueNow && entry.dueAt !== undefined,
   );
   const nextUpcoming = useMemo(
-    () => getNextUpcomingReview(progress, primaryCourse, nowIso),
-    [nowIso, primaryCourse, progress],
+    () =>
+      getNextUpcomingReview(
+        progress,
+        settings.reviewScope === 'all' ? allCourses : activeCourse ?? allCourses,
+        nowIso,
+      ),
+    [activeCourse, allCourses, nowIso, progress, settings.reviewScope],
   );
   const canPractice = useMemo(
-    () => Boolean(primaryCourse && hasPracticeableConcepts(progress, primaryCourse)),
-    [primaryCourse, progress],
+    () =>
+      settings.reviewScope === 'all'
+        ? hasPracticeableConcepts(progress, allCourses)
+        : Boolean(activeCourse && hasPracticeableConcepts(progress, allCourses, activeCourse.id)),
+    [activeCourse, allCourses, progress, settings.reviewScope],
   );
   const practiceTargetIds =
     blockingWaitingPrereqs.length > 0
@@ -703,20 +983,14 @@ export function App() {
   const lessonBlocked = Boolean(
     homeSelection && (!homeSelection.unlocked || homeSelection.blockedByZeroHearts),
   );
-  const courseMapModel = useMemo(
-    () =>
-      primaryCourse
-        ? buildCourseMapModel(primaryCourse, progress, { now: clockNow })
-        : undefined,
-    [clockNow, primaryCourse, progress],
-  );
-  const inspectedNode = useMemo(
-    () =>
-      inspectedLessonId && courseMapModel
-        ? (courseMapModel.nodes.find((node) => node.lessonId === inspectedLessonId) ?? null)
-        : null,
-    [courseMapModel, inspectedLessonId],
-  );
+  const inspectedNode = useMemo(() => {
+    if (!inspectedLessonId) return null;
+    for (const lane of laneEntries) {
+      const found = lane.model.nodes.find((node) => node.lessonId === inspectedLessonId);
+      if (found) return { node: found, allNodes: lane.model.nodes, courseId: lane.courseId };
+    }
+    return null;
+  }, [inspectedLessonId, laneEntries]);
 
   const activeLessonInfo = route.name === 'lesson' ? findLesson(route.lessonId) : undefined;
   const activeStep =
@@ -835,7 +1109,10 @@ export function App() {
                     data-testid="map-stats-pill"
                     aria-expanded={statsOpen}
                     aria-label="practice stats and daily xp"
-                    onClick={() => setStatsOpen((open) => !open)}
+                    onClick={() => {
+                      setStatsOpen((open) => !open);
+                      setReviewPopoverOpen(false);
+                    }}
                   >
                     <span className="map-ring-wrap" aria-hidden="true">
                       <svg width="28" height="28" viewBox="0 0 28 28">
@@ -890,10 +1167,38 @@ export function App() {
                       <button
                         type="button"
                         className="map-right-pill map-right-pill-due"
-                        data-testid="start-review-cta"
-                        onClick={() => navigate({ name: 'review' })}
+                        data-testid={
+                          coursesWithDueCount >= 2 ? 'review-scope-toggle-pill' : 'start-review-cta'
+                        }
+                        aria-expanded={coursesWithDueCount >= 2 ? reviewPopoverOpen : undefined}
+                        onClick={() => {
+                          if (coursesWithDueCount >= 2) {
+                            setReviewPopoverOpen((open) => !open);
+                            setStatsOpen(false);
+                            return;
+                          }
+                          navigate({
+                            name: 'review',
+                            ...(settings.reviewScope === 'course' && activeCourse
+                              ? { courseId: activeCourse.id }
+                              : {}),
+                          });
+                        }}
                       >
-                        {`● ${dueReviewCount} due`}
+                        {`● ${dueReviewCount} due · ${settings.reviewScope === 'all' ? 'all' : activeLane.shortTitle}`}
+                      </button>
+                    ) : globalDueIds.length > 0 ? (
+                      <button
+                        type="button"
+                        className="map-right-pill map-right-pill-due"
+                        data-testid="review-scope-toggle-pill"
+                        aria-expanded={reviewPopoverOpen}
+                        onClick={() => {
+                          setReviewPopoverOpen((open) => !open);
+                          setStatsOpen(false);
+                        }}
+                      >
+                        {`● ${globalDueIds.length} due · other`}
                       </button>
                     ) : canPractice ? (
                       <button
@@ -909,6 +1214,9 @@ export function App() {
                         onClick={() =>
                           navigate({
                             name: 'practice',
+                            ...(settings.reviewScope === 'course' && activeCourse
+                              ? { courseId: activeCourse.id }
+                              : {}),
                             ...(practiceTargetIds ? { conceptIds: practiceTargetIds } : {}),
                           })
                         }
@@ -927,6 +1235,63 @@ export function App() {
                   </section>
                 </div>
 
+                {reviewPopoverOpen && (
+                  <section
+                    className="map-stats-popover map-glass-strong"
+                    data-testid="review-scope-popover"
+                    aria-label="review scope"
+                  >
+                    <div className="map-stats-popover-head">
+                      <strong>due reviews</strong>
+                      <button
+                        type="button"
+                        className="icon-close-btn"
+                        aria-label="close review scope"
+                        onClick={() => setReviewPopoverOpen(false)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                    <div className="review-scope-tabs" role="group" aria-label="review queue scope">
+                      <button
+                        type="button"
+                        className={`review-scope-btn${settings.reviewScope === 'all' ? ' active' : ''}`}
+                        data-testid="review-scope-all"
+                        aria-pressed={settings.reviewScope === 'all'}
+                        onClick={() => handleChangeReviewScope('all')}
+                      >
+                        {`all cities (${globalDueIds.length})`}
+                      </button>
+                      <button
+                        type="button"
+                        className={`review-scope-btn${settings.reviewScope === 'course' ? ' active' : ''}`}
+                        data-testid="review-scope-course"
+                        aria-pressed={settings.reviewScope === 'course'}
+                        onClick={() => handleChangeReviewScope('course')}
+                      >
+                        {`${activeLane.shortTitle} (${activeCourseDueIds.length})`}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-block"
+                      data-testid="start-review-cta"
+                      disabled={dueReviewCount === 0}
+                      onClick={() => {
+                        setReviewPopoverOpen(false);
+                        navigate({
+                          name: 'review',
+                          ...(settings.reviewScope === 'course' && activeCourse
+                            ? { courseId: activeCourse.id }
+                            : {}),
+                        });
+                      }}
+                    >
+                      {dueReviewCount > 0 ? `▶ start review (${dueReviewCount})` : '✓ 0 due in scope'}
+                    </button>
+                  </section>
+                )}
+
                 {statsOpen && (
                   <section
                     className="map-stats-popover map-glass-strong"
@@ -943,6 +1308,26 @@ export function App() {
                     <p className="map-stats-popover-meta">
                       {`reviews due (${dueReviewCount}) · ${reviewStatusText}`}
                     </p>
+                    <div className="review-scope-tabs" role="group" aria-label="review queue scope">
+                      <button
+                        type="button"
+                        className={`review-scope-btn${settings.reviewScope === 'all' ? ' active' : ''}`}
+                        data-testid="stats-review-scope-all"
+                        aria-pressed={settings.reviewScope === 'all'}
+                        onClick={() => handleChangeReviewScope('all')}
+                      >
+                        {`all cities (${globalDueIds.length})`}
+                      </button>
+                      <button
+                        type="button"
+                        className={`review-scope-btn${settings.reviewScope === 'course' ? ' active' : ''}`}
+                        data-testid="stats-review-scope-course"
+                        aria-pressed={settings.reviewScope === 'course'}
+                        onClick={() => handleChangeReviewScope('course')}
+                      >
+                        {`${activeLane.shortTitle} (${activeCourseDueIds.length})`}
+                      </button>
+                    </div>
                     {hasUnreadWhatsNew && (
                       <button
                         type="button"
@@ -1000,122 +1385,318 @@ export function App() {
               >
                 <div className="map-cta-main">
                   <div className="map-cta-meta">
-                    {primaryLesson && (
-                      <h2 className="map-cta-title">{primaryLesson.title.toLowerCase()}</h2>
+                    {activeLane.isUpcoming ? (
+                      <>
+                        <h2 className="map-cta-title">{`${activeLane.motif} ${activeLane.title}`}</h2>
+                        <p className="map-cta-sub">
+                          {`upcoming ${activeLane.courseId === 'loop-to-track-arrangement' ? 'wave 2' : 'wave 1'} city · swipe left to return`}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        {primaryLesson && (
+                          <h2 className="map-cta-title">{primaryLesson.title.toLowerCase()}</h2>
+                        )}
+                        {homeSelection?.completed ? (
+                          <p className="map-cta-sub map-cta-sub-good">✓ completed · replay anytime</p>
+                        ) : homeSelection && !homeSelection.unlocked ? (
+                          <p className="map-cta-sub map-cta-sub-warn" data-testid="home-lock-reason">
+                            {blockingDuePrereqs.length > 0
+                              ? `! locked · ${blockingDuePrereqs[0]!.title.toLowerCase()} due now`
+                              : blockingWaitingPrereqs[0]?.dueAt
+                                ? `! locked · ${blockingWaitingPrereqs[0].title.toLowerCase()} ◷ ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)}`
+                                : '! locked · reach box 2 in prereqs'}
+                          </p>
+                        ) : homeSelection?.blockedByZeroHearts ? (
+                          <p className="map-cta-sub map-cta-sub-bad">
+                            {dueReviewCount > 0
+                              ? '× 0 hearts left — pass a review'
+                              : canPractice
+                                ? '× 0 hearts left — finish a drill'
+                                : '× 0 hearts left — refills daily'}
+                          </p>
+                        ) : primaryLesson ? (
+                          <p className="map-cta-sub map-cta-sub-good">
+                            {`▶ ready · ${primaryLesson.estimatedMinutes} min`}
+                          </p>
+                        ) : null}
+                      </>
                     )}
-                    {homeSelection?.completed ? (
-                      <p className="map-cta-sub map-cta-sub-good">✓ completed · replay anytime</p>
-                    ) : homeSelection && !homeSelection.unlocked ? (
-                      <p className="map-cta-sub map-cta-sub-warn" data-testid="home-lock-reason">
-                        {blockingDuePrereqs.length > 0
-                          ? `! locked · ${blockingDuePrereqs[0]!.title.toLowerCase()} due now`
-                          : blockingWaitingPrereqs[0]?.dueAt
-                            ? `! locked · ${blockingWaitingPrereqs[0].title.toLowerCase()} ◷ ${formatReviewDueLabel(blockingWaitingPrereqs[0].dueAt, clockNow)}`
-                            : '! locked · reach box 2 in prereqs'}
-                      </p>
-                    ) : homeSelection?.blockedByZeroHearts ? (
-                      <p className="map-cta-sub map-cta-sub-bad">
-                        {dueReviewCount > 0
-                          ? '× 0 hearts left — pass a review'
-                          : canPractice
-                            ? '× 0 hearts left — finish a drill'
-                            : '× 0 hearts left — refills daily'}
-                      </p>
-                    ) : primaryLesson ? (
-                      <p className="map-cta-sub map-cta-sub-good">
-                        {`▶ ready · ${primaryLesson.estimatedMinutes} min`}
-                      </p>
-                    ) : null}
                   </div>
                   <button
                     type="button"
                     className="btn btn-primary map-cta-btn"
                     data-testid="start-lesson-cta"
-                    disabled={lessonBlocked}
-                    onClick={() =>
+                    disabled={activeLane.isUpcoming || lessonBlocked}
+                    onClick={() => {
+                      if (activeLane.isUpcoming) return;
                       navigate({
                         name: 'lesson',
                         lessonId: primaryLesson?.id ?? 'u1-pulse-and-grid',
-                      })
-                    }
+                      });
+                    }}
                   >
-                    {homeSelection?.completed
-                      ? '↺ replay'
-                      : homeSelection && !homeSelection.unlocked
-                        ? '! locked'
-                        : homeSelection?.blockedByZeroHearts
-                          ? '× 0♥'
-                          : '▶ start'}
+                    {activeLane.isUpcoming
+                      ? 'soon'
+                      : homeSelection?.completed
+                        ? '↺ replay'
+                        : homeSelection && !homeSelection.unlocked
+                          ? '! locked'
+                          : homeSelection?.blockedByZeroHearts
+                            ? '× 0♥'
+                            : '▶ start'}
                   </button>
                 </div>
 
-                {homeSelection && !homeSelection.unlocked && missingPrereqs.length > 0 && (
-                  <ul className="map-dock-prereqs" data-testid="home-prereq-list">
-                    {missingPrereqs.map((prereq) => (
-                      <li className="map-dock-prereq-item" key={prereq.conceptId}>
-                        <span className="map-dock-prereq-name">{prereq.title.toLowerCase()}</span>
-                        <span className="map-dock-prereq-meta">
-                          <span
-                            className={
-                              prereq.isDueNow
-                                ? 'map-dock-prereq-good'
-                                : prereq.dueAt !== undefined
-                                  ? 'map-dock-prereq-warn'
-                                  : ''
-                            }
-                          >
-                            {`box ${prereq.box}/${prereq.requiredBox} · ${
-                              prereq.isDueNow
-                                ? '● due now'
-                                : prereq.dueAt !== undefined
-                                  ? `◷ ${formatReviewDueLabel(prereq.dueAt, clockNow)}`
-                                  : '○ not started'
-                            }`}
+                {!activeLane.isUpcoming &&
+                  homeSelection &&
+                  !homeSelection.unlocked &&
+                  missingPrereqs.length > 0 && (
+                    <ul className="map-dock-prereqs" data-testid="home-prereq-list">
+                      {missingPrereqs.map((prereq) => (
+                        <li className="map-dock-prereq-item" key={prereq.conceptId}>
+                          <span className="map-dock-prereq-name">{prereq.title.toLowerCase()}</span>
+                          <span className="map-dock-prereq-meta">
+                            <span
+                              className={
+                                prereq.isDueNow
+                                  ? 'map-dock-prereq-good'
+                                  : prereq.dueAt !== undefined
+                                    ? 'map-dock-prereq-warn'
+                                    : ''
+                              }
+                            >
+                              {`box ${prereq.box}/${prereq.requiredBox} · ${
+                                prereq.isDueNow
+                                  ? '● due now'
+                                  : prereq.dueAt !== undefined
+                                    ? `◷ ${formatReviewDueLabel(prereq.dueAt, clockNow)}`
+                                    : '○ not started'
+                              }`}
+                            </span>
+                            {prereq.practicedToday && (
+                              <span className="map-dock-prereq-good">✓ drilled today</span>
+                            )}
                           </span>
-                          {prereq.practicedToday && (
-                            <span className="map-dock-prereq-good">✓ drilled today</span>
-                          )}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
               </section>
             );
 
-            const bottomOverlay = inspectedNode ? (
-              <NodeInspectorSheet
-                node={inspectedNode}
-                allNodes={courseMapModel.nodes}
-                dueReviewCount={dueReviewCount}
-                onClose={() => setInspectedLessonId(null)}
-                onJumpToTower={(lessonId) => {
-                  setInspectedLessonId(lessonId);
-                  mapScrollSeqRef.current += 1;
-                  setMapScrollRequest({ lessonId, seq: mapScrollSeqRef.current });
-                }}
-                onNavigate={navigate}
-              />
-            ) : (
-              restingDock
+            const returnTicketReady = Boolean(
+              returnTicket?.prereqConceptId &&
+                (progress.concepts[returnTicket.prereqConceptId]?.box ?? 0) >= UNLOCK_MIN_BOX,
             );
+            const showRecenter =
+              Boolean(showRecenterByCourse[activeLane.courseId]) &&
+              !activeLane.isUpcoming &&
+              !metroDagOpen &&
+              !inspectedNode;
+            const isRestingSplitBar = !metroDagOpen && !returnTicket && !showRecenter;
 
             return (
-              <CourseMapView
-                model={courseMapModel}
-                resolvedTheme={resolvedTheme}
-                inspectedLessonId={inspectedLessonId}
-                hydrated={hydrated}
-                onSelectTower={(lessonId) => {
-                  setInspectedLessonId(lessonId);
-                  setStatsOpen(false);
-                }}
-                onDismissInspect={() => setInspectedLessonId(null)}
-                onMapBackgroundTap={() => setStatsOpen(false)}
-                topOverlay={topOverlay}
-                bottomOverlay={bottomOverlay}
-                scrollRequest={mapScrollRequest}
-              />
+              <div className="course-map-stage">
+                <div
+                  ref={trackRef}
+                  className="city-lanes-track"
+                  data-testid="multi-course-track"
+                  onScroll={() => {
+                    if (suppressTrackScrollRef.current || metroDagOpen) return;
+                    const track = trackRef.current;
+                    if (!track || track.clientWidth === 0) return;
+                    const idx = Math.max(
+                      0,
+                      Math.min(
+                        laneEntries.length - 1,
+                        Math.round(track.scrollLeft / track.clientWidth),
+                      ),
+                    );
+                    const nextLane = laneEntries[idx];
+                    if (nextLane && nextLane.courseId !== activeCourseId) {
+                      persistActiveCourse(nextLane.courseId);
+                      setInspectedLessonId(null);
+                      if (returnTicket?.fromCourseId === nextLane.courseId) {
+                        setReturnTicket(null);
+                      }
+                    }
+                  }}
+                >
+                  {laneEntries.map((lane) => (
+                    <CourseMapLane
+                      key={lane.courseId}
+                      model={lane.model}
+                      cityTheme={lane.cityTheme}
+                      motif={lane.motif}
+                      resolvedTheme={resolvedTheme}
+                      isActive={lane.courseId === activeLane.courseId}
+                      inspectedLessonId={inspectedLessonId}
+                      hydrated={hydrated}
+                      hasTopOverlay
+                      scrollRequest={mapScrollRequest}
+                      sectorJumpRequest={sectorJumpRequest}
+                      onSelectTower={(lessonId) => {
+                        persistActiveCourse(lane.courseId);
+                        setInspectedLessonId(lessonId);
+                        setStatsOpen(false);
+                        setMetroDagOpen(false);
+                        setReviewPopoverOpen(false);
+                      }}
+                      onSelectPortalGate={(gate: MapArrivalGate, targetLessonId: string) => {
+                        handleCrossCourseJump(
+                          gate.sourceCourseId,
+                          gate.sourceLessonId,
+                          lane.courseId,
+                          targetLessonId,
+                          gate.conceptId,
+                        );
+                      }}
+                      onDismissInspect={() => setInspectedLessonId(null)}
+                      onMapBackgroundTap={() => {
+                        setStatsOpen(false);
+                        setReviewPopoverOpen(false);
+                        setMetroDagOpen(false);
+                      }}
+                      onScrollStateChange={handleLaneScrollStateChange}
+                    />
+                  ))}
+                </div>
+
+                <div className="map-edge-vignette-top" aria-hidden="true" />
+                <div className="map-edge-vignette-bottom" aria-hidden="true" />
+                {topOverlay}
+
+                <SectorVerticalRail
+                  items={activeSectorItems}
+                  activeSectorId={
+                    activeSectorByCourse[activeLane.courseId] ??
+                    activeSectorItems[0]?.unitId ??
+                    ''
+                  }
+                  hidden={Boolean(inspectedNode) || metroDagOpen}
+                  onJumpSector={(sec) => {
+                    sectorJumpSeqRef.current += 1;
+                    setActiveSectorByCourse((prev) => ({
+                      ...prev,
+                      [activeLane.courseId]: sec.unitId,
+                    }));
+                    setSectorJumpRequest({
+                      unitId: sec.unitId,
+                      y: sec.y,
+                      courseId: activeLane.courseId,
+                      seq: sectorJumpSeqRef.current,
+                    });
+                  }}
+                />
+
+                <div className="map-thumb-dock">
+                  {showRecenter && courseMapModel.focusLessonId && (
+                    <div className="floating-util-row">
+                      <button
+                        type="button"
+                        className="map-recenter-btn map-glass-strong"
+                        data-testid="map-recenter-btn"
+                        onClick={() => {
+                          mapScrollSeqRef.current += 1;
+                          setMapScrollRequest({
+                            lessonId: courseMapModel.focusLessonId,
+                            courseId: activeLane.courseId,
+                            seq: mapScrollSeqRef.current,
+                          });
+                        }}
+                      >
+                        ◎ active
+                      </button>
+                    </div>
+                  )}
+
+                  {returnTicket && (
+                    <ReturnTicketPill
+                      fromCourseShort={returnTicket.fromCourseShort}
+                      fromLessonTitle={returnTicket.fromLessonTitle}
+                      isReady={returnTicketReady}
+                      onReturn={() => {
+                        const target = returnTicket;
+                        setReturnTicket(null);
+                        persistActiveCourse(target.fromCourseId);
+                        scrollTrackToCourse(target.fromCourseId, true);
+                        setInspectedLessonId(target.fromLessonId);
+                        mapScrollSeqRef.current += 1;
+                        setMapScrollRequest({
+                          lessonId: target.fromLessonId,
+                          courseId: target.fromCourseId,
+                          seq: mapScrollSeqRef.current,
+                        });
+                      }}
+                      onDismiss={() => setReturnTicket(null)}
+                    />
+                  )}
+
+                  {inspectedNode ? (
+                    <NodeInspectorSheet
+                      node={inspectedNode.node}
+                      allNodes={inspectedNode.allNodes}
+                      dueReviewCount={dueReviewCount}
+                      onClose={() => setInspectedLessonId(null)}
+                      onJumpToTower={(lessonId) => {
+                        setInspectedLessonId(lessonId);
+                        mapScrollSeqRef.current += 1;
+                        setMapScrollRequest({
+                          lessonId,
+                          courseId: inspectedNode.courseId,
+                          seq: mapScrollSeqRef.current,
+                        });
+                      }}
+                      onCrossCourseJump={(prereq: MapCrossCoursePrereq, originLessonId: string) => {
+                        handleCrossCourseJump(
+                          prereq.sourceCourseId,
+                          prereq.sourceLessonId,
+                          inspectedNode.courseId,
+                          originLessonId,
+                          prereq.conceptId,
+                        );
+                      }}
+                      onNavigate={navigate}
+                    />
+                  ) : (
+                    <>
+                      {metroDagOpen && (
+                        <MetroDagDrawer
+                          model={metroDagModel}
+                          activeCourseId={activeLane.courseId}
+                          onSelectStation={(courseId) => switchToCourse(courseId, true)}
+                          onSelectBlocker={(blocker: MetroDagBlocker) => {
+                            handleCrossCourseJump(
+                              blocker.targetCourseId,
+                              blocker.targetLessonId,
+                              blocker.originCourseId,
+                              blocker.originLessonId,
+                              blocker.conceptId,
+                            );
+                          }}
+                          onClose={() => setMetroDagOpen(false)}
+                        />
+                      )}
+
+                      <CitySplitBar
+                        lanes={splitBarLanes}
+                        activeCourseId={activeLane.courseId}
+                        metroDagOpen={metroDagOpen}
+                        isResting={isRestingSplitBar}
+                        onSelectLane={(courseId) => switchToCourse(courseId, true)}
+                        onToggleMetroDag={() => {
+                          setMetroDagOpen((open) => !open);
+                          setStatsOpen(false);
+                          setReviewPopoverOpen(false);
+                        }}
+                      />
+
+                      {!metroDagOpen && restingDock}
+                    </>
+                  )}
+                </div>
+              </div>
             );
           })()}
         </main>
@@ -1299,7 +1880,8 @@ export function App() {
           <ReviewScreen
             session={reviewSession}
             progress={progress}
-            course={primaryCourse}
+            course={activeCourse ?? primaryCourse}
+            courses={allCourses}
             now={clockNow}
             pendingFeedbackCount={pendingFeedbackCount}
             onStepComplete={handleReviewStepComplete}
@@ -1316,7 +1898,9 @@ export function App() {
                 ? route.conceptIds
                 : undefined;
             const conceptTitles = new Map(
-              primaryCourse?.concepts.map((c) => [c.id, c.title.toLowerCase()]) ?? [],
+              allCourses.flatMap((course) =>
+                course.concepts.map((c) => [c.id, c.title.toLowerCase()] as const),
+              ),
             );
             const scopedNames = scopedReviewIds
               ? scopedReviewIds.map((id) => conceptTitles.get(id) ?? id).join(', ')
@@ -1328,7 +1912,7 @@ export function App() {
                   .sort()
               : [];
             const scopedPracticeIds = scopedReviewIds?.filter(
-              (id) => (primaryCourse?.pools[id]?.items.length ?? 0) > 0,
+              (id) => allCourses.some((course) => (course.pools[id]?.items.length ?? 0) > 0),
             );
             const emptyPracticeTargetIds =
               scopedPracticeIds && scopedPracticeIds.length > 0
@@ -1713,10 +2297,13 @@ export function App() {
               if (activeNavTab === 'home' && route.name === 'home') {
                 setInspectedLessonId(null);
                 setStatsOpen(false);
-                if (courseMapModel) {
+                setMetroDagOpen(false);
+                setReviewPopoverOpen(false);
+                if (courseMapModel && courseMapModel.focusLessonId) {
                   mapScrollSeqRef.current += 1;
                   setMapScrollRequest({
                     lessonId: courseMapModel.focusLessonId,
+                    courseId: activeLane.courseId,
                     seq: mapScrollSeqRef.current,
                   });
                 }

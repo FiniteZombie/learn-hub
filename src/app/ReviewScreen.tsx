@@ -14,6 +14,7 @@ export interface ReviewScreenProps {
   session: ReviewSession;
   progress: ProgressState;
   course?: CompiledCourse;
+  courses?: readonly CompiledCourse[];
   now?: Date;
   pendingFeedbackCount: number;
   onStepComplete: (result: BlockResult) => void;
@@ -41,6 +42,7 @@ export function ReviewScreen({
   session,
   progress,
   course,
+  courses,
   now,
   pendingFeedbackCount,
   onStepComplete,
@@ -51,7 +53,15 @@ export function ReviewScreen({
   stopAudio,
 }: ReviewScreenProps): React.JSX.Element {
   const isPractice = session.mode === 'practice';
-  const conceptTitles = new Map(course?.concepts.map((c) => [c.id, c.title.toLowerCase()]) ?? []);
+  const conceptTitles = new Map<string, string>();
+  const scopeCourses = courses && courses.length > 0 ? courses : course ? [course] : [];
+  for (const c of scopeCourses) {
+    for (const def of c.concepts) {
+      if (!conceptTitles.has(def.id)) {
+        conceptTitles.set(def.id, def.title.toLowerCase());
+      }
+    }
+  }
   const resolveTitle = (conceptId: string): string => conceptTitles.get(conceptId) ?? conceptId;
   const referenceNow = now ?? new Date();
 

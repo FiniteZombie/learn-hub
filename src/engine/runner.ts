@@ -53,6 +53,8 @@ export interface MissingPrereqDetail {
   isDueNow: boolean;
   practicedToday: boolean;
   teachingLessonId?: string;
+  teachingCourseId?: string;
+  isCrossCourse?: boolean;
 }
 
 export interface UpcomingReviewInfo {
@@ -105,6 +107,8 @@ export function createDefaultSettings(): Settings {
     dailyGoalXp: DEFAULT_DAILY_GOAL_XP,
     cropStatusBarDefault: false,
     themeMode: 'dark',
+    activeCourseId: 'drum-sequencing',
+    reviewScope: 'all',
   });
 }
 
@@ -585,14 +589,29 @@ export function selectHomeLesson(
   };
 }
 
+function toCourseList(
+  input?: CompiledCourse | readonly CompiledCourse[],
+): readonly CompiledCourse[] | undefined {
+  if (!input) return undefined;
+  return Array.isArray(input) ? input : [input as CompiledCourse];
+}
+
+function conceptInCoursesPools(
+  conceptId: string,
+  courses: readonly CompiledCourse[],
+): boolean {
+  return courses.some((course) => course.pools[conceptId] !== undefined);
+}
+
 export function countDueReviews(
   progress: ProgressState,
   nowIso: string = new Date().toISOString(),
-  course?: CompiledCourse,
+  courseOrCourses?: CompiledCourse | readonly CompiledCourse[],
 ): number {
+  const courses = toCourseList(courseOrCourses);
   let count = 0;
   for (const [conceptId, concept] of Object.entries(progress.concepts)) {
-    if (course && course.pools[conceptId] === undefined) {
+    if (courses && !conceptInCoursesPools(conceptId, courses)) {
       continue;
     }
     if (concept.dueAt <= nowIso) {
@@ -607,17 +626,30 @@ export function getMissingPrereqDetails(
   progress: ProgressState,
   lesson: CompiledLesson,
   now: Date = new Date(),
+  allCourses?: readonly CompiledCourse[],
 ): MissingPrereqDetail[] {
   const safeNow = Number.isFinite(now.getTime()) ? now : new Date();
   const nowIso = safeNow.toISOString();
   const todayStudy = toStudyDateString(safeNow);
-  const conceptTitles = new Map(course.concepts.map((c) => [c.id, c.title]));
-  const orderedLessons = getOrderedCourseLessons(course);
+  const scopeCourses = allCourses && allCourses.length > 0 ? allCourses : [course];
+
+  const conceptTitles = new Map<string, string>();
   const teachingLessonByConcept = new Map<string, string>();
-  for (const candidate of orderedLessons) {
-    for (const taughtId of candidate.teaches) {
-      if (!teachingLessonByConcept.has(taughtId)) {
-        teachingLessonByConcept.set(taughtId, candidate.id);
+  const teachingCourseByConcept = new Map<string, string>();
+
+  for (const scopeCourse of scopeCourses) {
+    for (const c of scopeCourse.concepts) {
+      if (!conceptTitles.has(c.id)) {
+        conceptTitles.set(c.id, c.title);
+      }
+    }
+    const orderedLessons = getOrderedCourseLessons(scopeCourse);
+    for (const candidate of orderedLessons) {
+      for (const taughtId of candidate.teaches) {
+        if (!teachingLessonByConcept.has(taughtId)) {
+          teachingLessonByConcept.set(taughtId, candidate.id);
+          teachingCourseByConcept.set(taughtId, scopeCourse.id);
+        }
       }
     }
   }
@@ -641,6 +673,9 @@ export function getMissingPrereqDetails(
         toStudyDateString(practicedAtDate) === todayStudy,
     );
     const teachingLessonId = teachingLessonByConcept.get(conceptId);
+    const teachingCourseId = teachingCourseByConcept.get(conceptId);
+    const isCrossCourse =
+      teachingCourseId !== undefined && teachingCourseId !== course.id;
     missing.push({
       conceptId,
       title: conceptTitles.get(conceptId) ?? conceptId,
@@ -650,6 +685,8 @@ export function getMissingPrereqDetails(
       isDueNow: Boolean(entry && entry.dueAt <= nowIso),
       practicedToday,
       ...(teachingLessonId !== undefined ? { teachingLessonId } : {}),
+      ...(teachingCourseId !== undefined ? { teachingCourseId } : {}),
+      ...(isCrossCourse ? { isCrossCourse: true } : {}),
     });
   }
 
@@ -674,14 +711,24 @@ export function getMissingPrereqDetails(
 
 export function getNextUpcomingReview(
   progress: ProgressState,
-  course?: CompiledCourse,
+  courseOrCourses?: CompiledCourse | readonly CompiledCourse[],
   nowIso: string = new Date().toISOString(),
 ): UpcomingReviewInfo | undefined {
-  const conceptTitles = course ? new Map(course.concepts.map((c) => [c.id, c.title])) : undefined;
+  const courses = toCourseList(courseOrCourses);
+  const conceptTitles = new Map<string, string>();
+  if (courses) {
+    for (const c of courses) {
+      for (const def of c.concepts) {
+        if (!conceptTitles.has(def.id)) {
+          conceptTitles.set(def.id, def.title);
+        }
+      }
+    }
+  }
   let best: UpcomingReviewInfo | undefined;
 
   for (const [conceptId, concept] of Object.entries(progress.concepts)) {
-    if (course && course.pools[conceptId] === undefined) {
+    if (courses && !conceptInCoursesPools(conceptId, courses)) {
       continue;
     }
     if (concept.dueAt <= nowIso) {
@@ -689,7 +736,7 @@ export function getNextUpcomingReview(
     }
     const candidate: UpcomingReviewInfo = {
       conceptId,
-      title: conceptTitles?.get(conceptId) ?? conceptId,
+      title: conceptTitles.get(conceptId) ?? conceptId,
       box: concept.box,
       dueAt: concept.dueAt,
     };

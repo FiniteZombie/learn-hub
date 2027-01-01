@@ -54,10 +54,32 @@ export const UpcomingUnitDefinitionSchema = z
   })
   .describe('Planned future unit rendered as a dimmed horizon district block on the lesson map until authored.');
 
+export const CityThemeIdSchema = z
+  .enum(['circuitry', 'jungle-canopy', 'neon-zen-creek', 'eurorack', 'vinyl-metro'])
+  .describe('Visual synth-city architecture theme assigned to a course map.');
+
+export const CourseWaveSchema = z
+  .enum(['live', 'wave-1', 'wave-2'])
+  .describe('Curriculum rollout wave for a course.');
+
 export const CourseYamlSchema = z
   .object({
     id: CourseIdSchema,
     title: z.string().min(1).describe('Short lowercase course title.'),
+    shortTitle: z
+      .string()
+      .min(1)
+      .optional()
+      .describe('Compact lowercase city label for the split bar and Metro DAG.'),
+    cityTheme: CityThemeIdSchema.default('circuitry').describe(
+      'Visual synth-city architecture theme for this course.',
+    ),
+    wave: CourseWaveSchema.default('live').describe('Curriculum rollout wave.'),
+    motif: z
+      .string()
+      .min(1)
+      .optional()
+      .describe('Single-glyph city motif shown in headers, split bar, and Metro DAG.'),
     summary: z.string().min(1).describe('Brief course overview.'),
     concepts: z
       .array(ConceptDefinitionSchema)
@@ -154,6 +176,10 @@ export const CompiledReviewPoolSchema = z.object({
 export const CompiledCourseSchema = z.object({
   id: CourseIdSchema,
   title: z.string().min(1),
+  shortTitle: z.string().min(1).optional(),
+  cityTheme: CityThemeIdSchema.optional(),
+  wave: CourseWaveSchema.optional(),
+  motif: z.string().min(1).optional(),
   summary: z.string().min(1),
   concepts: z.array(ConceptDefinitionSchema).min(1),
   units: z.array(UnitDefinitionSchema).min(1),
@@ -170,6 +196,8 @@ export const CompiledCurriculumBundleSchema = z
   })
   .describe('Deterministic compiled curriculum artifact emitted by scripts/compile-curriculum.ts.');
 
+export type CityThemeId = z.infer<typeof CityThemeIdSchema>;
+export type CourseWave = z.infer<typeof CourseWaveSchema>;
 export type ConceptDefinition = z.infer<typeof ConceptDefinitionSchema>;
 export type UnitDefinition = z.infer<typeof UnitDefinitionSchema>;
 export type UpcomingUnitDefinition = z.infer<typeof UpcomingUnitDefinitionSchema>;

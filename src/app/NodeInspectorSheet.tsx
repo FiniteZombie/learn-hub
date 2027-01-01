@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { MapTowerNode } from '../engine/index.ts';
+import type { MapCrossCoursePrereq, MapTowerNode } from '../engine/index.ts';
 import type { AppRoute } from './router.ts';
 
 export interface NodeInspectorSheetProps {
@@ -8,6 +8,7 @@ export interface NodeInspectorSheetProps {
   dueReviewCount: number;
   onClose: () => void;
   onJumpToTower: (lessonId: string) => void;
+  onCrossCourseJump?: (prereq: MapCrossCoursePrereq, originLessonId: string) => void;
   onNavigate: (route: AppRoute) => void;
 }
 
@@ -83,6 +84,7 @@ export function NodeInspectorSheet({
   dueReviewCount,
   onClose,
   onJumpToTower,
+  onCrossCourseJump,
   onNavigate,
 }: NodeInspectorSheetProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -123,18 +125,31 @@ export function NodeInspectorSheet({
     .map((id) => nodeById.get(id))
     .filter((candidate): candidate is MapTowerNode => candidate !== undefined);
 
+  const crossPrereqs = node.crossCoursePrereqs ?? [];
+  const unmetCrossPrereqs = crossPrereqs.filter((prereq) => !prereq.met);
   const blockerNodes = prereqNodes.filter((prereq) => prereq.box < 2);
-  const dueBlockerIds = blockerNodes.flatMap((prereq) =>
-    prereq.taughtConcepts.filter((c) => c.box < 2 && c.isDueNow).map((c) => c.conceptId),
-  );
-  const waitingBlockerIds = blockerNodes.flatMap((prereq) =>
-    prereq.taughtConcepts
-      .filter((c) => c.box < 2 && !c.isDueNow && c.dueAt !== undefined)
-      .map((c) => c.conceptId),
-  );
-  const allBlockerConceptIds = blockerNodes.flatMap((prereq) =>
-    prereq.taughtConcepts.filter((c) => c.box < 2).map((c) => c.conceptId),
-  );
+  const dueBlockerIds = [
+    ...unmetCrossPrereqs.filter((p) => p.isDueNow).map((p) => p.conceptId),
+    ...blockerNodes.flatMap((prereq) =>
+      prereq.taughtConcepts.filter((c) => c.box < 2 && c.isDueNow).map((c) => c.conceptId),
+    ),
+  ];
+  const waitingBlockerIds = [
+    ...unmetCrossPrereqs
+      .filter((p) => !p.isDueNow && p.dueAt !== undefined)
+      .map((p) => p.conceptId),
+    ...blockerNodes.flatMap((prereq) =>
+      prereq.taughtConcepts
+        .filter((c) => c.box < 2 && !c.isDueNow && c.dueAt !== undefined)
+        .map((c) => c.conceptId),
+    ),
+  ];
+  const allBlockerConceptIds = [
+    ...unmetCrossPrereqs.map((p) => p.conceptId),
+    ...blockerNodes.flatMap((prereq) =>
+      prereq.taughtConcepts.filter((c) => c.box < 2).map((c) => c.conceptId),
+    ),
+  ];
 
   const dueConceptIds = node.taughtConcepts.filter((c) => c.isDueNow).map((c) => c.conceptId);
   const taughtConceptIds = node.taughtConcepts.map((c) => c.conceptId);
@@ -147,6 +162,7 @@ export function NodeInspectorSheet({
   let primaryLabel = '';
   let primaryDisabled = false;
   let primaryRoute: AppRoute | null = null;
+  let primaryCrossJump: MapCrossCoursePrereq | null = null;
   let secondaryLabel: string | null = null;
   let secondaryRoute: AppRoute | null = null;
 
@@ -196,6 +212,9 @@ export function NodeInspectorSheet({
       } else if (waitingBlockerIds.length > 0) {
         primaryLabel = '◇ practice blocking weak spots';
         primaryRoute = { name: 'practice', conceptIds: waitingBlockerIds };
+      } else if (unmetCrossPrereqs[0] && onCrossCourseJump) {
+        primaryCrossJump = unmetCrossPrereqs[0];
+        primaryLabel = `↗ unblock in ${primaryCrossJump.sourceCourseShort}`;
       } else {
         primaryLabel = '! reach box 2 in prerequisites first';
         primaryDisabled = true;
@@ -275,7 +294,12 @@ export function NodeInspectorSheet({
         data-testid="map-sheet-primary-cta"
         disabled={primaryDisabled}
         onClick={() => {
-          if (!primaryRoute || primaryDisabled) return;
+          if (primaryDisabled) return;
+          if (primaryCrossJump && onCrossCourseJump) {
+            onCrossCourseJump(primaryCrossJump, node.lessonId);
+            return;
+          }
+          if (!primaryRoute) return;
           onClose();
           onNavigate(primaryRoute);
         }}
@@ -326,10 +350,28 @@ export function NodeInspectorSheet({
             </p>
           )}
 
-          {prereqNodes.length > 0 && (
+          {(crossPrereqs.length > 0 || prereqNodes.length > 0) && (
             <div className="map-peek-section">
               <span className="map-peek-section-label">prerequisites</span>
               <div className="map-peek-prereqs">
+                {crossPrereqs.map((prereq) => (
+                  <button
+                    key={`cross-${prereq.conceptId}`}
+                    type="button"
+                    className={`map-prereq-chip${prereq.met ? ' map-prereq-chip-good' : ' map-prereq-chip-warn'}`}
+                    data-testid={`map-cross-prereq-jump-${prereq.sourceLessonId}`}
+                    onClick={() => {
+                      if (onCrossCourseJump) {
+                        onCrossCourseJump(prereq, node.lessonId);
+                      } else {
+                        onJumpToTower(prereq.sourceLessonId);
+                      }
+                    }}
+                  >
+                    <span>{`→ ${prereq.sourceCourseShort}: ${prereq.sourceLessonTitle}`}</span>
+                    <span className="map-prereq-chip-box">{`box ${prereq.box}/${prereq.requiredBox}`}</span>
+                  </button>
+                ))}
                 {prereqNodes.map((prereq) => {
                   const met = prereq.box >= 2;
                   return (
