@@ -1,0 +1,272 @@
+id: kse-u1-keyboard-landmarks
+title: black-key islands & half/whole steps
+summary: navigate the 2+3 black-key islands, octave height vs. chroma, and half vs. whole steps including e-f and b-c.
+estimatedMinutes: 4
+teaches:
+  - keyboard-black-key-landmarks
+uses: []
+steps:
+  - id: kse-u1-keyboard-landmarks-s1-half-vs-whole-ab
+    blockType: audio_ab_compare
+    hints:
+      - listen to the jump from the first note to the second after the low drone.
+      - one clip climbs cleanly by two semitones; the tighter move lands right next door.
+      - the half step feels closer and rubs more tightly against the starting note.
+    props:
+      prompt: which clip steps up a tight 1-semitone half step?
+      focusTag: degree
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: E
+            mode: major
+          bpm: 96
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: E3
+            includeFifth: false
+            durationSec: 1.2
+          events:
+            - voice: keys
+              step: 0
+              notes: [E4]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [F4]
+              durationSteps: 6
+              velocity: x
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: E
+            mode: major
+          bpm: 96
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: E3
+            includeFifth: false
+            durationSec: 1.2
+          events:
+            - voice: keys
+              step: 0
+              notes: [E4]
+              durationSteps: 4
+              velocity: x
+            - voice: keys
+              step: 6
+              notes: [F#4]
+              durationSteps: 6
+              velocity: x
+      correctChoice: A
+      explanation: clip a moves from e to f, a tight 1-semitone half step with no key in between. clip b climbs two semitones from e to f#, a clean whole step.
+
+  - id: kse-u1-keyboard-landmarks-s2-islands-and-steps
+    blockType: markdown_callout
+    props:
+      title: 2+3 black-key islands
+      emphasis: neutral
+      ctaLabel: got it
+      body: |-
+        `c-d-e` wraps the 2-black island; `f-g-a-b` wraps the 3-black island. same letters repeat each octave (same chroma, higher or lower height).
+
+        adjacent keys are half steps — including `e-f` and `b-c` with no black key between them; skipping one key makes a whole step.
+
+        portrait touch keys train visual island geometry and interval distance; 2-hand piano fingering belongs on physical synth keys or op-1 mini-keys.
+      audioPreview:
+        kind: pitched
+        keyContext:
+          tonic: C
+          mode: major
+        bpm: 96
+        bars: 1
+        keysVoice: epiano
+        events:
+          - voice: keys
+            step: 0
+            notes: [C4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 4
+            notes: [E4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 8
+            notes: [F4]
+            durationSteps: 3
+            velocity: x
+          - voice: keys
+            step: 12
+            notes: [F#4]
+            durationSteps: 4
+            velocity: x
+      keyboardPreview:
+        range: 1oct
+        baseOctave: 4
+        keyContext:
+          tonic: C
+          mode: major
+        highlightedNotes: [C4, E4, F4]
+        tonicHighlight: full
+        labelMode: note_names
+
+  - id: kse-u1-keyboard-landmarks-s3-tap-f-landmark
+    blockType: piano_keyboard
+    judge: [pitch]
+    hints:
+      - spot the wider group of three black keys on the right half.
+      - f is the white key touching the left side of that 3-black-key island.
+    props:
+      prompt: tap f directly to the left of the 3-black-key island.
+      keyContext:
+        tonic: C
+        mode: major
+      range: 1oct
+      baseOctave: 4
+      selectionMode: single_note
+      matchMode: exact_midi
+      keysVoice: epiano
+      targetNotes: [F4]
+      tonicHighlight: none
+      labelMode: none
+      showKeyBadge: false
+      allowPlayTarget: false
+      allowDroneToggle: false
+      visualLandmarkDrill: true
+      backingContext:
+        type: none
+      explanation: f always sits directly left of the 3-black-key island, just as c sits directly left of the 2-black-key island.
+
+  - id: kse-u1-keyboard-landmarks-s4-ef-half-step-mc
+    blockType: multiple_choice
+    hints:
+      - compare the highlighted keys on the keyboard strip between e-f and e-f#.
+      - count every key along the top edge, including where a black key is missing.
+    props:
+      prompt: in this 2-bar clip, why is e to f in bar 1 only a half step?
+      shuffleOptions: true
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: E
+          mode: major
+        bpm: 96
+        bars: 2
+        resolveDownbeat: false
+        keysVoice: epiano
+        events:
+          - voice: keys
+            step: 0
+            notes: [E4]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [F4]
+            durationSteps: 6
+            velocity: x
+        bar2Events:
+          - voice: keys
+            step: 0
+            notes: [E4]
+            durationSteps: 4
+            velocity: x
+          - voice: keys
+            step: 6
+            notes: [F#4]
+            durationSteps: 6
+            velocity: x
+      keyboardPreview:
+        range: 1oct
+        baseOctave: 4
+        keyContext:
+          tonic: E
+          mode: major
+        highlightedNotes: [E4, F4, F#4]
+        tonicHighlight: none
+        labelMode: note_names
+      options:
+        - id: no-black-between
+          label: no black key sits between e and f
+        - id: all-white-whole
+          label: adjacent white keys are always two semitones
+          diagnosticTag: misses_missing_black_key_semitone
+        - id: island-mixup
+          label: e and f sit inside the 2-black island
+          diagnosticTag: confuses_2_and_3_black_key_islands
+        - id: height-mixup
+          label: bar 1 plays in a lower octave
+          diagnosticTag: confuses_pitch_height_with_degree
+      correctOptionId: no-black-between
+      explanation: e and f touch directly with no black key between them, making a 1-semitone half step. climbing a whole step from e must step onto f# as heard in bar 2.
+
+  - id: kse-u1-keyboard-landmarks-s5-whole-step-from-e
+    blockType: piano_keyboard
+    judge: [pitch]
+    hints:
+      - count two semitones up from locked e along the top edge of the keys.
+      - e to f is only 1 semitone because no black key sits between them.
+      - step one more semitone past f onto the black key starting the 3-black island.
+    props:
+      prompt: add the note one whole step (2 semitones) above locked e.
+      keyContext:
+        tonic: E
+        mode: major
+      range: 1oct
+      baseOctave: 4
+      selectionMode: pitch_set
+      maxSelected: 2
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      lockedNotes: [E4]
+      targetNotes: [E4, F#4]
+      tonicHighlight: none
+      labelMode: none
+      showKeyBadge: false
+      allowPlayTarget: true
+      allowDroneToggle: false
+      visualLandmarkDrill: true
+      backingContext:
+        type: none
+      explanation: since e to f is only one semitone, moving a full whole step (2 semitones) up from e lands on the black key f#.
+
+  - id: kse-u1-keyboard-landmarks-s6-both-c-octaves
+    blockType: piano_keyboard
+    judge: [pitch]
+    hints:
+      - find the 2-black-key island on the lower manual and on the upper manual.
+      - c is the white key immediately left of each 2-black-key island.
+    props:
+      prompt: tap both c landmarks left of the 2-black-key islands on both manuals.
+      keyContext:
+        tonic: C
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 2
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      targetNotes: [C3, C4]
+      tonicHighlight: none
+      labelMode: none
+      showKeyBadge: false
+      allowPlayTarget: false
+      allowDroneToggle: false
+      visualLandmarkDrill: true
+      backingContext:
+        type: none
+      explanation: c3 on the lower manual and c4 on the upper manual share the same c chroma one octave apart, anchored left of each 2-black-key island.

@@ -21,7 +21,11 @@
     "four-beat-cell-rearrangement",
     "dembow-skeleton",
     "electronic-cumbia-skeleton",
-    "cross-genre-groove-transfer"
+    "cross-genre-groove-transfer",
+    "keyboard-black-key-landmarks",
+    "tonic-home-gravity",
+    "root-fifth-anchor",
+    "major-minor-third-switch"
   ],
   "lessons": [
     "u1-pulse-and-grid",
@@ -45,7 +49,11 @@
     "u4-breakcore-cell-chops",
     "u5-dembow-skeleton",
     "u5-electronic-cumbia",
-    "u5-live-groove-transfer"
+    "u5-live-groove-transfer",
+    "kse-u1-keyboard-landmarks",
+    "kse-u1-tonic-home-gravity",
+    "kse-u1-fifth-anchor-frame",
+    "kse-u1-major-minor-third-switch"
   ],
   "renamed": {
     "concepts": {},

@@ -1,0 +1,300 @@
+conceptId: major-minor-third-switch
+items:
+  - id: major-minor-third-switch-p1-octave-chroma-g-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: which clip lands on bright major 3 even though it sits lower?
+      focusTag: degree
+      correctChoice: B
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: major
+          bpm: 94
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: G3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: bass
+              step: 0
+              notes: [G2]
+              durationSteps: 16
+              velocity: x
+            - voice: pad
+              step: 0
+              notes: [G3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [Bb4]
+              durationSteps: 10
+              velocity: X
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: G
+            mode: major
+          bpm: 94
+          swing: 0
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: G3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: bass
+              step: 0
+              notes: [G2]
+              durationSteps: 16
+              velocity: x
+            - voice: pad
+              step: 0
+              notes: [G3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [B3]
+              durationSteps: 10
+              velocity: X
+      explanation: major 3 stays bright even an octave lower, while minor b3 stays dark even when played high above the drone.
+    hints:
+      - ignore which note sits higher in register and listen to its mood against the drone.
+      - one clip plays a high note that pulls dark against home while the lower note opens bright.
+      - pick the lower-register note that settles into a warm, open major color.
+    variation:
+      keys: [E, F, G, A]
+      keysVoices: [epiano]
+
+  - id: major-minor-third-switch-p2-minor-to-major-flip-mc
+    blockType: multiple_choice
+    props:
+      prompt: in this 2-bar clip, what single change brightens bar 2 into major?
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: G
+          mode: minor
+        bpm: 96
+        swing: 0
+        bars: 2
+        resolveDownbeat: false
+        kit: '808'
+        keysVoice: epiano
+        drums:
+          kick: X...|....|x...|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [G3, Bb3, D4]
+            durationSteps: 12
+            velocity: x
+            strumMs: 60
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [G3, B3, D4]
+            durationSteps: 12
+            velocity: x
+            strumMs: 60
+      options:
+        - id: raises-b3-to-3
+          label: only the middle note rises 1 semitone (b3 to 3)
+        - id: lowers-3-to-b3
+          label: only the middle note drops 1 semitone (3 to b3)
+          diagnosticTag: confuses_major_and_minor_third
+        - id: shifts-fifth-to-fourth
+          label: the top anchor shifts down from 5 to 4
+          diagnosticTag: mistakes_fourth_for_fifth
+        - id: lifts-whole-chord-octave
+          label: the entire chord jumps up an octave
+          diagnosticTag: confuses_pitch_height_with_degree
+      correctOptionId: raises-b3-to-3
+      shuffleOptions: true
+      explanation: the 1-5 shell and bass groove stay locked across both bars; raising only the middle tone 1 semitone from b3 to 3 opens bar 2 into major.
+    hints:
+      - listen to the rolled chord on beat 1 of bar 1 and bar 2 while the bass stays identical.
+      - the lowest and highest notes of the chord stay fixed across both bars.
+      - hear the middle tone step upward by 1 semitone to brighten the triad.
+    variation:
+      keys: [F, G, A, C]
+      bpm: [88, 108]
+      keysVoices: [epiano]
+
+  - id: major-minor-third-switch-p3-place-bright-3-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: hear bright 1-3-5 and place major 3 inside the locked 1-5 shell.
+      keyContext:
+        tonic: F
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 3
+      matchMode: exact_midi
+      playbackStyle: arpeggio_then_block
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: degrees
+      showKeyBadge: true
+      lockedNotes: [F3, C4]
+      targetNotes: [F3, A3, C4]
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: drone
+        tonicNote: F3
+        includeFifth: true
+        durationSec: 1.4
+      explanation: major 3 sits 4 semitones above 1 inside the locked 1-5 shell, turning the hollow fifth into a bright major triad.
+    hints:
+      - tap play target and listen for the middle tone opening the hollow 1-5 shell.
+      - count 4 semitones up from the locked tonic 1 across both white and black keys.
+      - pick the bright major 3 sitting 1 semitone higher than dark b3.
+    variation:
+      keys: [E, F, G, A]
+      keysVoices: [epiano]
+
+  - id: major-minor-third-switch-p4-flip-major-to-minor-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: darken the chord by moving bright 3 down 1 semitone to b3.
+      keyContext:
+        tonic: D
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 3
+      matchMode: exact_midi
+      playbackStyle: arpeggio_then_block
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: note_names
+      showKeyBadge: true
+      lockedNotes: [D4, A4]
+      starterNotes: ['F#4']
+      targetNotes: [D4, F4, A4]
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: drone
+        tonicNote: D3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: the locked 1-5 shell stays put; stepping only the middle tone down 1 semitone from 3 to b3 flips bright major into dark minor.
+    hints:
+      - compare play mine with play target—the outer 1 and 5 anchors are already locked.
+      - tap the pre-selected middle note to clear it, then choose the adjacent key to its left.
+      - drop that middle tone 1 semitone from 3 to b3 so the triad turns dark.
+    variation:
+      keys: [C, D, E]
+      keysVoices: [epiano]
+
+  - id: major-minor-third-switch-p5-bare-bright-3-groove-kb
+    blockType: piano_keyboard
+    judge: [pitch]
+    props:
+      prompt: hear the target over the groove and lock bright major 3 on bare keys.
+      keyContext:
+        tonic: G
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      keysVoice: epiano
+      targetNotes: [B3]
+      backingContext:
+        type: groove
+        bpm: 96
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: X...|....|x...|..x.
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 24
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 28
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+      explanation: the 1-5 bass groove leaves the third open; bright major 3 sits 4 semitones above the dotted tonic in either octave.
+    hints:
+      - spot the neutral dot marking tonic 1 on the bare keys before counting up.
+      - count 4 semitones above the tonic dot across both white and black keys.
+      - audition your choice against the groove—major 3 rings bright rather than dark like b3.
+    variation:
+      keys: [F, G, A, C]
+      bpm: [88, 108]
+      keysVoices: [epiano]

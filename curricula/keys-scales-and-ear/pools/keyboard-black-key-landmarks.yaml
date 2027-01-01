@@ -1,0 +1,183 @@
+conceptId: keyboard-black-key-landmarks
+items:
+  - id: keyboard-black-key-landmarks-p1-bc-half-whole-ab
+    blockType: audio_ab_compare
+    hints:
+      - listen right after the b drone fades—both clips begin on b and step upward.
+      - a half step hugs b with tight narrow tension; a whole step opens a cleaner 2-semitone stride.
+      - pick the clip whose second note lands wider and more open above the starting b.
+    variation:
+      keysVoices: [epiano]
+    props:
+      prompt: which clip climbs a whole step (2 semitones) above b?
+      focusTag: degree
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext: { tonic: B, mode: major }
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: B3
+            includeFifth: false
+            durationSec: 1.2
+          events:
+            - { voice: keys, step: 0, notes: [B3], durationSteps: 4, velocity: x }
+            - { voice: keys, step: 6, notes: ['C#4'], durationSteps: 6, velocity: x }
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext: { tonic: B, mode: major }
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: B3
+            includeFifth: false
+            durationSec: 1.2
+          events:
+            - { voice: keys, step: 0, notes: [B3], durationSteps: 4, velocity: x }
+            - { voice: keys, step: 6, notes: [C4], durationSteps: 6, velocity: x }
+      correctChoice: A
+      explanation: >-
+        clip a climbs 2 semitones from b to c# for a crisp whole step, while clip b
+        moves just 1 semitone across the white-to-white b-c gap.
+
+  - id: keyboard-black-key-landmarks-p2-bc-gap-mc
+    blockType: multiple_choice
+    hints:
+      - compare the space between b and c on the keyboard strip against other white-key pairs.
+      - count every key along the top edge—both white and black—starting from b.
+      - bar 1 moves 1 adjacent key (half step), while bar 2 moves 2 keys total (whole step).
+    variation:
+      keysVoices: [epiano]
+    props:
+      prompt: in this 2-bar clip, why must bar 2 climb onto c# for a whole step above b?
+      shuffleOptions: true
+      audio:
+        kind: pitched
+        keyContext: { tonic: B, mode: major }
+        bpm: 94
+        bars: 2
+        resolveDownbeat: false
+        keysVoice: epiano
+        events:
+          - { voice: keys, step: 0, notes: [B3], durationSteps: 4, velocity: x }
+          - { voice: keys, step: 6, notes: [C4], durationSteps: 6, velocity: x }
+        bar2Events:
+          - { voice: keys, step: 0, notes: [B3], durationSteps: 4, velocity: x }
+          - { voice: keys, step: 6, notes: ['C#4'], durationSteps: 6, velocity: x }
+      keyboardPreview:
+        range: 2oct_stacked
+        baseOctave: 3
+        keyContext: { tonic: B, mode: major }
+        highlightedNotes: [B3, C4, 'C#4']
+        tonicHighlight: none
+        labelMode: note_names
+      options:
+        - id: no-black-bc
+          label: no black key sits between b and c, so b to c is 1 semitone
+        - id: bc-already-whole
+          label: every white-key pair spans a whole step, so c# overshoots by 1 semitone
+          diagnosticTag: misses_missing_black_key_semitone
+        - id: island-mixup
+          label: b sits left of the 2-black island, shifting the whole step onto c#
+          diagnosticTag: confuses_2_and_3_black_key_islands
+        - id: higher-needs-black
+          label: crossing into a higher octave always requires a black key to stay bright
+          diagnosticTag: confuses_pitch_height_with_degree
+      correctOptionId: no-black-bc
+      explanation: >-
+        b and c touch directly with no black key between them, so b to c is only 1
+        semitone; reaching a 2-semitone whole step above b takes one more semitone onto c#.
+
+  - id: keyboard-black-key-landmarks-p3-tap-d-landmark
+    blockType: piano_keyboard
+    judge: [pitch]
+    hints:
+      - find the tighter cluster of two black keys on the left side of the octave.
+      - c sits just left of that 2-black-key pair; d sits directly inside it.
+      - tap the single white key tucked right between those two black keys.
+    props:
+      prompt: tap d tucked right between the 2-black-key island.
+      keyContext: { tonic: C, mode: major }
+      range: 1oct
+      baseOctave: 4
+      selectionMode: single_note
+      matchMode: exact_midi
+      keysVoice: epiano
+      targetNotes: [D4]
+      tonicHighlight: none
+      labelMode: none
+      showKeyBadge: false
+      allowPlayTarget: false
+      backingContext:
+        type: none
+      visualLandmarkDrill: true
+      explanation: >-
+        d sits centered inside every 2-black-key island, with c directly to its left
+        and e directly to its right.
+
+  - id: keyboard-black-key-landmarks-p4-whole-step-from-b
+    blockType: piano_keyboard
+    judge: [pitch]
+    hints:
+      - locked b sits at the right edge of the lower manual; step upward onto the upper manual.
+      - count 2 adjacent keys upward, including both white and black keys.
+      - stepping onto white c is only 1 semitone—move one more semitone onto the black key beside c.
+    props:
+      prompt: place a whole step (2 semitones) above locked b across the b-c gap.
+      keyContext: { tonic: B, mode: major }
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 2
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      lockedNotes: [B3]
+      targetNotes: [B3, 'C#4']
+      tonicHighlight: none
+      labelMode: none
+      showKeyBadge: false
+      allowPlayTarget: true
+      backingContext:
+        type: none
+      visualLandmarkDrill: true
+      explanation: >-
+        because no black key sits between b and c, moving from b to c is 1 semitone;
+        climbing one semitone further onto c# completes the 2-semitone whole step.
+
+  - id: keyboard-black-key-landmarks-p5-both-f-octaves
+    blockType: piano_keyboard
+    judge: [pitch]
+    hints:
+      - locate the wider cluster of three black keys on each manual.
+      - c sits left of the 2-black-key pair; f sits left of the 3-black-key trio.
+      - tap the white key directly left of the 3-black-key island on both manuals.
+    props:
+      prompt: tap both f landmarks left of the 3-black-key islands on both manuals.
+      keyContext: { tonic: C, mode: major }
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 2
+      matchMode: exact_midi
+      playbackStyle: arpeggio
+      keysVoice: epiano
+      targetNotes: [F3, F4]
+      tonicHighlight: none
+      labelMode: none
+      showKeyBadge: false
+      allowPlayTarget: false
+      backingContext:
+        type: none
+      visualLandmarkDrill: true
+      explanation: >-
+        f always sits directly to the left of every 3-black-key island, repeating
+        in the same visual spot on both the lower and upper manuals an octave apart.

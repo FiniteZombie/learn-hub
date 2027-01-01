@@ -1,0 +1,433 @@
+id: kse-u1-major-minor-third-switch
+title: major/minor third switch (3 vs. b3)
+summary: hear bright 3 vs. dark b3 inside a 1-5 shell and flip the 1-semitone switch across keys.
+estimatedMinutes: 5
+teaches:
+  - major-minor-third-switch
+uses:
+  - root-fifth-anchor
+steps:
+  - id: kse-u1-major-minor-third-switch-s1-bright-vs-dark-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: over the same c-g shell, which clip switches to dark minor (b3)?
+      focusTag: degree
+      correctChoice: B
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: major
+          bpm: 96
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: C3
+            includeFifth: true
+            durationSec: 1.4
+          drums:
+            kick: X...|....|x...|....
+            hat: x.x.|x.x.|x.x.|x.x.
+          events:
+            - voice: pad
+              step: 0
+              notes: [C3, G3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [E4]
+              durationSteps: 4
+              velocity: X
+            - voice: keys
+              step: 6
+              notes: [C4, E4, G4]
+              durationSteps: 10
+              velocity: x
+              strumMs: 60
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: C
+            mode: major
+          bpm: 96
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: C3
+            includeFifth: true
+            durationSec: 1.4
+          drums:
+            kick: X...|....|x...|....
+            hat: x.x.|x.x.|x.x.|x.x.
+          events:
+            - voice: pad
+              step: 0
+              notes: [C3, G3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 0
+              notes: [Eb4]
+              durationSteps: 4
+              velocity: X
+            - voice: keys
+              step: 6
+              notes: [C4, Eb4, G4]
+              durationSteps: 10
+              velocity: x
+              strumMs: 60
+      explanation: the darker clip drops the middle note 1 semitone from e (3) to eb (b3), flipping the neutral c-g shell from bright major to dark minor.
+    hints:
+      - focus on the single note that enters first over the c-g drone.
+      - listen to the rolled chord right after—one stays open and bright, the other turns dark.
+
+  - id: kse-u1-major-minor-third-switch-s2-third-switch-rule
+    blockType: markdown_callout
+    props:
+      title: one semitone flips the mood
+      emphasis: tip
+      ctaLabel: got it
+      body: |
+        inside a neutral `1-5` shell, one semitone sets the mood: `3` (+4 semitones above `1`) sounds bright major, while `b3` (+3 semitones) turns it dark minor.
+
+        always count every white and black key along the top edge so `e-f` and `b-c` never trip you up.
+
+        pitch identity—not high vs. low octave—decides bright vs. dark. finish this lesson to unlock chords & progressions.
+      audioPreview:
+        kind: pitched
+        keyContext:
+          tonic: C
+          mode: major
+        bpm: 96
+        bars: 1
+        keysVoice: epiano
+        events:
+          - voice: pad
+            step: 0
+            notes: [C3, G3]
+            durationSteps: 16
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [C4, E4, G4]
+            durationSteps: 6
+            velocity: x
+            strumMs: 60
+          - voice: keys
+            step: 8
+            notes: [C4, Eb4, G4]
+            durationSteps: 8
+            velocity: x
+            strumMs: 60
+      keyboardPreview:
+        range: 1oct
+        baseOctave: 4
+        keyContext:
+          tonic: C
+          mode: major
+        highlightedNotes: [C4, Eb4, E4, G4]
+        tonicHighlight: full
+        labelMode: note_names
+
+  - id: kse-u1-major-minor-third-switch-s3-shell-flip-mc
+    blockType: multiple_choice
+    props:
+      prompt: in this 2-bar clip, what single change turns bar 2 dark minor?
+      shuffleOptions: true
+      audio:
+        kind: pitched
+        keyContext:
+          tonic: A
+          mode: major
+        bpm: 96
+        bars: 2
+        resolveDownbeat: false
+        keysVoice: epiano
+        drums:
+          kick: X...|....|x...|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [A2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [A2]
+            durationSteps: 6
+            velocity: x
+          - voice: bass
+            step: 14
+            notes: [E2]
+            durationSteps: 2
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [A3, C#4, E4]
+            durationSteps: 6
+            velocity: x
+            strumMs: 60
+          - voice: keys
+            step: 8
+            notes: [A3, C#4, E4]
+            durationSteps: 6
+            velocity: x
+            strumMs: 60
+        bar2Events:
+          - voice: bass
+            step: 0
+            notes: [A2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [A2]
+            durationSteps: 6
+            velocity: x
+          - voice: keys
+            step: 0
+            notes: [A3, C4, E4]
+            durationSteps: 6
+            velocity: x
+            strumMs: 60
+          - voice: keys
+            step: 8
+            notes: [A3, C4, E4]
+            durationSteps: 6
+            velocity: x
+            strumMs: 60
+      options:
+        - id: drops-third-semitone
+          label: only the middle note drops 1 semitone (3 to b3)
+        - id: raises-third
+          label: the middle note rises 1 semitone from b3 to 3
+          diagnosticTag: confuses_major_and_minor_third
+        - id: changes-fifth
+          label: the top 5th drops down to degree 4
+          diagnosticTag: mistakes_fourth_for_fifth
+        - id: drops-octave
+          label: the whole chord shifts down an octave
+          diagnosticTag: confuses_pitch_height_with_degree
+      correctOptionId: drops-third-semitone
+      explanation: both bars keep the exact same a-e shell (1 and 5); only c# (3) drops 1 semitone to c (b3) to flip bar 2 dark minor.
+    hints:
+      - listen to the bass and outer shell notes across bar 1 and bar 2—they stay locked.
+      - bar 1 starts bright major, then a single inner voice moves slightly lower in bar 2.
+
+  - id: kse-u1-major-minor-third-switch-s4-place-b3-c
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: hear dark minor 1-b3-5 and place b3 inside the locked c-g shell.
+      keyContext:
+        tonic: C
+        mode: minor
+      range: 1oct
+      baseOctave: 4
+      selectionMode: pitch_set
+      maxSelected: 3
+      matchMode: exact_midi
+      playbackStyle: arpeggio_then_block
+      keysVoice: epiano
+      tonicHighlight: full
+      labelMode: degrees
+      showKeyBadge: true
+      lockedNotes: [C4, G4]
+      targetNotes: [C4, Eb4, G4]
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: drone
+        tonicNote: C3
+        includeFifth: true
+        durationSec: 1.4
+      explanation: eb sits 3 semitones above c—counting db (1), d (2), eb (3) along the top edge locks dark minor b3.
+    hints:
+      - tap play target to hear how dark b3 sits inside the locked c-g shell.
+      - count 3 semitones up from c, touching every white and black key along the top edge.
+      - dark minor b3 in c lands on the black key directly left of e.
+
+  - id: kse-u1-major-minor-third-switch-s5-flip-d-minor-to-major
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: flip d minor bright by moving b3 (f) up 1 semitone to 3.
+      keyContext:
+        tonic: D
+        mode: major
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: pitch_set
+      maxSelected: 3
+      matchMode: exact_midi
+      playbackStyle: arpeggio_then_block
+      keysVoice: epiano
+      tonicHighlight: dot
+      labelMode: note_names
+      showKeyBadge: true
+      lockedNotes: [D4, A4]
+      starterNotes: [F4]
+      targetNotes: [D4, F#4, A4]
+      allowPlayTarget: true
+      allowDroneToggle: true
+      backingContext:
+        type: drone
+        tonicNote: D3
+        includeFifth: false
+        durationSec: 1.4
+      explanation: raising f up 1 semitone to f# (+4 semitones above d) flips the d-a shell bright major—e to f has no black key, so 3 climbs onto f#.
+    hints:
+      - tap play mine, then play target to hear how the middle note lifts brighter.
+      - unselect f first, then tap the key 1 semitone above it.
+      - remember e-f has no black key, so +4 semitones from d climbs onto the black key above f.
+
+  - id: kse-u1-major-minor-third-switch-s6-octave-chroma-ab
+    blockType: audio_ab_compare
+    props:
+      prompt: ignore high vs. low register — which clip sounds dark minor (b3)?
+      focusTag: degree
+      correctChoice: A
+      clipA:
+        label: clip a
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: F
+            mode: minor
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: F3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: bass
+              step: 0
+              notes: [F2]
+              durationSteps: 16
+              velocity: x
+            - voice: pad
+              step: 0
+              notes: [F3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [Ab4]
+              durationSteps: 10
+              velocity: X
+      clipB:
+        label: clip b
+        audio:
+          kind: pitched
+          keyContext:
+            tonic: F
+            mode: minor
+          bpm: 94
+          bars: 1
+          keysVoice: epiano
+          contextIntro:
+            type: drone
+            tonicNote: F3
+            includeFifth: true
+            durationSec: 1.4
+          events:
+            - voice: bass
+              step: 0
+              notes: [F2]
+              durationSteps: 16
+              velocity: x
+            - voice: pad
+              step: 0
+              notes: [F3]
+              durationSteps: 16
+              velocity: x
+            - voice: keys
+              step: 4
+              notes: [A3]
+              durationSteps: 10
+              velocity: X
+      explanation: even up in a higher octave, ab (b3) darkens the f drone, while lower a (3) still rings bright major—pitch chroma decides the mood.
+    hints:
+      - ignore whether the keys note sits high or low in register.
+      - listen to how each note reacts against the f drone—bright 3 feels open while dark b3 pulls moody in any octave.
+
+  - id: kse-u1-major-minor-third-switch-s7-capstone-g-b3
+    blockType: piano_keyboard
+    judge:
+      - pitch
+    props:
+      prompt: hear the target over the g groove and lock minor b3 on bare keys.
+      keyContext:
+        tonic: G
+        mode: minor
+      range: 2oct_stacked
+      baseOctave: 3
+      selectionMode: single_note
+      matchMode: pitch_class
+      tonicHighlight: dot
+      labelMode: none
+      showKeyBadge: true
+      allowPlayTarget: true
+      allowDroneToggle: true
+      keysVoice: epiano
+      targetNotes: [Bb3]
+      backingContext:
+        type: groove
+        bpm: 96
+        swing: 0
+        bars: 2
+        kit: '808'
+        drums:
+          kick: X...|....|x.x.|....
+          snare: ....|x...|....|x...
+          hat: x.x.|x.x.|x.x.|x.x.
+        events:
+          - voice: bass
+            step: 0
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 8
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 12
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 16
+            notes: [G2]
+            durationSteps: 6
+            velocity: X
+          - voice: bass
+            step: 24
+            notes: [D3]
+            durationSteps: 4
+            velocity: x
+          - voice: bass
+            step: 28
+            notes: [G2]
+            durationSteps: 4
+            velocity: x
+      explanation: bb sits 3 semitones above g (ab 1, a 2, bb 3) and locks dark minor b3 against the g-d groove in either octave.
+    hints:
+      - find the dot marking g, then tap play target to hear dark b3 over the groove.
+      - count 3 semitones up from g along the top edge, including black and white keys.
+      - minor b3 in g lands on the black key right above a.

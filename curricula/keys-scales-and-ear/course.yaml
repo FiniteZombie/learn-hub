@@ -1,0 +1,46 @@
+id: keys-scales-and-ear
+title: keys, scales & ear
+shortTitle: keys
+cityTheme: jungle-canopy
+wave: wave-1
+motif: "❖"
+summary: functional ear training, keyboard black-key geometry, and practical scale and mode fluency for daily jams.
+concepts:
+  - id: keyboard-black-key-landmarks
+    title: black-key islands & half/whole steps
+    summary: orient by 2+3 black-key islands, octave chroma equivalence, and half- vs. whole-step geometry including e-f and b-c.
+  - id: tonic-home-gravity
+    title: tonic home gravity (1)
+    summary: hear tonal center 1 as resting gravity inside a moving groove and find tonic by ear on the keyboard.
+  - id: root-fifth-anchor
+    title: root-fifth anchor frame (1-5)
+    summary: hear the hollow stability of degree 5 against 1 vs. 4 and lock 5 across white- and black-key roots.
+  - id: major-minor-third-switch
+    title: major/minor third switch (3 vs. b3)
+    summary: hear and flip the 1-semitone switch between bright 3 and dark b3 inside a 1-5 shell across keys and octaves.
+units:
+  - id: unit-1-tonic-and-third
+    title: tonic gravity, 1-5 anchors & the 3/b3 switch
+    summary: orient on 2+3 black-key islands, hear tonal home (1) inside a groove, lock the 5 anchor across roots, and flip the 3/b3 mood switch.
+    lessonIds:
+      - kse-u1-keyboard-landmarks
+      - kse-u1-tonic-home-gravity
+      - kse-u1-fifth-anchor-frame
+      - kse-u1-major-minor-third-switch
+upcomingUnits:
+  - id: unit-2-pentatonics-and-degrees
+    title: pentatonic frames & functional scale degrees
+    summary: build minor and major pentatonic jam nets, then hear full 7-note major and natural minor tendency pulls.
+    lessonCount: 4
+  - id: unit-3-non-c-key-tentpoles
+    title: visual black-key tentpoles across real keys
+    summary: retire the all-white crutch with 1-accidental, sharp, and flat key black-key tentpoles plus relative vs. parallel shifts.
+    lessonCount: 4
+  - id: unit-4-dorian-and-mixolydian
+    title: "modal color: dorian & mixolydian"
+    summary: hear and build dorian (+6) and mixolydian (+b7) via parallel single-degree switches across practical jam keys.
+    lessonCount: 4
+  - id: unit-5-modal-ear-and-key-switching
+    title: modal ear compass & live jam key hunting
+    summary: classify all four core modes in two ear steps, hunt tonic on non-tonic-start grooves, and track mid-song mode shifts.
+    lessonCount: 3
