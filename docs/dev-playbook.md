@@ -262,7 +262,6 @@ Unordered, pull-when-wanted menu (zero session numbers, zero mandatory bookkeepi
   - Automatic GitHub Gist progress sync (currently local IndexedDB + 1-tap JSON export/import).
   - Separate OTA curriculum sync outside Workbox app builds.
   - Procedural / code-based review generators (currently 4–6 authored pool items + randomized variation ranges).
-  - Bluetooth audio latency offset & device-change recovery (grading never judges live tap timing).
   - Landscape / tablet split-pane layouts (currently portrait `360–411 px` WebAPK).
 
 ### environment reference (already configured)

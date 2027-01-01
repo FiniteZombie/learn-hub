@@ -1,0 +1,6 @@
+date: "2027-01-01"
+timestamp: "2027-01-01T10:51:01Z"
+summary: add settings audio sync card with auto/manual latency toggle, blinking visual click beacon, tap-to-click calibration pad, and arrow nudge controls.
+feedbackIds:
+  - fb-mycudwmi-1z38it
+placeholders: []

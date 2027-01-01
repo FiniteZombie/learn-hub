@@ -2,13 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 import {
+  clampAudioLatencyMs,
   playCelebrationFanfare,
   playPatternAudio,
   setAudioLatencyConfig,
+  stopCalibrationClick,
   stopCelebrationFanfare,
   stopPatternAudio,
 } from '../audio/index.ts';
-import type { FanfareKind } from '../audio/index.ts';
+import type { AudioLatencyMode, FanfareKind } from '../audio/index.ts';
 import { BlockRenderer, PlaygroundView } from '../blocks/index.ts';
 import {
   FeedbackFlagButton,
@@ -87,6 +89,7 @@ import {
   getPrimaryCourse,
 } from './curriculumData.ts';
 import { SandboxView } from '../sandbox/index.ts';
+import { AudioLatencyCalibrator } from './AudioLatencyCalibrator.tsx';
 import { CELEBRATION_DURATION_MS, CelebrationOverlay } from './CelebrationOverlay.tsx';
 import { CitySplitBar, ReturnTicketPill } from './CitySplitBar.tsx';
 import type { CitySplitLaneSummary } from './CitySplitBar.tsx';
@@ -178,6 +181,8 @@ export function App() {
   routeRef.current = route;
   const progressRef = useRef<ProgressState>(progress);
   progressRef.current = progress;
+  const settingsRef = useRef<Settings>(settings);
+  settingsRef.current = settings;
   const hydratedRef = useRef<boolean>(hydrated);
   hydratedRef.current = hydrated;
   const reviewSessionKeyRef = useRef<string | null>(null);
@@ -193,6 +198,8 @@ export function App() {
   const [draftCropDefault, setDraftCropDefault] = useState<boolean>(false);
   const [feedbackUploadStatus, setFeedbackUploadStatus] = useState<string>('');
   const [feedbackUploadError, setFeedbackUploadError] = useState<string>('');
+  const [audioSyncStatus, setAudioSyncStatus] = useState<string>('');
+  const [audioSyncError, setAudioSyncError] = useState<string>('');
   const [appearanceStatus, setAppearanceStatus] = useState<string>('');
   const [appearanceError, setAppearanceError] = useState<string>('');
   const [dailyGoalStatus, setDailyGoalStatus] = useState<string>('');
@@ -264,6 +271,9 @@ export function App() {
   const navigate = useCallback(
     (next: AppRoute) => {
       stopPatternAudio();
+      if (next.name !== 'settings') {
+        stopCalibrationClick();
+      }
       clearCelebration();
       const targetHash = routeToHash(next);
       if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
@@ -335,6 +345,7 @@ export function App() {
         }
         setPersistedStorage(persisted);
         setProgress(loadedProgress);
+        settingsRef.current = loadedSettings;
         setSettings(loadedSettings);
         const validCourseIds = new Set(ROADMAP_COURSES.map((c) => c.id));
         if (validCourseIds.has(loadedSettings.activeCourseId)) {
@@ -392,8 +403,11 @@ export function App() {
   useEffect(() => {
     const onHashChange = () => {
       stopPatternAudio();
-      clearCelebration();
       const next = parseHashRoute(window.location.hash);
+      if (next.name !== 'settings') {
+        stopCalibrationClick();
+      }
+      clearCelebration();
       setRoute(next);
       if (next.name === 'feedback-share') {
         void checkSharedImages();
@@ -468,6 +482,9 @@ export function App() {
     setStatsOpen(false);
     setMetroDagOpen(false);
     setReviewPopoverOpen(false);
+    if (route.name !== 'settings') {
+      stopCalibrationClick();
+    }
   }, [route.name]);
 
   useEffect(() => {
@@ -703,9 +720,10 @@ export function App() {
       setAppearanceStatus('');
       setResolvedTheme(applyThemeToDocument(themeMode));
       const nextSettings: Settings = {
-        ...settings,
+        ...settingsRef.current,
         themeMode,
       };
+      settingsRef.current = nextSettings;
       setSettings(nextSettings);
       try {
         await saveSettings(nextSettings);
@@ -714,7 +732,36 @@ export function App() {
         setAppearanceError('failed to save theme');
       }
     },
-    [settings],
+    [],
+  );
+
+  const handleChangeAudioLatency = useCallback(
+    async (next: { audioLatencyMode: AudioLatencyMode; manualAudioLatencyMs: number }) => {
+      setAudioSyncError('');
+      const clampedMs = clampAudioLatencyMs(next.manualAudioLatencyMs);
+      setAudioLatencyConfig({
+        mode: next.audioLatencyMode,
+        manualLatencyMs: clampedMs,
+      });
+      const nextSettings: Settings = {
+        ...settingsRef.current,
+        audioLatencyMode: next.audioLatencyMode,
+        manualAudioLatencyMs: clampedMs,
+      };
+      settingsRef.current = nextSettings;
+      setSettings(nextSettings);
+      try {
+        await saveSettings(nextSettings);
+        setAudioSyncStatus(
+          next.audioLatencyMode === 'manual'
+            ? `manual sync saved (${clampedMs} ms)`
+            : 'auto sync enabled',
+        );
+      } catch {
+        setAudioSyncError('failed to save audio sync');
+      }
+    },
+    [],
   );
 
   const handleImportProgress = useCallback(
@@ -2022,6 +2069,14 @@ export function App() {
               <span aria-hidden="true">›</span>
             </button>
           </section>
+
+          <AudioLatencyCalibrator
+            mode={settings.audioLatencyMode}
+            manualLatencyMs={settings.manualAudioLatencyMs}
+            onChangeConfig={handleChangeAudioLatency}
+            statusMessage={audioSyncStatus}
+            errorMessage={audioSyncError}
+          />
 
           <section className="card" aria-label="appearance">
             <h2 className="card-title">appearance</h2>
